@@ -7,7 +7,14 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-10-29 (new laptop: multi-page bills, Android back fixes)_
+_Last updated: 2026-11-03 (new laptop: expired-login fix, phone app 2.5.1)_
+
+**2026-11-03 (new laptop):** "Invalid or expired token" on Home was a login older than its 7 days
+that neither app cleared. Now both apps go to the login screen with a message, and bills waiting
+for signal are **kept** (a refused login used to delete them) and send after logging in again.
+**Phone app 2.5.1** (code 106) is built on this laptop (signing key copied here) and includes
+multi-page bills: `native-app/SiteVerify-Beta-2.5.1.apk` (not in git). Install it on the phones
+(over 2.4.0; skip 2.5.0). Website: deploy VsiteBill-App after this push (auto-deploy keeps failing).
 
 **2026-10-29 (new laptop):** a bill can now have **several pages** (up to 10), read as one bill,
 and **Android back** goes to the previous screen in both apps. Website and API: live once Render
@@ -303,6 +310,25 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-03 — Expired login; phone app 2.5.0/2.5.1 built (new laptop)
+
+- **Expired login.** Logins last 7 days (`JWT_EXPIRES_HOURS`). After that every request got 401
+  "Invalid or expired token", but neither app logged out: Home showed the user's name with the
+  error. Now `api.ts` (web and native) tells the session on a 401 for a request sent with a token
+  (not the login form), the session logs out, and the login screen says the login expired. The
+  offline queue no longer drops a bill on 401 (it used to delete every waiting bill when the login
+  had expired) and doesn't try to send while logged out.
+- **Phone app** 2.5.0 (code 105) and 2.5.1 (code 106) built here; the signing key is now also at
+  `C:\Users\Vedx6\SiteVerify-android-signing` on this laptop. 2.5.1 checked: signature
+  `b0811a73…ffea17c`, arm64, live API. Not installed on a real phone yet.
+- **Verified (full pass before committing):** 202 backend tests, web lint/build, native tsc/lint.
+  Web: supervisor 1→2-page bill read in full and sent, page viewer, Android back (viewer, project,
+  Add bill tab flow), 2-page bill saved offline → expired login → login screen, bill kept → log in
+  → sent once; office review, viewer, confirm match → back to the list, gallery, alerts; admin
+  dashboard, bills (badges, viewer), review, users, projects. Native on the emulator: expired login
+  → login screen (twice, incl. a real 7-day-old login), 2-page bill read and sent from the Add bill
+  tab, viewer, back. Test bills and the test photos in the live bucket were deleted.
 
 ### 2026-10-29 — Multi-page bills; Android back navigation (new laptop)
 

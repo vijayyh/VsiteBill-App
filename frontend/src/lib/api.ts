@@ -32,6 +32,24 @@ export class ApiError extends Error {
   }
 }
 
+// The server refused the saved login (older than its 7 days, or no longer valid). The session
+// listens, so the app goes to the login screen instead of showing every screen's request failing.
+const loginExpiredListeners = new Set<() => void>()
+
+export function onLoginExpired(listener: () => void) {
+  loginExpiredListeners.add(listener)
+  return () => {
+    loginExpiredListeners.delete(listener)
+  }
+}
+
+function checkLoginRefused(res: Response, path: string, sentToken: string | null) {
+  // A wrong password on the login form is a 401 too: that's not an expired login.
+  if (res.status !== 401 || !sentToken || path === '/api/auth/login') return
+  setToken(null)
+  loginExpiredListeners.forEach((listener) => listener())
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken()
   const headers = new Headers(options.headers)
@@ -41,6 +59,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
 
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers })
+  checkLoginRefused(res, path, token)
   const isJson = res.headers.get('content-type')?.includes('application/json')
   const data = isJson ? await res.json() : null
 
@@ -71,6 +90,7 @@ export async function fetchAuthedImageUrl(path: string): Promise<string> {
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   const res = await fetch(`${API_BASE}${path}`, { headers })
+  checkLoginRefused(res, path, token)
   if (!res.ok) throw new ApiError(res.status, `Could not load image (${res.status})`)
   return URL.createObjectURL(await res.blob())
 }

@@ -1,5 +1,5 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
-import { api, ApiError, getToken, setToken } from './api'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { api, ApiError, getToken, onLoginExpired, setToken } from './api'
 
 export type Role = 'supervisor' | 'accountant' | 'admin'
 
@@ -17,6 +17,8 @@ interface LoginResponse {
 
 interface SessionContextValue {
   user: SessionUser | null
+  /** The last login ended because the server refused it (expired): the login screen says so. */
+  expired: boolean
   login: (phone: string, password: string) => Promise<SessionUser>
   logout: () => void
 }
@@ -36,16 +38,30 @@ const SessionContext = createContext<SessionContextValue | null>(null)
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(() => (getToken() ? readStoredUser() : null))
+  const [expired, setExpired] = useState(false)
+
+  // The server refused the saved login: log out (the screens then go to the login screen).
+  useEffect(
+    () =>
+      onLoginExpired(() => {
+        localStorage.removeItem(USER_KEY)
+        setUser(null)
+        setExpired(true)
+      }),
+    [],
+  )
 
   const value = useMemo<SessionContextValue>(
     () => ({
       user,
+      expired,
       login: async (phone: string, password: string) => {
         try {
           const res = await api.post<LoginResponse>('/api/auth/login', { phone, password })
           setToken(res.token)
           localStorage.setItem(USER_KEY, JSON.stringify(res.user))
           setUser(res.user)
+          setExpired(false)
           return res.user
         } catch (err) {
           throw err instanceof ApiError ? err : new Error('Could not reach the server')
@@ -55,9 +71,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setToken(null)
         localStorage.removeItem(USER_KEY)
         setUser(null)
+        setExpired(false)
       },
     }),
-    [user],
+    [user, expired],
   )
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>

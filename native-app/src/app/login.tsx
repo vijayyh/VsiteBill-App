@@ -35,7 +35,7 @@ function LoginField({
 }
 
 export default function Login() {
-  const { login } = useSession()
+  const { login, expired } = useSession()
   const insets = useSafeAreaInsets()
   const [phone, setPhone] = useState('+91 ')
   const [password, setPassword] = useState('')
@@ -96,6 +96,13 @@ export default function Login() {
           <T size={14} color={colors.inkMuted} style={{ marginTop: 6, marginBottom: 28 }}>
             Log in with the phone number your admin registered.
           </T>
+          {expired && !error ? (
+            <View accessibilityRole="summary" style={styles.expired}>
+              <T size={13} weight={600} lh={1.4} color={colors.warningText}>
+                Your login has expired. Please log in again. Bills waiting for signal are kept and send after you log in.
+              </T>
+            </View>
+          ) : null}
 
           <View style={{ gap: 16, marginBottom: 22 }}>
             <LoginField label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
@@ -163,6 +170,7 @@ export default function Login() {
 const styles = StyleSheet.create({
   page: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 32 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 32 },
+  expired: { backgroundColor: colors.warningBg, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, marginTop: -12, marginBottom: 20 },
   logo: { width: 44, height: 44, borderRadius: 10, boxShadow: '0px 6px 10px rgba(26, 60, 94, 0.28)' },
   field: {
     backgroundColor: 'transparent',

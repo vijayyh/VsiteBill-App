@@ -3,7 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system'
 import * as SQLite from 'expo-sqlite'
 import { useCallback, useEffect, useState } from 'react'
 import { AppState } from 'react-native'
-import { api, ApiError } from './api'
+import { api, ApiError, getToken } from './api'
 
 // Same behaviour as the web app's offline queue (frontend/src/lib/offlineQueue.ts): a bill made
 // with no signal is stored on the phone and sent automatically once there's a connection. Here
@@ -258,11 +258,12 @@ let flushing = false
 
 /**
  * Attempts to upload every queued photo. Stops at the first network-level failure
- * (we're presumably offline again) but drops any item the server outright rejects,
+ * (we're presumably offline again) or refused login, but drops any item the server outright rejects,
  * so one bad record can't block the rest of the queue forever.
  */
 export async function flushQueue(): Promise<{ uploaded: number; remaining: number }> {
-  if (flushing || !(await isOnline())) {
+  // Logged out, it waits: the bills send once the supervisor logs in again.
+  if (flushing || !getToken() || !(await isOnline())) {
     return { uploaded: 0, remaining: (await listQueued()).length }
   }
   flushing = true
@@ -277,9 +278,11 @@ export async function flushQueue(): Promise<{ uploaded: number; remaining: numbe
         await removeQueued(item)
         uploaded += 1
       } catch (err) {
-        if (err instanceof ApiError) {
+        if (err instanceof ApiError && err.status !== 401) {
           await removeQueued(item)
         } else {
+          // No signal, or the login expired (401): keep every bill and try again later (after the
+          // supervisor logs in again). A refused login is not a bad bill, so it's never dropped.
           break
         }
       }

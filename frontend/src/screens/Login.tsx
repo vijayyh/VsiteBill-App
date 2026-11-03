@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { DEMO_CREDENTIALS, useSession } from '../lib/session'
 
 export function Login() {
-  const { login } = useSession()
+  const { login, expired } = useSession()
   const navigate = useNavigate()
   const [phone, setPhone] = useState('+91 ')
   const [password, setPassword] = useState('')
@@ -60,6 +60,11 @@ export function Login() {
 
       <div className="text-[28px] font-bold leading-tight">Welcome back</div>
       <div className="text-[14px] text-ink-muted mt-1.5 mb-7">Log in with the phone number your admin registered.</div>
+      {expired && !error && (
+        <div role="status" className="text-[13px] font-semibold text-warning-text bg-warning-bg rounded-[14px] px-4 py-3 -mt-3 mb-5">
+          Your login has expired. Please log in again. Bills waiting for signal are kept and send after you log in.
+        </div>
+      )}
 
       <form onSubmit={handleLogin} className="flex flex-col gap-4 mb-[22px]">
         <div>

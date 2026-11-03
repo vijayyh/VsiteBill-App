@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
-import { api, ApiError } from './api'
+import { api, ApiError, getToken } from './api'
 
 export interface QueuedUploadDetails {
   vendor: string
@@ -140,11 +140,12 @@ let flushing = false
 
 /**
  * Attempts to upload every queued photo. Stops at the first network-level failure
- * (we're presumably offline again) but drops any item the server outright rejects,
- * so one bad record can't block the rest of the queue forever.
+ * (we're presumably offline again) or refused login, but drops any item the server
+ * outright rejects, so one bad record can't block the rest of the queue forever.
+ * Logged out, it waits: the bills send once the supervisor logs in again.
  */
 export async function flushQueue(): Promise<{ uploaded: number; remaining: number }> {
-  if (flushing || !navigator.onLine) {
+  if (flushing || !navigator.onLine || !getToken()) {
     return { uploaded: 0, remaining: (await listQueued()).length }
   }
   flushing = true
@@ -159,9 +160,11 @@ export async function flushQueue(): Promise<{ uploaded: number; remaining: numbe
         await removeQueued(item.id)
         uploaded += 1
       } catch (err) {
-        if (err instanceof ApiError) {
+        if (err instanceof ApiError && err.status !== 401) {
           await removeQueued(item.id)
         } else {
+          // No signal, or the login expired (401): keep every bill and try again later (after the
+          // supervisor logs in again). A refused login is not a bad bill, so it's never dropped.
           break
         }
       }

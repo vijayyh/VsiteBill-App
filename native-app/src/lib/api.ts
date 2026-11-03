@@ -42,9 +42,21 @@ export class ApiError extends Error {
   }
 }
 
+// The server refused the saved login (older than its 7 days, or no longer valid). The session
+// listens, so the app goes to the login screen instead of showing every screen's request failing.
+const loginExpiredListeners = new Set<() => void>()
+
+export function onLoginExpired(listener: () => void) {
+  loginExpiredListeners.add(listener)
+  return () => {
+    loginExpiredListeners.delete(listener)
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const sentToken = token
   const headers = new Headers(options.headers)
-  if (token) headers.set('Authorization', `Bearer ${token}`)
+  if (sentToken) headers.set('Authorization', `Bearer ${sentToken}`)
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
@@ -55,6 +67,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   } catch {
     // No connection: the same message the web app shows (Chrome's), not the Java exception text.
     throw new TypeError('Failed to fetch')
+  }
+  // A wrong password on the login form is a 401 too: that's not an expired login.
+  if (res.status === 401 && sentToken && path !== '/api/auth/login') {
+    await setToken(null)
+    loginExpiredListeners.forEach((listener) => listener())
   }
   const isJson = res.headers.get('content-type')?.includes('application/json')
   const data = isJson ? await res.json() : null

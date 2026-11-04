@@ -9,7 +9,7 @@ import { Screen } from '../../../components/Screen'
 import { T } from '../../../components/T'
 import { Card, EmptyState, PrimaryButton, SectionTitle, StatTile, Tap } from '../../../components/ui'
 import { useApiGet } from '../../../lib/api'
-import { colors, navyGradient, ring } from '../../../lib/theme'
+import { accentShade, colors, edge, navyGradient, ring, surface } from '../../../lib/theme'
 import type { AdminDelivery, OfficeDrive, ProjectSummary } from '../../../lib/types'
 
 // Same as the web app's accountant Home (frontend/src/screens/accountant/Dashboard.tsx).
@@ -24,7 +24,7 @@ function DriveArchiveCard({ drive }: { drive: OfficeDrive | null }) {
   if (!drive.connected) {
     return (
       <Card style={styles.driveRow}>
-        <View style={[styles.driveIcon, { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
+        <View style={[styles.driveIcon, { backgroundColor: surface(0.7) }]}>
           <IconCloud size={18} stroke={colors.inkFaint} />
         </View>
         <T size={12.5} lh={1.375} color={colors.inkMuted} style={{ flex: 1 }}>
@@ -115,7 +115,7 @@ export default function AccountantHome() {
             </View>
             {toReview > 0 ? (
               <Tap onPress={() => router.navigate('/accountant/review')} style={styles.calloutButton}>
-                <T size={12.5} weight={700} color={colors.accent}>
+                <T size={12.5} weight={700} color={colors.accentInk}>
                   Review
                 </T>
               </Tap>
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    ...ring(1, colors.white),
+    ...ring(1, edge(1)),
   },
   callout: {
     borderRadius: 18,
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     gap: 12,
     experimental_backgroundImage: navyGradient,
     ...ring(1, 'rgba(255,255,255,0.3)'),
-    boxShadow: '0px 16px 32px -18px rgba(26, 60, 94, 0.9)',
+    boxShadow: `0px 16px 32px -18px ${accentShade(0.9)}`,
   },
   calloutIcon: {
     width: 44,

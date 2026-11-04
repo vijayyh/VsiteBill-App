@@ -55,22 +55,157 @@
   /* Page background: a faint cool-to-lavender wash behind white cards */
   --color-page-top: #eaf0f7;
   --color-page-bottom: #f3eff6;
+
+  /* Raised surfaces (chips, icon bubbles, count badges) and the bright hairline edge of glass.
+     White in the light theme; deep slate and a faint line in the dark one. */
+  --color-card: #ffffff;
+  --color-edge: #ffffff;
+  --color-danger: #c23b3b;
+  --color-danger-bg: #fbe9e9;
+  --color-badge: #d64545;
+  --color-accent-2: #2f5f8a; /* the lighter end of the navy gradients */
+  /* The brand colour as text or an icon on the page (links, icons in bubbles). Same as the fill
+     in the light theme; lighter in the dark theme so it stays readable on dark glass. */
+  --color-accent-ink: #1a3c5e;
+  --color-solid: #1e2320; /* dark fills with white on them (badges, the Welcome button) */
+  --color-line: #000000; /* hairlines, used faint (line/[0.06]): dark on light, light on dark */
+}
+
+/* Dark theme: `dark:` classes apply under <html data-theme="dark"> (set from Profile → Appearance). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* The glass, clay and page-wash recipes, as variables so the dark theme can swap them. */
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.58);
+  --glass-strong-bg: rgba(255, 255, 255, 0.8);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-strong-border: rgba(255, 255, 255, 0.85);
+  --glass-highlight: rgba(255, 255, 255, 0.7);
+  --glass-shadow: 0 10px 30px -16px color-mix(in srgb, var(--color-accent) 30%, transparent);
+  --clay-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(244, 247, 251, 0.85));
+  --clay-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.95), inset 0 -3px 6px color-mix(in srgb, var(--color-accent) 7%, transparent),
+    0 14px 28px -16px color-mix(in srgb, var(--color-accent) 38%, transparent), 0 2px 4px -2px color-mix(in srgb, var(--color-accent) 12%, transparent);
+  --soft-shadow: 0 1px 2px color-mix(in srgb, var(--color-accent) 5%, transparent), 0 8px 24px -14px color-mix(in srgb, var(--color-accent) 22%, transparent);
+  --wash-1: color-mix(in srgb, var(--color-accent-2) 32%, transparent);
+  --wash-2: rgba(176, 109, 18, 0.16);
+  --wash-3: rgba(63, 125, 87, 0.16);
+  --wash-4: rgba(122, 96, 176, 0.18);
+  --shell-bg: #1e2320; /* around the phone-width app on a wide screen */
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --color-bg: #0e141b;
+  --color-surface: #18212b;
+  --color-surface-alt: #202a35;
+  --color-ink: #e9eef3;
+  --color-ink-muted: #a1acb8;
+  --color-ink-faint: #6f7b88;
+  --color-label: #bcc6d0;
+  --color-border: #2a3440;
+  --color-border-strong: #364250;
+  --color-accent: #2f6aa6;
+  --color-accent-2: #3672b0;
+  --color-accent-ink: #8dbbe8;
+  --color-forest: #4f9a6b;
+  --color-clay: #d0913a;
+  --color-success-bg: #16301f;
+  --color-success-border: #2f6a45;
+  --color-success-text: #82d4a0;
+  --color-warning-bg: #352812;
+  --color-warning-border: #8a6a2a;
+  --color-warning-text: #f2c072;
+  --color-info-bg: #16283b;
+  --color-info-border: #2e4a68;
+  --color-info-text: #a3c8ee;
+  --color-avatar-bg: #24303c;
+  --color-page-top: #0c131b;
+  --color-page-bottom: #141824;
+  --color-card: #1c2632;
+  --color-edge: #3a4756;
+  --color-danger: #f08080;
+  --color-danger-bg: #3a1c1f;
+  --color-badge: #e05555;
+  --color-solid: #2c3948;
+  --color-line: #ffffff;
+
+  --glass-bg: rgba(28, 38, 50, 0.62);
+  --glass-strong-bg: rgba(30, 41, 54, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-strong-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --glass-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.7);
+  --clay-bg: linear-gradient(160deg, rgba(40, 52, 66, 0.95), rgba(26, 35, 46, 0.92));
+  --clay-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.08), inset 0 -3px 6px rgba(0, 0, 0, 0.3),
+    0 14px 28px -16px rgba(0, 0, 0, 0.8), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+  --soft-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -14px rgba(0, 0, 0, 0.6);
+  --wash-1: color-mix(in srgb, var(--color-accent-2) 24%, transparent);
+  --wash-2: rgba(208, 145, 58, 0.08);
+  --wash-3: rgba(79, 154, 107, 0.1);
+  --wash-4: rgba(122, 96, 176, 0.14);
+  --shell-bg: #06090d;
+  color-scheme: dark;
+}
+
+/* Colour themes (Profile → Appearance → Colour), on <html data-accent="…">. Navy is the default
+   above. Each sets the fill (buttons, active tabs: white text on it, at least 4.5:1), its lighter
+   gradient end, and the text colour for links and icons; then the same for the dark theme, where
+   the text colour is light enough to read on dark glass (at least 4.5:1). */
+:root[data-accent="petrol"] {
+  --color-accent: #0e4d59;
+  --color-accent-2: #15707f;
+  --color-accent-ink: #0e4d59;
+}
+:root[data-accent="petrol"][data-theme="dark"] {
+  --color-accent: #17707f;
+  --color-accent-2: #1a7a89;
+  --color-accent-ink: #7fd3df;
+}
+:root[data-accent="evergreen"] {
+  --color-accent: #1e4b3a;
+  --color-accent-2: #2d6b52;
+  --color-accent-ink: #1e4b3a;
+}
+:root[data-accent="evergreen"][data-theme="dark"] {
+  --color-accent: #276b51;
+  --color-accent-2: #318262;
+  --color-accent-ink: #8fd8b5;
+}
+:root[data-accent="graphite"] {
+  --color-accent: #2b3036;
+  --color-accent-2: #454c55;
+  --color-accent-ink: #9a5c00; /* amber: links and icons */
+}
+:root[data-accent="graphite"][data-theme="dark"] {
+  --color-accent: #5a6470;
+  --color-accent-2: #6a7480;
+  --color-accent-ink: #f2b45c;
+}
+:root[data-accent="terracotta"] {
+  --color-accent: #8c3b2a;
+  --color-accent-2: #a84e3a;
+  --color-accent-ink: #8c3b2a;
+}
+:root[data-accent="terracotta"][data-theme="dark"] {
+  --color-accent: #a3482f;
+  --color-accent-2: #b5563d;
+  --color-accent-ink: #f4a78f;
 }
 
 @utility shadow-soft {
-  box-shadow:
-    0 1px 2px rgba(26, 60, 94, 0.05),
-    0 8px 24px -14px rgba(26, 60, 94, 0.22);
+  box-shadow: var(--soft-shadow);
 }
 
 /* Soft colour patches behind everything, so the frosted-glass panels have
    something to blur — glass over a flat background just looks grey. */
 @utility bg-page {
   background:
-    radial-gradient(60% 38% at 8% 0%, rgba(47, 95, 138, 0.32), transparent 70%),
-    radial-gradient(48% 32% at 100% 16%, rgba(176, 109, 18, 0.16), transparent 70%),
-    radial-gradient(55% 38% at 0% 72%, rgba(63, 125, 87, 0.16), transparent 70%),
-    radial-gradient(60% 40% at 100% 100%, rgba(122, 96, 176, 0.18), transparent 70%),
+    radial-gradient(60% 38% at 8% 0%, var(--wash-1), transparent 70%),
+    radial-gradient(48% 32% at 100% 16%, var(--wash-2), transparent 70%),
+    radial-gradient(55% 38% at 0% 72%, var(--wash-3), transparent 70%),
+    radial-gradient(60% 40% at 100% 100%, var(--wash-4), transparent 70%),
     linear-gradient(180deg, var(--color-page-top) 0%, var(--color-page-bottom) 100%);
   background-attachment: fixed;
 }
@@ -78,24 +213,32 @@
 /* Classic frosted glass: translucent white, background blur, a bright hairline
    edge and a soft drop shadow. */
 @utility glass {
-  background: rgba(255, 255, 255, 0.58);
+  background: var(--glass-bg);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   backdrop-filter: blur(16px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--glass-border);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 10px 30px -16px rgba(26, 60, 94, 0.3);
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
 }
 
 /* For bars and inputs that need more contrast with what scrolls under them. */
 @utility glass-strong {
-  background: rgba(255, 255, 255, 0.8);
+  background: var(--glass-strong-bg);
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   backdrop-filter: blur(20px) saturate(170%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--glass-strong-border);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 10px 30px -16px rgba(26, 60, 94, 0.3);
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
+}
+
+/* Claymorphism: a soft, slightly puffy tile (light from above, a shade underneath). Used for the
+   few things worth pressing or reading at a glance: stat tiles and the main action tiles. */
+@utility clay {
+  background: var(--clay-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--clay-shadow);
 }
 
 /* Space for the iPhone home-indicator bar when installed to the home screen (0 everywhere else).
@@ -117,7 +260,7 @@
 
   body {
     margin: 0;
-    background: var(--color-ink);
+    background: var(--shell-bg);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -127,5 +270,13 @@
   textarea,
   button {
     font-family: inherit;
+  }
+}
+
+/* Small pop-up menus (Profile → Appearance): a quick fade and grow from their corner. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
   }
 }

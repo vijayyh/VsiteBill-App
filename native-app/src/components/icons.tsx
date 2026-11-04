@@ -276,3 +276,40 @@ export function IconCloud(props: IconProps) {
     </Svg>
   )
 }
+
+export function IconSun(props: IconProps) {
+  return (
+    <Svg {...base(props)}>
+      <Circle cx="12" cy="12" r="4" />
+      <Path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+    </Svg>
+  )
+}
+
+export function IconMoon(props: IconProps) {
+  return (
+    <Svg {...base(props)}>
+      <Path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </Svg>
+  )
+}
+
+export function IconDevice(props: IconProps) {
+  return (
+    <Svg {...base(props)}>
+      <Rect x="6" y="2" width="12" height="20" rx="2.5" />
+      <Path d="M11 18h2" />
+    </Svg>
+  )
+}
+
+export function IconPalette(props: IconProps) {
+  return (
+    <Svg {...base(props)}>
+      <Path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z" />
+      <Circle cx="7.5" cy="10.5" r="1.2" />
+      <Circle cx="10.5" cy="7" r="1.2" />
+      <Circle cx="15" cy="7.5" r="1.2" />
+    </Svg>
+  )
+}

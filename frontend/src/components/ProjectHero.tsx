@@ -34,7 +34,7 @@ export function ProjectHero({
   return (
     <div className="flex-shrink-0 px-3 pt-3">
       <div
-        className={`relative rounded-[24px] overflow-hidden bg-gradient-to-br ${GRADIENT[accent ?? 'accent']} text-white px-4 pt-3 pb-4 shadow-[0_18px_36px_-20px_rgba(26,60,94,0.9)]`}
+        className={`relative rounded-[24px] overflow-hidden bg-gradient-to-br ${GRADIENT[accent ?? 'accent']} text-white px-4 pt-3 pb-4 shadow-[0_18px_36px_-20px_color-mix(in_srgb,var(--color-accent)_90%,transparent)]`}
       >
         <Skyline />
         <div className="relative flex items-center justify-between gap-2">
@@ -42,7 +42,7 @@ export function ProjectHero({
             type="button"
             onClick={goBack}
             aria-label="Go back"
-            className="w-10 h-10 rounded-full bg-white/20 ring-1 ring-white/40 backdrop-blur flex items-center justify-center"
+            className="w-10 h-10 rounded-full bg-white/20 ring-1 ring-edge/40 backdrop-blur flex items-center justify-center"
           >
             <IconBack size={20} stroke="#FFFFFF" />
           </button>
@@ -71,4 +71,4 @@ export function ProjectHero({
 
 /** Small frosted pill for the hero's top-right corner. */
 export const heroPill =
-  'flex items-center gap-1 rounded-full bg-white/20 ring-1 ring-white/40 backdrop-blur text-white text-[12px] font-bold px-3 py-1.5'
+  'flex items-center gap-1 rounded-full bg-white/20 ring-1 ring-edge/40 backdrop-blur text-white text-[12px] font-bold px-3 py-1.5'

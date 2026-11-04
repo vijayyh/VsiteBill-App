@@ -19,7 +19,7 @@ import {
   type RowKey,
 } from '../lib/bill'
 import { formatQty } from '../lib/format'
-import { colors, fonts, glass, glassStrong, radii, ring } from '../lib/theme'
+import { alpha, colors, fonts, glass, glassStrong, line, radii, ring, surface } from '../lib/theme'
 import { IconAlertTriangle, IconCalendar, IconCamera, IconCheck, IconClose, IconPencil, IconPlus } from './icons'
 import { T } from './T'
 import { Tap } from './ui'
@@ -31,8 +31,8 @@ export function ReadMark({ mark }: { mark?: Mark }) {
   if (mark === 'edited') {
     return (
       <View style={[st.chip, { backgroundColor: colors.infoBg }]} accessibilityLabel="Edited">
-        <IconPencil size={9} stroke={colors.accent} strokeWidth={2.6} />
-        <T size={9.5} weight={700} lh={1.2} color={colors.accent}>
+        <IconPencil size={9} stroke={colors.accentInk} strokeWidth={2.6} />
+        <T size={9.5} weight={700} lh={1.2} color={colors.accentInk}>
           EDITED
         </T>
       </View>
@@ -50,7 +50,7 @@ export function ReadMark({ mark }: { mark?: Mark }) {
   if (mark === 'read') {
     return (
       <View style={st.readMark} accessibilityLabel="Filled in from the photo">
-        <IconCamera size={11} stroke={colors.accent} />
+        <IconCamera size={11} stroke={colors.accentInk} />
       </View>
     )
   }
@@ -387,8 +387,8 @@ export function ItemsEditor({
           )
         })}
         <Tap onPress={() => onChange([...rows, emptyRow()])} style={st.addItem}>
-          <IconPlus size={15} stroke={colors.accent} strokeWidth={2.6} />
-          <T size={13} weight={700} color={colors.accent}>
+          <IconPlus size={15} stroke={colors.accentInk} strokeWidth={2.6} />
+          <T size={13} weight={700} color={colors.accentInk}>
             Add another item
           </T>
         </Tap>
@@ -499,8 +499,8 @@ const st = StyleSheet.create({
     fontSize: 14,
     color: colors.ink,
   },
-  focused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: 'rgba(26, 60, 94, 0.4)' },
-  invalid: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: 'rgba(138, 83, 0, 0.7)' },
+  focused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: alpha(colors.accentInk, 0.5) },
+  invalid: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: alpha(colors.warningText, 0.7) },
   dateBox: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
   description: { lineHeight: 19, maxHeight: 180, textAlignVertical: 'top' },
   itemCard: { borderRadius: 18, padding: 12, gap: 10 },
@@ -509,8 +509,8 @@ const st = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.7)',
-    ...ring(1, 'rgba(0,0,0,0.05)'),
+    backgroundColor: surface(0.7),
+    ...ring(1, line(0.05)),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -523,13 +523,13 @@ const st = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: 'rgba(0,0,0,0.09)',
+    borderColor: line(0.09),
     paddingVertical: 12,
   },
   doubleCheck: { backgroundColor: colors.warningBg, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
   amounts: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 6 },
   amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 6 },
-  totalRow: { borderTopWidth: 1, borderTopColor: 'rgba(0,0,0,0.07)', marginTop: 4, paddingTop: 10 },
+  totalRow: { borderTopWidth: 1, borderTopColor: line(0.07), marginTop: 4, paddingTop: 10 },
   amountInput: { textAlign: 'right' },
   addsUp: {
     flexDirection: 'row',

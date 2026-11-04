@@ -57,7 +57,7 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
                   disabled={saving}
                   onClick={() => !active && void save({ paymentPriority: option })}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-bold ring-1 transition-colors ${
-                    active ? `${meta.bg} ${meta.text} ring-current` : 'bg-white/80 text-ink-muted ring-black/[0.06]'
+                    active ? `${meta.bg} ${meta.text} ring-current` : 'bg-card/80 text-ink-muted ring-line/[0.06]'
                   }`}
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
@@ -86,7 +86,7 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
                 type="button"
                 disabled={saving}
                 onClick={() => void save({ dueDate: null })}
-                className="text-[12px] font-semibold text-accent whitespace-nowrap"
+                className="text-[12px] font-semibold text-accent-ink whitespace-nowrap"
               >
                 Use default
               </button>

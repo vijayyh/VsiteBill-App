@@ -27,7 +27,7 @@ export function ScreenHeader({
           type="button"
           onClick={goBack}
           aria-label="Go back"
-          className="w-10 h-10 rounded-full flex items-center justify-center text-ink hover:bg-white/60"
+          className="w-10 h-10 rounded-full flex items-center justify-center text-ink hover:bg-card/60"
         >
           <IconBack size={20} />
         </button>

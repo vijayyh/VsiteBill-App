@@ -87,7 +87,7 @@ export default function SupervisorHome() {
                     </T>{' '}
                     bills from you
                   </T>
-                  <T size={12} weight={700} color={colors.accent}>
+                  <T size={12} weight={700} color={colors.accentInk}>
                     Open →
                   </T>
                 </View>

@@ -56,7 +56,7 @@ export function PaymentCard({
   }, [approvable, delivery.id])
 
   const sheetLink = status?.sheet && (
-    <a href={status.sheet.url} target="_blank" rel="noreferrer" className="text-[12px] font-semibold text-accent">
+    <a href={status.sheet.url} target="_blank" rel="noreferrer" className="text-[12px] font-semibold text-accent-ink">
       Open payment sheet ↗
     </a>
   )
@@ -215,7 +215,7 @@ export function PaymentCard({
               ))}
             </div>
 
-            <div className="rounded-[14px] bg-white/60 ring-1 ring-white px-3 py-2.5 text-[12.5px] flex flex-col gap-1">
+            <div className="rounded-[14px] bg-card/60 ring-1 ring-card px-3 py-2.5 text-[12.5px] flex flex-col gap-1">
               <div className="flex justify-between">
                 <span className="text-ink-muted">Bill amount</span>
                 <span>{formatMoney(total)}</span>
@@ -226,7 +226,7 @@ export function PaymentCard({
                   <span>− {formatMoney(held)}</span>
                 </div>
               )}
-              <div className="flex justify-between font-bold border-t border-black/[0.06] pt-1 mt-0.5">
+              <div className="flex justify-between font-bold border-t border-line/[0.06] pt-1 mt-0.5">
                 <span>Payable</span>
                 <span className={payable != null && payable < 0 ? 'text-warning-text' : ''}>
                   {payable != null ? formatMoney(payable) : '—'}

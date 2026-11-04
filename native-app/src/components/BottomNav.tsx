@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useUnreadCount } from '../lib/notifications'
 import type { Role } from '../lib/session'
-import { colors, glassStrong, navyGradient } from '../lib/theme'
+import { accentShade, colors, glassStrong, navyGradient, surface } from '../lib/theme'
 import { Frost, FROST, useTabBackdrop } from './Frost'
 import { UnreadBadge } from './headers'
 import {
@@ -84,10 +84,10 @@ export function BottomNav({ role, state, navigation }: BottomTabBarProps & { rol
     return (
       <Tap key={item.route} onPress={() => go(item.route)} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: active }}>
         <View>
-          <IconC size={21} stroke={active ? colors.accent : colors.inkFaint} strokeWidth={active ? 2.2 : 2} />
+          <IconC size={21} stroke={active ? colors.accentInk : colors.inkFaint} strokeWidth={active ? 2.2 : 2} />
           {item.badge ? <UnreadBadge count={unread} size={17} style={{ position: 'absolute', top: -6, right: -8 }} /> : null}
         </View>
-        <T size={10.5} weight={active ? 700 : 500} color={active ? colors.accent : colors.inkFaint}>
+        <T size={10.5} weight={active ? 700 : 500} color={active ? colors.accentInk : colors.inkFaint}>
           {item.label}
         </T>
       </Tap>
@@ -105,12 +105,12 @@ export function BottomNav({ role, state, navigation }: BottomTabBarProps & { rol
               style={[
                 styles.centerButton,
                 { experimental_backgroundImage: center.route === current ? undefined : navyGradient },
-                center.route === current && { backgroundColor: colors.ink },
+                center.route === current && { backgroundColor: colors.solid },
               ]}
             >
               <center.icon size={24} stroke={colors.white} />
             </View>
-            <T size={10.5} weight={700} color={colors.accent} style={{ marginTop: 4 }}>
+            <T size={10.5} weight={700} color={colors.accentInk} style={{ marginTop: 4 }}>
               {center.label}
             </T>
           </Tap>
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     outlineWidth: 5,
     outlineStyle: 'solid',
-    outlineColor: 'rgba(255,255,255,0.9)',
-    boxShadow: '0px 12px 24px -10px rgba(26, 60, 94, 0.8)',
+    outlineColor: surface(0.9),
+    boxShadow: `0px 12px 24px -10px ${accentShade(0.8)}`,
   },
 })

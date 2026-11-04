@@ -24,10 +24,10 @@ export function ReadMark({ mark }: { mark?: Mark }) {
   if (mark === 'edited') {
     return (
       <span
-        className="-my-[3px] flex items-center gap-1 text-[9.5px] font-bold text-accent bg-info-bg rounded-full px-2 py-[3px]"
+        className="-my-[3px] flex items-center gap-1 text-[9.5px] font-bold text-accent-ink bg-info-bg rounded-full px-2 py-[3px]"
         title="Changed from what the photo read or what was saved"
       >
-        <IconPencil size={9} stroke="var(--color-accent)" strokeWidth={2.6} />
+        <IconPencil size={9} stroke="var(--color-accent-ink)" strokeWidth={2.6} />
         EDITED
       </span>
     )
@@ -42,7 +42,7 @@ export function ReadMark({ mark }: { mark?: Mark }) {
   if (mark === 'read') {
     return (
       <span className="-my-[3px] w-[20px] h-[20px] rounded-full bg-info-bg flex items-center justify-center" title="Filled in from the photo">
-        <IconCamera size={11} stroke="var(--color-accent)" />
+        <IconCamera size={11} stroke="var(--color-accent-ink)" />
       </span>
     )
   }
@@ -228,7 +228,7 @@ export function ItemsEditor({
                     type="button"
                     onClick={() => onChange(rows.filter((_, i) => i !== index))}
                     aria-label={`Remove item ${n}`}
-                    className="w-7 h-7 rounded-full bg-white/70 ring-1 ring-black/[0.05] flex items-center justify-center"
+                    className="w-7 h-7 rounded-full bg-card/70 ring-1 ring-line/[0.05] flex items-center justify-center"
                   >
                     <IconClose size={13} stroke="var(--color-ink-muted)" strokeWidth={2.4} />
                   </button>
@@ -267,9 +267,9 @@ export function ItemsEditor({
         <button
           type="button"
           onClick={() => onChange([...rows, emptyRow()])}
-          className="flex items-center justify-center gap-1.5 rounded-[18px] border-2 border-dashed border-black/[0.09] text-accent text-[13px] font-bold py-3"
+          className="flex items-center justify-center gap-1.5 rounded-[18px] border-2 border-dashed border-line/[0.09] text-accent-ink text-[13px] font-bold py-3"
         >
-          <IconPlus size={15} stroke="var(--color-accent)" strokeWidth={2.6} />
+          <IconPlus size={15} stroke="var(--color-accent-ink)" strokeWidth={2.6} />
           Add another item
         </button>
       </div>
@@ -300,7 +300,7 @@ export function AmountsCard({
           return (
             <div
               key={key}
-              className={`flex items-center justify-between gap-2 py-1.5 ${total ? 'border-t border-black/[0.07] mt-1 pt-2.5' : ''}`}
+              className={`flex items-center justify-between gap-2 py-1.5 ${total ? 'border-t border-line/[0.07] mt-1 pt-2.5' : ''}`}
             >
               <label
                 htmlFor={`amount-${key}`}

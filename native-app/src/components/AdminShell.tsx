@@ -1,6 +1,6 @@
 import { forwardRef, useState, type ReactNode } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
-import { colors, fonts, glassStrong } from '../lib/theme'
+import { alpha, colors, fonts, glassStrong } from '../lib/theme'
 import { useTabBarSpace } from './BottomNav'
 import { BellButton } from './headers'
 import { Screen } from './Screen'
@@ -42,7 +42,7 @@ export const AdminField = forwardRef<TextInput, { label: string } & TextInputPro
 
 const styles = StyleSheet.create({
   frame: { borderRadius: 14 },
-  focused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: 'rgba(26, 60, 94, 0.4)' },
+  focused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: alpha(colors.accentInk, 0.5) },
   // 13.5 px text on 1.5 line height plus 10 px top and bottom padding, as the web's input.
   input: { paddingHorizontal: 14, paddingVertical: 10, minHeight: 20.25 + 20, fontFamily: fonts[400], fontSize: 13.5, color: colors.ink },
 })

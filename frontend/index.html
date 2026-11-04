@@ -6,6 +6,16 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1A3C5E" />
+    <script>
+      // The saved light/dark and colour choices (src/lib/theme.ts), applied before anything paints.
+      try {
+        var t = localStorage.getItem('siteverify.theme')
+        var a = localStorage.getItem('siteverify.accent')
+        if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.dataset.theme = 'dark'
+        if (a && a !== 'navy') document.documentElement.dataset.accent = a
+      } catch (e) {}
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="SiteVerify" />

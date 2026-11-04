@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { EmptyState, FilterTabs, SearchField, type TabOption } from '../../components/ui'
+import { EmptyState, FilterTabs, Notice, SearchField, type TabOption } from '../../components/ui'
 import { IconCheck, IconClipboardCheck } from '../../components/icons'
 import { api, ApiError, useApiGet } from '../../lib/api'
 import { formatDateTime } from '../../lib/format'
@@ -64,14 +64,10 @@ export function PaymentsQueue() {
       </div>
       <div className="px-5 mt-3 flex flex-col gap-2.5">
         {data?.sheetError && (
-          <div role="status" className="text-[12.5px] font-semibold text-warning-text bg-warning-bg rounded-[14px] px-4 py-3">
-            {data.sheetError}
-          </div>
+          <Notice tone="warning">{data.sheetError}</Notice>
         )}
         {data && !data.sheetConnected && (
-          <div className="text-[12.5px] text-ink-muted bg-white/70 rounded-[14px] px-4 py-3">
-            The payment sheet isn't connected, so payments can't be checked yet.
-          </div>
+          <Notice tone="info">The payment sheet isn't connected, so payments can't be checked yet.</Notice>
         )}
         {tab === 'PENDING' && unpaid.length > 0 && (
           <div className="text-[11.5px] text-ink-faint px-1">
@@ -128,7 +124,7 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
   const status = entry.paid ? 'Paid' : entry.sheetStatus || 'Awaiting payment'
 
   return (
-    <div className={`glass rounded-card p-3 ${overdue ? 'ring-1 ring-red-300' : entry.rejected ? 'opacity-70' : ''}`}>
+    <div className={`glass rounded-card p-3 ${overdue ? 'ring-1 ring-red-300 dark:ring-red-800' : entry.rejected ? 'opacity-70' : ''}`}>
       <Link
         to={`/accountant/projects/${entry.projectId}/review/${entry.deliveryId}`}
         state={{ from: '/accountant/review?view=payments', tab: 'payment' }}
@@ -155,7 +151,7 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
           </div>
           <div>
             <span className="text-ink-faint">Due </span>
-            <span className={`font-semibold ${overdue ? 'text-red-700' : ''}`}>{formatDay(entry.dueDate)}</span>
+            <span className={`font-semibold ${overdue ? 'text-red-700 dark:text-red-300' : ''}`}>{formatDay(entry.dueDate)}</span>
             {entry.dueDateDefault && <span className="text-ink-faint"> (default)</span>}
           </div>
           {entry.paid ? (
@@ -182,14 +178,14 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
               <IconCheck size={11} stroke="var(--color-success-text)" strokeWidth={3} /> Completed
             </span>
           ) : entry.rejected ? (
-            <span className="text-[11px] font-bold rounded-full px-2.5 py-[3px] text-ink-muted bg-white/80">Rejected</span>
+            <span className="text-[11px] font-bold rounded-full px-2.5 py-[3px] text-ink-muted bg-card/80">Rejected</span>
           ) : (
             urgency && (
               <span className={`text-[11px] font-bold rounded-full px-2.5 py-[3px] ${urgency.text} ${urgency.bg}`}>{urgency.label}</span>
             )
           )}
           {!entry.paid && !entry.rejected && (
-            <span className={`text-[11.5px] font-semibold ${overdue ? 'text-red-700' : 'text-ink-muted'}`}>{daysText(entry)}</span>
+            <span className={`text-[11.5px] font-semibold ${overdue ? 'text-red-700 dark:text-red-300' : 'text-ink-muted'}`}>{daysText(entry)}</span>
           )}
         </div>
         {entry.paid ? (
@@ -202,7 +198,7 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
               disabled={saving}
               onChange={(e) => void setPriority(e.target.value)}
               aria-label={`Payment priority for ${entry.vendor}`}
-              className={`text-[12px] font-bold rounded-full ring-1 ring-black/[0.06] pl-2.5 pr-1 py-1 ${PRIORITY_META[entry.paymentPriority ?? 'none'].text} ${PRIORITY_META[entry.paymentPriority ?? 'none'].bg}`}
+              className={`text-[12px] font-bold rounded-full ring-1 ring-line/[0.06] pl-2.5 pr-1 py-1 ${PRIORITY_META[entry.paymentPriority ?? 'none'].text} ${PRIORITY_META[entry.paymentPriority ?? 'none'].bg}`}
             >
               <option value="">Unassigned</option>
               {PRIORITIES.map((p) => (

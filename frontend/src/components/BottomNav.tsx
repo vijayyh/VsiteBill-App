@@ -61,14 +61,14 @@ function Tab({ item, unread }: { item: NavItem; unread: number }) {
       {({ isActive }) => (
         <>
           <span className="relative">
-            <Icon size={21} stroke={isActive ? 'var(--color-accent)' : 'var(--color-ink-faint)'} strokeWidth={isActive ? 2.2 : 2} />
+            <Icon size={21} stroke={isActive ? 'var(--color-accent-ink)' : 'var(--color-ink-faint)'} strokeWidth={isActive ? 2.2 : 2} />
             {item.badge && unread > 0 && (
-              <span className="absolute -top-1.5 -right-2 min-w-[17px] h-[17px] px-1 rounded-full bg-[#d64545] text-white text-[10px] font-bold leading-[17px] text-center ring-2 ring-white">
+              <span className="absolute -top-1.5 -right-2 min-w-[17px] h-[17px] px-1 rounded-full bg-badge text-white text-[10px] font-bold leading-[17px] text-center ring-2 ring-card">
                 {unread > 9 ? '9+' : unread}
               </span>
             )}
           </span>
-          <span className={`text-[10.5px] ${isActive ? 'font-bold text-accent' : 'font-medium text-ink-faint'}`}>
+          <span className={`text-[10.5px] ${isActive ? 'font-bold text-accent-ink' : 'font-medium text-ink-faint'}`}>
             {item.label}
           </span>
         </>
@@ -84,13 +84,13 @@ function CenterButton({ item }: { item: NavItem }) {
       {({ isActive }) => (
         <>
           <span
-            className={`w-[58px] h-[58px] rounded-full flex items-center justify-center ring-[5px] ring-white/90 shadow-[0_12px_24px_-10px_rgba(26,60,94,0.8)] bg-gradient-to-br ${
-              isActive ? 'from-ink to-ink' : 'from-[#2f5f8a] to-accent'
+            className={`w-[58px] h-[58px] rounded-full flex items-center justify-center ring-[5px] ring-edge/90 shadow-[0_12px_24px_-10px_color-mix(in_srgb,var(--color-accent)_80%,transparent)] bg-gradient-to-br ${
+              isActive ? 'from-solid to-solid' : 'from-accent-2 to-accent'
             }`}
           >
             <Icon size={24} stroke="#FFFFFF" />
           </span>
-          <span className="text-[10.5px] font-bold text-accent mt-1">{item.label}</span>
+          <span className="text-[10.5px] font-bold text-accent-ink mt-1">{item.label}</span>
         </>
       )}
     </NavLink>

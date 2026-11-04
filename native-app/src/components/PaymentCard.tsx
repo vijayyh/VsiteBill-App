@@ -3,7 +3,7 @@ import { Linking, StyleSheet, View } from 'react-native'
 import { api, ApiError, useApiGet } from '../lib/api'
 import { formatMoney, toNumber } from '../lib/bill'
 import { formatDateTime } from '../lib/format'
-import { colors, glass, glassStrong, radii, ring } from '../lib/theme'
+import { colors, edge, glass, glassStrong, line, radii, ring, surface } from '../lib/theme'
 import type { Delivery, PaymentSheetStatus } from '../lib/types'
 import { NumberField, SectionLabel } from './BillParts'
 import { IconCheck } from './icons'
@@ -65,7 +65,7 @@ export function PaymentCard({
   const sheetUrl = status?.sheet?.url
   const sheetLink = sheetUrl ? (
     <Tap onPress={() => void Linking.openURL(sheetUrl)} hitSlop={6}>
-      <T size={12} weight={600} color={colors.accent}>
+      <T size={12} weight={600} color={colors.accentInk}>
         Open payment sheet ↗
       </T>
     </Tap>
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   okIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.successBg, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { borderRadius: radii.full, paddingHorizontal: 12, paddingVertical: 6 },
-  summary: { borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.6)', ...ring(1, colors.white), paddingHorizontal: 12, paddingVertical: 10, gap: 4 },
+  summary: { borderRadius: 14, backgroundColor: surface(0.6), ...ring(1, edge(1)), paddingHorizontal: 12, paddingVertical: 10, gap: 4 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  summaryTotal: { borderTopWidth: 1, borderTopColor: 'rgba(0,0,0,0.06)', paddingTop: 4, marginTop: 2 },
+  summaryTotal: { borderTopWidth: 1, borderTopColor: line(0.06), paddingTop: 4, marginTop: 2 },
 })

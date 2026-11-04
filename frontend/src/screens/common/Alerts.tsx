@@ -49,7 +49,7 @@ export function Alerts() {
         subtitle={loading ? undefined : unread ? `${unread} unread` : 'You’re all caught up'}
         right={
           unread > 0 && (
-            <button onClick={markAllRead} className="glass rounded-full px-3.5 py-2 text-[12px] font-bold text-accent">
+            <button onClick={markAllRead} className="glass rounded-full px-3.5 py-2 text-[12px] font-bold text-accent-ink">
               Mark all read
             </button>
           )
@@ -69,7 +69,7 @@ export function Alerts() {
               onClick={() => open(item)}
               className={`glass rounded-card flex items-start gap-3 p-3.5 text-left ${item.read ? 'opacity-75' : 'ring-1 ring-accent/15'}`}
             >
-              <span className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ring-1 ring-white/80 ${style.tint}`}>
+              <span className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ring-1 ring-edge/80 ${style.tint}`}>
                 <Icon size={18} stroke={style.color} strokeWidth={2.3} />
               </span>
               <div className="flex-grow min-w-0">
@@ -77,7 +77,7 @@ export function Alerts() {
                   <div className={`flex-grow text-[13.5px] leading-snug ${item.read ? 'font-semibold' : 'font-bold'}`}>
                     {item.title}
                   </div>
-                  {!item.read && <span className="w-2 h-2 rounded-full bg-[#d64545] mt-1.5 flex-shrink-0" />}
+                  {!item.read && <span className="w-2 h-2 rounded-full bg-badge mt-1.5 flex-shrink-0" />}
                 </div>
                 {item.body && <div className="text-[12.5px] text-ink-muted mt-0.5 leading-snug">{item.body}</div>}
                 <div className="text-[11px] text-ink-faint mt-1">{formatDateTime(item.createdAt)}</div>

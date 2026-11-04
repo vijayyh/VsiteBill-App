@@ -5,15 +5,18 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Screen } from '../components/Screen'
 import { T } from '../components/T'
-import { Tap } from '../components/ui'
+import { IconClipboardCheck, IconTruck } from '../components/icons'
+import { Notice, PrimaryButton, Tap } from '../components/ui'
 import { DEMO_CREDENTIALS, useSession } from '../lib/session'
-import { colors, fonts, shadowSoft } from '../lib/theme'
+import { accentShade, alpha, colors, fonts, glass, glassStrong } from '../lib/theme'
 
 function LoginField({
   label,
+  reveal,
   ...input
-}: { label: string } & React.ComponentProps<typeof TextInput>) {
+}: { label: string; reveal?: boolean } & React.ComponentProps<typeof TextInput>) {
   const [focused, setFocused] = useState(false)
+  const [shown, setShown] = useState(false)
   return (
     <View>
       <T size={12.5} weight={600} color={colors.label} style={{ marginBottom: 6, marginLeft: 16 }}>
@@ -23,12 +26,27 @@ function LoginField({
       <View style={[styles.fieldFrame, focused && styles.fieldFocused]}>
         <TextInput
           {...input}
+          secureTextEntry={reveal ? !shown : input.secureTextEntry}
           underlineColorAndroid="transparent"
           placeholderTextColor={colors.inkFaint}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={styles.field}
+          style={[styles.field, reveal && { paddingRight: 72 }]}
         />
+        {reveal ? (
+          <Tap
+            onPress={() => setShown((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: shown }}
+            accessibilityLabel={shown ? 'Hide password' : 'Show password'}
+            hitSlop={8}
+            style={styles.reveal}
+          >
+            <T size={12} weight={600} color={colors.inkMuted}>
+              {shown ? 'Hide' : 'Show'}
+            </T>
+          </Tap>
+        ) : null}
       </View>
     </View>
   )
@@ -90,27 +108,26 @@ export default function Login() {
             </View>
           </View>
 
-          <T size={28} weight={700} lh={1.25}>
+          <T size={30} weight={700} lh={1.2} style={{ letterSpacing: -0.6 }} accessibilityRole="header">
             Welcome back
           </T>
           <T size={14} color={colors.inkMuted} style={{ marginTop: 6, marginBottom: 28 }}>
             Log in with the phone number your admin registered.
           </T>
           {expired && !error ? (
-            <View accessibilityRole="summary" style={styles.expired}>
-              <T size={13} weight={600} lh={1.4} color={colors.warningText}>
-                Your login has expired. Please log in again. Bills waiting for signal are kept and send after you log in.
-              </T>
-            </View>
+            <Notice tone="warning" style={{ marginTop: -12, marginBottom: 20 }}>
+              Your login has expired. Please log in again. Bills waiting for signal are kept and send after you log in.
+            </Notice>
           ) : null}
 
-          <View style={{ gap: 16, marginBottom: 22 }}>
+          <View style={[glass, styles.form]}>
             <LoginField label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
             <LoginField
               label="Password"
               value={password}
               onChangeText={setPassword}
               secureTextEntry
+              reveal
               placeholder="········"
               autoComplete="current-password"
               returnKeyType="go"
@@ -118,22 +135,22 @@ export default function Login() {
             />
 
             {error ? (
-              <T size={12.5} weight={600} color={colors.warningText} style={{ marginTop: -4, marginLeft: 16 }}>
+              <Notice tone="danger" style={{ marginTop: -4 }}>
                 {error}
-              </T>
+              </Notice>
             ) : null}
 
             <Tap onPress={() => router.push('/forgot-password')} style={{ alignSelf: 'flex-end', marginTop: -8, marginRight: 8 }} hitSlop={8}>
-              <T size={12.5} weight={600} color={colors.accent}>
+              <T size={12.5} weight={600} color={colors.accentInk}>
                 Forgot password?
               </T>
             </Tap>
 
-            <Tap onPress={() => void attemptLogin(phone, password)} disabled={busy} style={[styles.submit, busy && { opacity: 0.6 }]}>
+            <PrimaryButton onPress={() => void attemptLogin(phone, password)} disabled={busy} style={styles.submit}>
               <T size={15} weight={700} color={colors.white}>
                 {busy ? 'Logging in…' : 'Log in'}
               </T>
-            </Tap>
+            </PrimaryButton>
             {slow ? (
               <T size={12.5} lh={1.375} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: -4 }} accessibilityRole="text">
                 The server is waking up. The first login of the day can take up to a minute.
@@ -143,19 +160,21 @@ export default function Login() {
 
           <View style={styles.divider}>
             <View style={styles.rule} />
-            <T size={11} weight={600} color={colors.inkFaint}>
+            <T size={11} weight={600} color={colors.inkFaint} style={{ letterSpacing: 0.4 }}>
               OR TRY A DEMO ROLE
             </T>
             <View style={styles.rule} />
           </View>
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Tap onPress={() => handleDemo('supervisor')} disabled={busy} style={[styles.demo, busy && { opacity: 0.6 }]}>
+            <Tap press="scale" onPress={() => handleDemo('supervisor')} disabled={busy} style={[glass, styles.demo, busy && { opacity: 0.6 }]}>
+              <IconTruck size={15} stroke={colors.accentInk} />
               <T size={12.5} weight={600}>
                 Site Supervisor
               </T>
             </Tap>
-            <Tap onPress={() => handleDemo('accountant')} disabled={busy} style={[styles.demo, busy && { opacity: 0.6 }]}>
+            <Tap press="scale" onPress={() => handleDemo('accountant')} disabled={busy} style={[glass, styles.demo, busy && { opacity: 0.6 }]}>
+              <IconClipboardCheck size={15} stroke={colors.accentInk} />
               <T size={12.5} weight={600}>
                 Office / Accountant
               </T>
@@ -170,8 +189,9 @@ export default function Login() {
 const styles = StyleSheet.create({
   page: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 32 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 32 },
-  expired: { backgroundColor: colors.warningBg, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, marginTop: -12, marginBottom: 20 },
-  logo: { width: 44, height: 44, borderRadius: 10, boxShadow: '0px 6px 10px rgba(26, 60, 94, 0.28)' },
+  form: { gap: 16, marginBottom: 22, borderRadius: 24, padding: 16, paddingTop: 20 },
+  reveal: { position: 'absolute', right: 8, top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 12 },
+  logo: { width: 44, height: 44, borderRadius: 10, boxShadow: `0px 6px 10px ${accentShade(0.28)}` },
   field: {
     backgroundColor: 'transparent',
     paddingHorizontal: 20,
@@ -180,33 +200,19 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     color: colors.ink,
   },
-  fieldFrame: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    boxShadow: shadowSoft,
-  },
-  fieldFocused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: colors.accent, outlineOffset: 1 },
-  submit: {
-    marginTop: 4,
-    paddingVertical: 16,
-    borderRadius: 999,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    boxShadow: shadowSoft,
-  },
+  fieldFrame: { ...glassStrong, borderRadius: 999 },
+  fieldFocused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: alpha(colors.accentInk, 0.5) },
+  submit: { marginTop: 4, paddingVertical: 16 },
   divider: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 18 },
   rule: { flex: 1, height: 1, backgroundColor: colors.borderStrong },
   demo: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
     paddingVertical: 12,
     paddingHorizontal: 8,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    boxShadow: shadowSoft,
   },
 })

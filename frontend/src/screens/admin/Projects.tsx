@@ -29,7 +29,7 @@ function AccentPicker({ value, onChange }: { value: ProjectAccent; onChange: (ac
           type="button"
           onClick={() => onChange(opt.value)}
           className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold glass ${
-            value === opt.value ? 'ring-2 ring-accent' : 'ring-1 ring-white'
+            value === opt.value ? 'ring-2 ring-accent' : 'ring-1 ring-card'
           }`}
         >
           <span className={`w-3 h-3 rounded-full ${accentBg[opt.value]}`} />
@@ -85,7 +85,7 @@ function ProjectRow({ project, onSaved }: { project: Project; onSaved: () => voi
               setError(null)
               setEditing(true)
             }}
-            className="text-[12px] font-bold text-accent bg-info-bg rounded-full px-3 py-1.5 flex-shrink-0"
+            className="text-[12px] font-bold text-accent-ink bg-info-bg rounded-full px-3 py-1.5 flex-shrink-0"
           >
             Edit
           </button>

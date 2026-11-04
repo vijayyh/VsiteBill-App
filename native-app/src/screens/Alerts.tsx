@@ -8,7 +8,7 @@ import { EmptyState, PageTitle, Tap } from '../components/ui'
 import { api, useApiGet } from '../lib/api'
 import { formatDateTime } from '../lib/format'
 import { refreshUnreadCount } from '../lib/notifications'
-import { colors, glass, radii, ring } from '../lib/theme'
+import { colors, edge, glass, radii, ring } from '../lib/theme'
 import type { AppNotification, NotificationKind } from '../lib/types'
 
 // Same as the web app's Alerts screen (frontend/src/screens/common/Alerts.tsx), for every role.
@@ -54,7 +54,7 @@ export default function Alerts() {
           right={
             unread > 0 ? (
               <Tap onPress={() => void markAllRead()} style={[glass, styles.markAll]}>
-                <T size={12} weight={700} color={colors.accent}>
+                <T size={12} weight={700} color={colors.accentInk}>
                   Mark all read
                 </T>
               </Tap>
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    ...ring(1, 'rgba(255,255,255,0.8)'),
+    ...ring(1, edge(0.8)),
   },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.badge, marginTop: 6 },
 })

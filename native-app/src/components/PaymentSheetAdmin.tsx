@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Linking, StyleSheet, TextInput, View } from 'react-native'
 import { api, ApiError, useApiGet } from '../lib/api'
-import { colors, fonts, glass, glassStrong, shadowSoft } from '../lib/theme'
+import { alpha, colors, fonts, glass, glassStrong, shadowSoft } from '../lib/theme'
 import type { PaymentSheetStatus } from '../lib/types'
 import { IconCheck } from './icons'
 import { T } from './T'
@@ -87,7 +87,7 @@ export function PaymentSheetAdmin({ onReconnect, reconnecting }: { onReconnect: 
                 Tab “{status.sheet.tabTitle}”{status.sheet.connectedBy ? ` · connected by ${status.sheet.connectedBy}` : ''}
               </T>
               <Tap onPress={() => void Linking.openURL(status.sheet!.url)} style={{ marginTop: 10, alignSelf: 'flex-start' }}>
-                <T size={12.5} weight={600} color={colors.accent}>
+                <T size={12.5} weight={600} color={colors.accentInk}>
                   Open payment sheet ↗
                 </T>
               </Tap>
@@ -153,6 +153,6 @@ const styles = StyleSheet.create({
   card: { borderRadius: 18, padding: 16, marginBottom: 20 },
   okIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.successBg, alignItems: 'center', justifyContent: 'center' },
   inputFrame: { borderRadius: 14 },
-  inputFocused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: 'rgba(26, 60, 94, 0.4)' },
+  inputFocused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: alpha(colors.accentInk, 0.5) },
   input: { paddingHorizontal: 12, paddingVertical: 10, fontFamily: fonts[400], fontSize: 12.5, color: colors.ink },
 })

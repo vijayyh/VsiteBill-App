@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { api, ApiError } from '../lib/api'
 import { formatDateTime } from '../lib/format'
 import { PRIORITIES, PRIORITY_META, formatDay } from '../lib/payments'
-import { colors, ring } from '../lib/theme'
+import { colors, line, ring, surface } from '../lib/theme'
 import type { Delivery, PaymentPriority } from '../lib/types'
 import { DateField, SectionLabel } from './BillParts'
 import { T } from './T'
@@ -100,7 +100,7 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
             </T>
             {!delivery.dueDateDefault && delivery.billDate ? (
               <Tap disabled={saving} onPress={() => void save({ dueDate: null })} hitSlop={8}>
-                <T size={12} weight={600} color={colors.accent}>
+                <T size={12} weight={600} color={colors.accentInk}>
                   Use default
                 </T>
               </Tap>
@@ -126,8 +126,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    backgroundColor: 'rgba(255,255,255,0.8)',
-    ...ring(1, 'rgba(0,0,0,0.06)'),
+    backgroundColor: surface(0.8),
+    ...ring(1, line(0.06)),
   },
   dot: { width: 6, height: 6, borderRadius: 3 },
   dueFoot: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 6, paddingHorizontal: 4 },

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native'
 import { changeLabel, changeValue } from '../lib/bill'
 import { formatDateTime } from '../lib/format'
 import type { Role } from '../lib/session'
-import { colors, glass, ring } from '../lib/theme'
+import { colors, edge, glass, ring, surface } from '../lib/theme'
 import type { BillChange, BillHistoryEntry } from '../lib/types'
 import { SectionLabel } from './BillParts'
 import { IconBill, IconCamera, IconCheck, IconPencil } from './icons'
@@ -90,7 +90,7 @@ export function BillHistory({ history }: { history: BillHistoryEntry[] | undefin
           return (
             <View key={entry.id} style={{ flexDirection: 'row', gap: 10 }}>
               <View style={styles.icon}>
-                <Icon size={13} stroke={colors.accent} />
+                <Icon size={13} stroke={colors.accentInk} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={styles.entryTop}>
@@ -129,8 +129,8 @@ const styles = StyleSheet.create({
   entryTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
   change: {
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.6)',
-    ...ring(1, colors.white),
+    backgroundColor: surface(0.6),
+    ...ring(1, edge(1)),
     paddingHorizontal: 10,
     paddingVertical: 6,
   },

@@ -14,7 +14,7 @@ import { EmptyState, FilterTabs, PrimaryButton, Tap, type TabOption } from '../.
 import { useApiGet } from '../../../../lib/api'
 import { billPages } from '../../../../lib/bill'
 import { subscribeQueue, useQueuedUploads, type QueuedUpload } from '../../../../lib/offlineQueue'
-import { colors, glass, radii, ring } from '../../../../lib/theme'
+import { colors, edge, glass, radii, ring } from '../../../../lib/theme'
 import type { Delivery, Project } from '../../../../lib/types'
 
 // Same as the web app's supervisor project screen (frontend/src/screens/supervisor/Project.tsx).
@@ -215,6 +215,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.cameraBg,
     overflow: 'hidden',
-    ...ring(1, 'rgba(255,255,255,0.7)'),
+    ...ring(1, edge(0.7)),
   },
 })

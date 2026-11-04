@@ -37,7 +37,7 @@ function BillCard({
         type="button"
         onClick={() => pages.length > 0 && onViewPhoto(pages)}
         aria-label="View bill photo"
-        className="relative w-[60px] h-[60px] rounded-[12px] bg-camera-bg flex-shrink-0 overflow-hidden ring-1 ring-white/70"
+        className="relative w-[60px] h-[60px] rounded-[12px] bg-camera-bg flex-shrink-0 overflow-hidden ring-1 ring-edge/70"
       >
         {delivery.photoUrl && <AuthImage src={delivery.photoUrl} className="w-full h-full object-cover" />}
         <PagesBadge count={pages.length} />

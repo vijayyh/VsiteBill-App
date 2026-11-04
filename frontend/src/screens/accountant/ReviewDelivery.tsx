@@ -178,7 +178,7 @@ export function ReviewDelivery() {
   // Until the PO's ordered quantity is entered there's nothing to compare against.
   const comparable = orderedQty.trim() !== '' && deliveredTotal !== null
   const tone = !comparable
-    ? { text: 'text-ink-muted', bg: 'bg-white/80', stroke: 'var(--color-ink-muted)' }
+    ? { text: 'text-ink-muted', bg: 'bg-card/80', stroke: 'var(--color-ink-muted)' }
     : hasDiscrepancy
       ? { text: 'text-warning-text', bg: 'bg-warning-bg', stroke: 'var(--color-warning-text)' }
       : { text: 'text-success-text', bg: 'bg-success-bg', stroke: 'var(--color-success-text)' }
@@ -254,9 +254,9 @@ export function ReviewDelivery() {
                   type="button"
                   onClick={saveToDrive}
                   disabled={savingToDrive}
-                  className="flex-shrink-0 flex items-center gap-1 text-[12px] font-bold text-accent bg-info-bg rounded-full px-2.5 py-1 disabled:opacity-60"
+                  className="flex-shrink-0 flex items-center gap-1 text-[12px] font-bold text-accent-ink bg-info-bg rounded-full px-2.5 py-1 disabled:opacity-60"
                 >
-                  <IconCloud size={13} stroke="var(--color-accent)" />
+                  <IconCloud size={13} stroke="var(--color-accent-ink)" />
                   {savingToDrive ? 'Saving…' : 'Save to Drive'}
                 </button>
               ))}
@@ -283,7 +283,7 @@ export function ReviewDelivery() {
                   : 'Quantities match'}
             </div>
           </div>
-          <div className="grid grid-cols-3 mt-3.5 rounded-[14px] bg-white/60 ring-1 ring-white divide-x divide-black/[0.06] text-center">
+          <div className="grid grid-cols-3 mt-3.5 rounded-[14px] bg-card/60 ring-1 ring-card divide-x divide-line/[0.06] text-center">
             <div className="py-2.5">
               <div className="text-[11px] text-ink-muted">Ordered</div>
               <div className="text-[20px] font-bold leading-tight mt-0.5">{orderedQty.trim() ? ordered : '—'}</div>

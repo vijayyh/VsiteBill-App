@@ -35,7 +35,7 @@ function ResetPassword({ user }: { user: AdminUser }) {
         <div className="text-[11px] text-success-text font-semibold">New password — relay this to {user.name}:</div>
         <div className="flex items-center justify-between gap-2 mt-0.5">
           <span className="text-[15px] font-bold text-success-text tracking-wide select-all">{password}</span>
-          <button onClick={() => setStep('idle')} className="text-[12px] font-bold text-success-text bg-white/70 rounded-full px-3 py-1">
+          <button onClick={() => setStep('idle')} className="text-[12px] font-bold text-success-text bg-card/70 rounded-full px-3 py-1">
             Done
           </button>
         </div>
@@ -46,7 +46,7 @@ function ResetPassword({ user }: { user: AdminUser }) {
   return (
     <div className="mt-2.5 flex items-center gap-2">
       {step === 'idle' ? (
-        <button onClick={() => setStep('confirm')} className="text-[12px] font-bold text-accent bg-info-bg rounded-full px-3 py-1.5">
+        <button onClick={() => setStep('confirm')} className="text-[12px] font-bold text-accent-ink bg-info-bg rounded-full px-3 py-1.5">
           Reset password
         </button>
       ) : (
@@ -197,7 +197,7 @@ export function AdminUsers() {
         {users.map((u) => (
           <div key={u.id} className="glass rounded-card p-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#2f5f8a] to-accent ring-2 ring-white/80 flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent-2 to-accent ring-2 ring-edge/80 flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0">
                 {u.initials}
               </div>
               <div className="flex-grow min-w-0">
@@ -210,7 +210,7 @@ export function AdminUsers() {
                   </div>
                 )}
               </div>
-              <div className="text-[10.5px] font-bold rounded-full px-2.5 py-1 bg-white/75 ring-1 ring-white text-ink-muted whitespace-nowrap">
+              <div className="text-[10.5px] font-bold rounded-full px-2.5 py-1 bg-card/75 ring-1 ring-card text-ink-muted whitespace-nowrap">
                 {roleLabel[u.role]}
               </div>
             </div>

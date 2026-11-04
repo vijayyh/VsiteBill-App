@@ -51,7 +51,7 @@ export function ForgotPassword() {
       </Link>
 
       <div className="flex-grow flex flex-col justify-center py-8">
-        <span className="w-14 h-14 rounded-full bg-gradient-to-br from-[#2f5f8a] to-accent flex items-center justify-center shadow-soft ring-4 ring-white/70">
+        <span className="w-14 h-14 rounded-full bg-gradient-to-br from-accent-2 to-accent flex items-center justify-center shadow-soft ring-4 ring-edge/70">
           <IconLock size={24} stroke="#FFFFFF" />
         </span>
         <div className="text-[28px] font-bold leading-tight mt-5">Forgot your password?</div>

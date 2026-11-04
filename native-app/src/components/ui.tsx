@@ -11,9 +11,9 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native'
-import { colors, fonts, glass, glassStrong, radii, ring } from '../lib/theme'
+import { accentShade, alpha, clay, colors, edge, fonts, glass, glassStrong, radii, ring, surface } from '../lib/theme'
 import { Frost, FROST } from './Frost'
-import { IconSearch, type Icon } from './icons'
+import { IconAlertTriangle, IconCheck, IconInfo, IconSearch, type Icon } from './icons'
 import { T } from './T'
 
 // Native versions of the web app's shared UI (frontend/src/components/ui.tsx), same sizes and colours.
@@ -23,9 +23,18 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[glass, { borderRadius: radii.card }, style]}>{children}</View>
 }
 
-/** A Pressable that dims slightly while pressed (the app's standard tap feedback). */
-export function Tap({ style, ...props }: PressableProps & { style?: StyleProp<ViewStyle> }) {
-  return <Pressable {...props} style={({ pressed }) => [style, pressed && !props.disabled && { opacity: 0.82 }]} />
+/** A Pressable that dims slightly while pressed (the app's standard tap feedback); `press="scale"`
+ *  also sinks it a touch, for buttons and tiles. */
+export function Tap({ style, press, ...props }: PressableProps & { style?: StyleProp<ViewStyle>; press?: 'scale' }) {
+  return (
+    <Pressable
+      {...props}
+      style={({ pressed }) => [
+        style,
+        pressed && !props.disabled && (press === 'scale' ? { opacity: 0.92, transform: [{ scale: 0.97 }] } : { opacity: 0.82 }),
+      ]}
+    />
+  )
 }
 
 /** Big title row for a tab screen that doesn't use the greeting header. */
@@ -33,11 +42,11 @@ export function PageTitle({ title, subtitle, right }: { title: string; subtitle?
   return (
     <View style={s.pageTitle}>
       <View style={{ flexShrink: 1 }}>
-        <T size={24} weight={700} lh={1.25}>
+        <T size={26} weight={700} lh={1.2} style={{ letterSpacing: -0.52 }}>
           {title}
         </T>
         {subtitle ? (
-          <T size={12.5} color={colors.inkMuted} style={{ marginTop: 4 }}>
+          <T size={13} color={colors.inkMuted} lh={1.4} style={{ marginTop: 4 }}>
             {subtitle}
           </T>
         ) : null}
@@ -50,12 +59,12 @@ export function PageTitle({ title, subtitle, right }: { title: string; subtitle?
 export function SectionTitle({ title, to, linkLabel = 'See all' }: { title: string; to?: Href; linkLabel?: string }) {
   return (
     <View style={s.sectionTitle}>
-      <T size={15} weight={700}>
+      <T size={16} weight={700} style={{ letterSpacing: -0.16 }}>
         {title}
       </T>
       {to ? (
         <Tap onPress={() => router.push(to)} hitSlop={8}>
-          <T size={12} weight={600} color={colors.accent}>
+          <T size={12.5} weight={600} color={colors.accentInk}>
             {linkLabel}
           </T>
         </Tap>
@@ -66,19 +75,19 @@ export function SectionTitle({ title, to, linkLabel = 'See all' }: { title: stri
 
 export function StatTile({ value, label, icon: IconC, tint }: { value: ReactNode; label: string; icon: Icon; tint: { bg: string; fg: string } }) {
   return (
-    <Card style={{ padding: 12, flex: 1 }}>
+    <View style={[clay, { borderRadius: radii.card, padding: 14, flex: 1 }]}>
       <View style={{ alignItems: 'flex-end' }}>
         <View style={[s.tileIcon, { backgroundColor: tint.bg }]}>
-          <IconC size={14} stroke={tint.fg} strokeWidth={2.4} />
+          <IconC size={15} stroke={tint.fg} strokeWidth={2.4} />
         </View>
       </View>
-      <T size={24} weight={700} lh={1} style={{ marginTop: 4 }}>
+      <T size={28} weight={700} lh={1} style={{ marginTop: 4, letterSpacing: -0.56, fontVariant: ['tabular-nums'] }}>
         {value}
       </T>
-      <T size={11} color={colors.inkMuted} lh={1.25} style={{ marginTop: 6 }}>
+      <T size={11.5} weight={500} color={colors.inkMuted} lh={1.25} style={{ marginTop: 8 }}>
         {label}
       </T>
-    </Card>
+    </View>
   )
 }
 
@@ -90,8 +99,8 @@ export interface TabOption<K extends string> {
   dot?: string
 }
 
-/** Height of `PageTabs`: its frame, padding and one line of 13 px text (45 px, as on the web). */
-export const PAGE_TABS_HEIGHT = 1 + 4 + 8 + 19.5 + 8 + 4 + 1
+/** Height of `PageTabs`: its frame, padding and one line of 13.5 px text (50 px, as on the web). */
+export const PAGE_TABS_HEIGHT = 1 + 4 + 10 + 20 + 10 + 4 + 1
 
 /** A screen's sections as a full-width switch, like a website's nav (e.g. a bill and its payment). */
 export function PageTabs<K extends string>({
@@ -117,7 +126,7 @@ export function PageTabs<K extends string>({
             style={[s.pageTab, active && s.pageTabActive]}
           >
             {tab.dot ? <View style={[s.dot, { backgroundColor: active ? colors.white : tab.dot }]} /> : null}
-            <T size={13} weight={700} color={active ? colors.white : colors.inkMuted}>
+            <T size={13.5} weight={700} lh={20 / 13.5} color={active ? colors.white : colors.inkMuted}>
               {tab.label}
             </T>
           </Tap>
@@ -148,13 +157,20 @@ export function FilterTabs<K extends string>({
       {tabs.map((tab) => {
         const active = tab.key === value
         return (
-          <Tap key={tab.key} onPress={() => onChange(tab.key)} style={[s.pill, active ? s.pillActive : s.pillIdle]}>
+          <Tap
+            key={tab.key}
+            press="scale"
+            onPress={() => onChange(tab.key)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            style={[s.pill, active ? s.pillActive : s.pillIdle]}
+          >
             {tab.dot ? <View style={[s.dot, { backgroundColor: active ? colors.white : tab.dot }]} /> : null}
-            <T size={12.5} weight={600} color={active ? colors.white : colors.inkMuted}>
+            <T size={13} weight={600} color={active ? colors.white : colors.inkMuted}>
               {tab.label}
             </T>
             {tab.count !== undefined ? (
-              <View style={[s.pillCount, { backgroundColor: active ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.8)' }]}>
+              <View style={[s.pillCount, { backgroundColor: active ? 'rgba(255,255,255,0.2)' : surface(0.8) }]}>
                 <T size={11} weight={700} lh={18 / 11} color={active ? colors.white : colors.ink} style={{ textAlign: 'center' }}>
                   {tab.count}
                 </T>
@@ -242,10 +258,10 @@ export function Field({
 export function EmptyState({ icon: IconC, title, body }: { icon: Icon; title: string; body?: ReactNode }) {
   return (
     <Card style={s.empty}>
-      <View style={s.emptyIcon}>
-        <IconC size={22} stroke={colors.inkMuted} />
+      <View style={[clay, s.emptyIcon]}>
+        <IconC size={23} stroke={colors.inkMuted} />
       </View>
-      <T size={14} weight={700} style={{ marginTop: 12, textAlign: 'center' }}>
+      <T size={15} weight={700} style={{ marginTop: 14, textAlign: 'center' }}>
         {title}
       </T>
       {body ? (
@@ -265,7 +281,7 @@ export function PrimaryButton({
   ...props
 }: PressableProps & { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <Tap {...props} disabled={disabled} style={[s.btnPrimary, disabled && { opacity: 0.6 }, style]}>
+    <Tap {...props} press="scale" disabled={disabled} style={[s.btnPrimary, disabled && { opacity: 0.6 }, style]}>
       {children}
     </Tap>
   )
@@ -279,13 +295,39 @@ export function SecondaryButton({
   ...props
 }: PressableProps & { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <Tap {...props} disabled={disabled} style={[glass, s.btnSecondary, disabled && { opacity: 0.6 }, style]}>
+    <Tap {...props} press="scale" disabled={disabled} style={[glass, s.btnSecondary, disabled && { opacity: 0.6 }, style]}>
       {children}
     </Tap>
   )
 }
 
+const NOTICE = {
+  warning: { icon: IconAlertTriangle, bg: alpha(colors.warningBg, 0.9), line: alpha(colors.warningBorder, 0.6), fg: colors.warningText },
+  info: { icon: IconInfo, bg: alpha(colors.infoBg, 0.9), line: alpha(colors.infoBorder, 0.7), fg: colors.infoText },
+  success: { icon: IconCheck, bg: alpha(colors.successBg, 0.9), line: alpha(colors.successBorder, 0.7), fg: colors.successText },
+  danger: { icon: IconAlertTriangle, bg: colors.dangerBg, line: alpha(colors.danger, 0.3), fg: colors.danger },
+} as const
+
+/** The web's `Notice`: a message about the screen (a problem, a tip, a confirmation) with an icon. */
+export function Notice({ tone = 'info', children, style }: { tone?: keyof typeof NOTICE; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { icon: IconC, bg, line, fg } = NOTICE[tone]
+  return (
+    <View
+      accessibilityRole={tone === 'warning' || tone === 'danger' ? 'alert' : 'text'}
+      style={[s.notice, { backgroundColor: bg, ...ring(1, line) }, style]}
+    >
+      <View style={{ marginTop: 1 }}>
+        <IconC size={16} stroke={fg} strokeWidth={2.3} />
+      </View>
+      <T size={13} weight={600} lh={1.375} color={fg} style={{ flex: 1 }}>
+        {children}
+      </T>
+    </View>
+  )
+}
+
 export const s = StyleSheet.create({
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 },
   pageTitle: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -297,23 +339,28 @@ export const s = StyleSheet.create({
   },
   sectionTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   tileIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    ...ring(1, 'rgba(255,255,255,0.8)'),
+    ...ring(1, edge(0.8)),
   },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radii.full, paddingHorizontal: 14, paddingVertical: 7 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radii.full, paddingHorizontal: 14, paddingVertical: 8 },
   pillActive: {
     backgroundColor: colors.accent,
+    experimental_backgroundImage: `linear-gradient(to bottom, ${colors.accentLight}, ${colors.accent})`,
     ...ring(1, colors.accent),
-    boxShadow: '0px 8px 18px -10px rgba(26, 60, 94, 0.8)',
+    boxShadow: `0px 8px 18px -10px ${accentShade(0.8)}`,
   },
   pillIdle: glass,
   pageTabs: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: radii.full, backgroundColor: 'transparent' },
-  pageTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radii.full, paddingVertical: 8 },
-  pageTabActive: { backgroundColor: colors.accent, boxShadow: '0px 8px 18px -10px rgba(26, 60, 94, 0.8)' },
+  pageTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radii.full, paddingVertical: 10 },
+  pageTabActive: {
+    backgroundColor: colors.accent,
+    experimental_backgroundImage: `linear-gradient(to bottom, ${colors.accentLight}, ${colors.accent})`,
+    boxShadow: `0px 8px 18px -10px ${accentShade(0.8)}, inset 0px 1px 0px rgba(255, 255, 255, 0.18)`,
+  },
   dot: { width: 6, height: 6, borderRadius: 3 },
   pillCount: { minWidth: 20, borderRadius: radii.full, paddingHorizontal: 6 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radii.full, paddingHorizontal: 16, height: 48 },
@@ -332,15 +379,13 @@ export const s = StyleSheet.create({
   // A browser leaves 6.4 px under a textarea (it sits on the text baseline); keep the same space.
   textareaGap: { marginBottom: 6.4 },
   inputFrame: { borderRadius: 16 },
-  inputFocused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: 'rgba(26, 60, 94, 0.4)' },
-  inputInvalid: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: 'rgba(138, 83, 0, 0.7)' },
-  empty: { paddingHorizontal: 20, paddingVertical: 28, alignItems: 'center' },
+  inputFocused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: alpha(colors.accentInk, 0.5) },
+  inputInvalid: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: alpha(colors.warningText, 0.7) },
+  empty: { paddingHorizontal: 20, paddingVertical: 32, alignItems: 'center' },
   emptyIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.7)',
-    ...ring(1, colors.white),
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -351,7 +396,8 @@ export const s = StyleSheet.create({
     gap: 8,
     borderRadius: radii.full,
     backgroundColor: colors.accent,
-    boxShadow: '0px 10px 24px -12px rgba(26, 60, 94, 0.7)',
+    experimental_backgroundImage: `linear-gradient(to bottom, ${colors.accentLight}, ${colors.accent})`,
+    boxShadow: `0px 10px 24px -12px ${accentShade(0.75)}, inset 0px 1px 0px rgba(255, 255, 255, 0.18)`,
   },
   btnSecondary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: radii.full },
 })

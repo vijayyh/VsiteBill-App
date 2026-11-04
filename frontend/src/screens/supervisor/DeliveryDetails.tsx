@@ -290,7 +290,7 @@ export function DeliveryDetails() {
                     aria-label={`Show page ${i + 1}`}
                     aria-current={i === shownPage}
                     className={`relative block w-12 h-12 rounded-[10px] overflow-hidden ring-2 ${
-                      i === shownPage ? 'ring-accent' : 'ring-white/80'
+                      i === shownPage ? 'ring-accent' : 'ring-edge/80'
                     }`}
                   >
                     <img src={url} alt="" className="w-full h-full object-cover" />
@@ -303,7 +303,7 @@ export function DeliveryDetails() {
                       type="button"
                       onClick={() => removePage(i)}
                       aria-label={`Remove page ${i + 1}`}
-                      className="absolute top-0 right-0 w-5 h-5 rounded-full bg-ink ring-2 ring-white flex items-center justify-center"
+                      className="absolute top-0 right-0 w-5 h-5 rounded-full bg-solid ring-2 ring-card flex items-center justify-center"
                     >
                       <IconClose size={10} stroke="#FFFFFF" />
                     </button>
@@ -317,17 +317,17 @@ export function DeliveryDetails() {
                     type="button"
                     onClick={() => addCameraInput.current?.click()}
                     aria-label="Add a page with the camera"
-                    className="w-10 h-10 rounded-full bg-white/80 ring-1 ring-white flex items-center justify-center"
+                    className="w-10 h-10 rounded-full bg-card/80 ring-1 ring-card flex items-center justify-center"
                   >
-                    <IconCamera size={18} stroke="var(--color-accent)" />
+                    <IconCamera size={18} stroke="var(--color-accent-ink)" />
                   </button>
                   <button
                     type="button"
                     onClick={() => addGalleryInput.current?.click()}
                     aria-label="Add pages from the gallery"
-                    className="w-10 h-10 rounded-full bg-white/80 ring-1 ring-white flex items-center justify-center"
+                    className="w-10 h-10 rounded-full bg-card/80 ring-1 ring-card flex items-center justify-center"
                   >
-                    <IconGallery size={18} stroke="var(--color-accent)" />
+                    <IconGallery size={18} stroke="var(--color-accent-ink)" />
                   </button>
                   <input ref={addCameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={addPages} />
                   <input ref={addGalleryInput} type="file" accept="image/*" multiple className="hidden" onChange={addPages} />

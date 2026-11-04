@@ -4,7 +4,7 @@ import { StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle }
 import Svg, { Path, Rect } from 'react-native-svg'
 import { GRADIENT } from '../lib/projectColors'
 import { STATUS_META } from '../lib/status'
-import { colors, glass, radii, ring } from '../lib/theme'
+import { accentShade, colors, edge, glass, radii, ring, surface } from '../lib/theme'
 import type { ProjectAccent, ProjectSummary } from '../lib/types'
 import { Frost, FrostBackdrop, FrostScope } from './Frost'
 import { IconBack } from './icons'
@@ -88,7 +88,7 @@ export function ProjectCounts({ project }: { project: ProjectSummary }) {
         {matchedCount > 0 ? (
           <Chip label={`All ${matchedCount} matched`} color={matched.text} bg={matched.bg} />
         ) : (
-          <Chip label="No bills yet" color={colors.inkMuted} bg="rgba(255,255,255,0.7)" />
+          <Chip label="No bills yet" color={colors.inkMuted} bg={surface(0.7)} />
         )}
       </View>
     )
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    ...ring(1, 'rgba(255,255,255,0.7)'),
+    ...ring(1, edge(0.7)),
   },
   hero: {
     borderRadius: 24,
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 16,
-    boxShadow: '0px 18px 36px -20px rgba(26, 60, 94, 0.9)',
+    boxShadow: `0px 18px 36px -20px ${accentShade(0.9)}`,
   },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   heroBack: {

@@ -1,4 +1,4 @@
-import { colors } from './theme'
+import { colors, isDark, surface } from './theme'
 import type { PaymentEntry, PaymentPriority, PaymentUrgency } from './types'
 
 // Same as the web app (frontend/src/lib/payments.ts): payment priority and due-date urgency.
@@ -7,17 +7,17 @@ export const PRIORITIES: PaymentPriority[] = ['critical', 'high', 'medium', 'low
 
 /** Critical red, High orange, Medium yellow, Low green (the web's Tailwind red/orange/amber shades). */
 export const PRIORITY_META: Record<PaymentPriority | 'none', { label: string; fg: string; bg: string; dot: string }> = {
-  critical: { label: 'Critical', fg: '#b91c1c', bg: '#fef2f2', dot: '#dc2626' },
-  high: { label: 'High', fg: '#c2410c', bg: '#fff7ed', dot: '#f97316' },
-  medium: { label: 'Medium', fg: '#b45309', bg: '#fffbeb', dot: '#fbbf24' },
+  critical: { label: 'Critical', fg: isDark ? '#fca5a5' : '#b91c1c', bg: isDark ? 'rgba(69, 10, 10, 0.6)' : '#fef2f2', dot: '#dc2626' },
+  high: { label: 'High', fg: isDark ? '#fdba74' : '#c2410c', bg: isDark ? 'rgba(67, 20, 7, 0.6)' : '#fff7ed', dot: '#f97316' },
+  medium: { label: 'Medium', fg: isDark ? '#fcd34d' : '#b45309', bg: isDark ? 'rgba(69, 26, 3, 0.6)' : '#fffbeb', dot: '#fbbf24' },
   low: { label: 'Low', fg: colors.successText, bg: colors.successBg, dot: colors.successText },
-  none: { label: 'Unassigned', fg: colors.inkMuted, bg: 'rgba(255,255,255,0.8)', dot: colors.inkFaint },
+  none: { label: 'Unassigned', fg: colors.inkMuted, bg: surface(0.8), dot: colors.inkFaint },
 }
 
 export const URGENCY_META: Record<PaymentUrgency, { label: string; fg: string; bg: string }> = {
-  overdue: { label: 'Past due', fg: '#b91c1c', bg: '#fef2f2' },
-  today: { label: 'Due today', fg: '#b91c1c', bg: '#fef2f2' },
-  urgent: { label: 'Urgent', fg: '#c2410c', bg: '#fff7ed' },
+  overdue: { label: 'Past due', fg: isDark ? '#fca5a5' : '#b91c1c', bg: isDark ? 'rgba(69, 10, 10, 0.6)' : '#fef2f2' },
+  today: { label: 'Due today', fg: isDark ? '#fca5a5' : '#b91c1c', bg: isDark ? 'rgba(69, 10, 10, 0.6)' : '#fef2f2' },
+  urgent: { label: 'Urgent', fg: isDark ? '#fdba74' : '#c2410c', bg: isDark ? 'rgba(67, 20, 7, 0.6)' : '#fff7ed' },
   upcoming: { label: 'Due soon', fg: colors.warningText, bg: colors.warningBg },
   normal: { label: 'Pending', fg: colors.infoText, bg: colors.infoBg },
 }

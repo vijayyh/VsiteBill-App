@@ -37,7 +37,7 @@ function QueuedPhotoThumb({ blob }: { blob: Blob }) {
   return <img src={url} alt="" className="w-full h-full object-cover" />
 }
 
-const thumbClass = 'w-[60px] h-[60px] rounded-[12px] bg-camera-bg flex-shrink-0 overflow-hidden ring-1 ring-white/70'
+const thumbClass = 'w-[60px] h-[60px] rounded-[12px] bg-camera-bg flex-shrink-0 overflow-hidden ring-1 ring-edge/70'
 
 function WaitingCard({ item }: { item: QueuedUpload }) {
   return (

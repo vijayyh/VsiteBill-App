@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { colors, glassStrong } from '../lib/theme'
+import { accentShade, colors, glassStrong } from '../lib/theme'
 import { IconCheck, IconChevronRight } from './icons'
 import { T } from './T'
 import { Tap } from './ui'
@@ -73,10 +73,10 @@ export function SelectField<V extends string>({
                     }}
                     style={styles.option}
                   >
-                    <T size={14.5} weight={selected ? 700 : 400} color={selected ? colors.accent : colors.ink} style={{ flex: 1 }}>
+                    <T size={14.5} weight={selected ? 700 : 400} color={selected ? colors.accentInk : colors.ink} style={{ flex: 1 }}>
                       {option.label}
                     </T>
-                    {selected ? <IconCheck size={18} stroke={colors.accent} strokeWidth={2.4} /> : null}
+                    {selected ? <IconCheck size={18} stroke={colors.accentInk} strokeWidth={2.4} /> : null}
                   </Tap>
                 )
               })}
@@ -92,6 +92,6 @@ const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(30, 35, 32, 0.35)' },
   sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12 },
-  sheet: { borderRadius: 24, paddingBottom: 8, overflow: 'hidden', backgroundColor: colors.white, boxShadow: '0px 10px 30px -16px rgba(26, 60, 94, 0.3)' },
+  sheet: { borderRadius: 24, paddingBottom: 8, overflow: 'hidden', backgroundColor: colors.card, boxShadow: `0px 10px 30px -16px ${accentShade(0.3)}` },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
 })

@@ -6,7 +6,7 @@ import {
   IBMPlexSans_700Bold,
   useFonts,
 } from '@expo-google-fonts/ibm-plex-sans'
-import { Stack } from 'expo-router'
+import { router, Stack, type Href } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useState } from 'react'
@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { StatusBand } from '../components/Screen'
 import { SplashIntro } from '../components/SplashIntro'
+import { followPhoneTheme, quickRestart } from '../lib/appearance'
 import { useAutoFlushOfflineQueue } from '../lib/offlineQueue'
 import { SessionProvider, useSession } from '../lib/session'
 import { wakeOnResume } from '../lib/splash'
@@ -47,11 +48,21 @@ function App({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { ready } = useSession()
   useAutoFlushOfflineQueue()
   useEffect(() => wakeOnResume(), [])
+  useEffect(() => followPhoneTheme(), [])
 
-  const [intro, setIntro] = useState(true)
+  // The opening animation, except when the app restarts to repaint after a change of theme.
+  const [intro, setIntro] = useState(!quickRestart)
   const introDone = useCallback(() => setIntro(false), [])
+  const show = fontsLoaded && ready
+  useEffect(() => {
+    if (!(show && quickRestart)) return
+    void SplashScreen.hideAsync().catch(() => {})
+    // Back on the screen the look was changed from (the router has mounted by the next frame).
+    const to = quickRestart.returnTo
+    if (to) requestAnimationFrame(() => router.navigate(to as Href))
+  }, [show])
 
-  if (!(fontsLoaded && ready)) return null
+  if (!show) return null
   return (
     <View style={{ flex: 1, backgroundColor: colors.pageTop }}>
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />

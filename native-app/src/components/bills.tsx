@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { formatDateTime, formatQty } from '../lib/format'
 import { STATUS_META } from '../lib/status'
-import { colors, fonts, glass, radii, ring } from '../lib/theme'
+import { colors, edge, fonts, glass, radii, ring } from '../lib/theme'
 import type { AdminDelivery, DeliveryStatus } from '../lib/types'
 import { AuthImage } from './AuthImage'
 import { IconCloud } from './icons'
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.8)',
+    borderTopColor: edge(0.8),
   },
   inDrive: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 14, borderRadius: radii.card },
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.cameraBg,
     overflow: 'hidden',
-    ...ring(1, 'rgba(255,255,255,0.7)'),
+    ...ring(1, edge(0.7)),
   },
   rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   rowRight: { alignItems: 'flex-end', gap: 4, flexShrink: 0 },

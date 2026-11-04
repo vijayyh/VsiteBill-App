@@ -4,12 +4,12 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
 import { api, ApiError, useApiGet } from '../lib/api'
 import { formatDateTime } from '../lib/format'
 import { PRIORITIES, PRIORITY_META, URGENCY_META, daysText, formatDay, formatRupees } from '../lib/payments'
-import { colors, glass, radii, ring } from '../lib/theme'
+import { colors, glass, isDark, radii, ring, surface } from '../lib/theme'
 import type { PaymentEntry, PaymentPriority } from '../lib/types'
 import { IconCheck, IconClipboardCheck } from './icons'
 import { SelectField } from './SelectField'
 import { T } from './T'
-import { EmptyState, FilterTabs, SearchField, Tap, type TabOption } from './ui'
+import { EmptyState, FilterTabs, Notice, SearchField, type TabOption, Tap } from './ui'
 
 // Same as the web app's Payments view (frontend/src/screens/accountant/Payments.tsx): bills approved
 // for payment, in paying order (priority, then the earliest due date), with Pending / Due soon /
@@ -75,18 +75,10 @@ export function PaymentsQueue({ header, bottomSpace }: { header: ReactNode; bott
           </View>
           <View style={{ paddingHorizontal: 20, gap: 10, marginBottom: 10 }}>
             {data?.sheetError ? (
-              <View style={[styles.note, { backgroundColor: colors.warningBg }]}>
-                <T size={12.5} weight={600} color={colors.warningText}>
-                  {data.sheetError}
-                </T>
-              </View>
+              <Notice tone="warning">{data.sheetError}</Notice>
             ) : null}
             {data && !data.sheetConnected ? (
-              <View style={[styles.note, { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
-                <T size={12.5} color={colors.inkMuted}>
-                  {"The payment sheet isn't connected, so payments can't be checked yet."}
-                </T>
-              </View>
+              <Notice tone="info">{"The payment sheet isn't connected, so payments can't be checked yet."}</Notice>
             ) : null}
             {tab === 'PENDING' && unpaid.length > 0 ? (
               <T size={11.5} lh={1.4} color={colors.inkFaint} style={{ paddingHorizontal: 4 }}>
@@ -162,7 +154,7 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
     })
 
   return (
-    <View style={[glass, styles.card, overdue && ring(1, '#fca5a5'), entry.rejected && { opacity: 0.7 }]}>
+    <View style={[glass, styles.card, overdue && ring(1, isDark ? '#7f1d1d' : '#fca5a5'), entry.rejected && { opacity: 0.7 }]}>
       <Tap onPress={open}>
         <View style={styles.top}>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -192,7 +184,7 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
           </T>
           <T size={11.5} color={colors.inkFaint} style={styles.half}>
             Due{' '}
-            <T size={11.5} weight={600} color={overdue ? '#b91c1c' : colors.ink}>
+            <T size={11.5} weight={600} color={overdue ? URGENCY_META.overdue.fg : colors.ink}>
               {formatDay(entry.dueDate)}
             </T>
             {entry.dueDateDefault ? ' (default)' : ''}
@@ -230,7 +222,7 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
               </T>
             </View>
           ) : entry.rejected ? (
-            <View style={[styles.pill, { backgroundColor: 'rgba(255,255,255,0.8)' }]}>
+            <View style={[styles.pill, { backgroundColor: surface(0.8) }]}>
               <T size={11} weight={700} color={colors.inkMuted}>
                 Rejected
               </T>
@@ -243,7 +235,7 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
             </View>
           ) : null}
           {!entry.paid && !entry.rejected ? (
-            <T size={11.5} weight={600} color={overdue ? '#b91c1c' : colors.inkMuted}>
+            <T size={11.5} weight={600} color={overdue ? URGENCY_META.overdue.fg : colors.inkMuted}>
               {daysText(entry)}
             </T>
           ) : null}

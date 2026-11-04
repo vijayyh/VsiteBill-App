@@ -6,7 +6,7 @@ import { T } from '../../../components/T'
 import { PrimaryButton, SecondaryButton, Tap } from '../../../components/ui'
 import { api, ApiError, useApiGet } from '../../../lib/api'
 import { useSession, type Role } from '../../../lib/session'
-import { colors, glass, navyGradient, radii, ring, shadowSoft } from '../../../lib/theme'
+import { alpha, colors, edge, glass, navyGradient, radii, ring, shadowSoft, surface } from '../../../lib/theme'
 import type { AdminUser } from '../../../lib/types'
 
 // Same as the web app's admin Users tab (frontend/src/screens/admin/Users.tsx).
@@ -59,7 +59,7 @@ function ResetPassword({ user }: { user: AdminUser }) {
     <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       {step === 'idle' ? (
         <Tap onPress={() => setStep('confirm')} style={[styles.chip, { backgroundColor: colors.infoBg }]}>
-          <T size={12} weight={700} color={colors.accent}>
+          <T size={12} weight={700} color={colors.accentInk}>
             Reset password
           </T>
         </Tap>
@@ -223,7 +223,7 @@ export default function AdminUsers() {
 
 const styles = StyleSheet.create({
   created: {
-    backgroundColor: 'rgba(232, 242, 236, 0.9)',
+    backgroundColor: alpha(colors.successBg, 0.9),
     ...ring(1, colors.successBorder),
     borderRadius: radii.card,
     padding: 14,
@@ -238,23 +238,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     experimental_backgroundImage: navyGradient,
-    ...ring(2, 'rgba(255,255,255,0.8)'),
+    ...ring(2, edge(0.8)),
   },
   role: {
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    backgroundColor: 'rgba(255,255,255,0.75)',
-    ...ring(1, colors.white),
+    backgroundColor: surface(0.75),
+    ...ring(1, edge(1)),
   },
   chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   newPassword: {
     marginTop: 10,
-    backgroundColor: 'rgba(232, 242, 236, 0.9)',
+    backgroundColor: alpha(colors.successBg, 0.9),
     ...ring(1, colors.successBorder),
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  done: { backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  done: { backgroundColor: surface(0.7), borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
 })

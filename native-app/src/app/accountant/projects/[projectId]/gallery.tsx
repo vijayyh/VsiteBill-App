@@ -13,7 +13,7 @@ import { EmptyState, FilterTabs, Tap, type TabOption } from '../../../../compone
 import { useApiGet } from '../../../../lib/api'
 import { billPages } from '../../../../lib/bill'
 import { STATUS_META } from '../../../../lib/status'
-import { colors, glass, radii, ring } from '../../../../lib/theme'
+import { colors, edge, glass, radii, ring } from '../../../../lib/theme'
 import type { Delivery, DeliveryStatus, OfficeDrive, Project } from '../../../../lib/types'
 
 // Same as the web app's project gallery (frontend/src/screens/accountant/ProjectGallery.tsx).
@@ -143,6 +143,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.cameraBg,
     overflow: 'hidden',
-    ...ring(1, 'rgba(255,255,255,0.7)'),
+    ...ring(1, edge(0.7)),
   },
 })

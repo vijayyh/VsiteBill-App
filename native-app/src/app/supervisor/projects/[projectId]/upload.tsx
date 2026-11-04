@@ -10,7 +10,7 @@ import { PageBackground, Screen } from '../../../../components/Screen'
 import { T } from '../../../../components/T'
 import { Tap } from '../../../../components/ui'
 import { useApiGet } from '../../../../lib/api'
-import { colors, glass, glassStrong, navyGradient, radii, ring } from '../../../../lib/theme'
+import { accentShade, colors, edge, glass, glassStrong, line, navyGradient, radii, ring, surface } from '../../../../lib/theme'
 import type { Project } from '../../../../lib/types'
 
 // Same as the web app's "Add a bill" sheet (frontend/src/screens/supervisor/UploadOptions.tsx).
@@ -98,7 +98,7 @@ export default function UploadOptions() {
 
             <Tap onPress={() => void choosePhoto()} style={[glass, styles.gallery]}>
               <View style={styles.galleryIcon}>
-                <IconGallery size={21} stroke={colors.accent} />
+                <IconGallery size={21} stroke={colors.accentInk} />
               </View>
               <View style={{ flex: 1 }}>
                 <T size={15} weight={700}>
@@ -132,7 +132,7 @@ export default function UploadOptions() {
 const styles = StyleSheet.create({
   sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12 },
   sheet: { borderRadius: 28, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16 },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(30, 35, 32, 0.15)', alignSelf: 'center', marginBottom: 20 },
+  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: line(0.15), alignSelf: 'center', marginBottom: 20 },
   camera: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: radii.card,
     experimental_backgroundImage: navyGradient,
-    boxShadow: '0px 12px 24px -14px rgba(26, 60, 94, 0.9)',
+    boxShadow: `0px 12px 24px -14px ${accentShade(0.9)}`,
   },
   cameraIcon: {
     width: 48,
@@ -156,8 +156,8 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.8)',
-    ...ring(1, colors.white),
+    backgroundColor: surface(0.8),
+    ...ring(1, edge(1)),
     alignItems: 'center',
     justifyContent: 'center',
   },

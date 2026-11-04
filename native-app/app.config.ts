@@ -14,7 +14,8 @@ const config: ExpoConfig = {
   version: '2.5.2',
   orientation: 'portrait',
   scheme: 'siteverify',
-  userInterfaceStyle: 'light',
+  // 'automatic' so the app can follow the phone's light / dark setting (Profile → Appearance → Same as phone).
+  userInterfaceStyle: 'automatic',
   icon: './assets/icon.png',
   backgroundColor: '#F5F5F2',
   android: {

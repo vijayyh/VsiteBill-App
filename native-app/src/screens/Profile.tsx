@@ -1,16 +1,18 @@
 import Constants from 'expo-constants'
-import { router } from 'expo-router'
+import { router, usePathname } from 'expo-router'
 import { useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useTabBarSpace } from '../components/BottomNav'
-import { IconCheck, IconChevronRight, IconClock, IconInfo, IconLock, IconLogOut, IconPhone, type Icon } from '../components/icons'
+import { IconCheck, IconChevronRight, IconClock, IconDevice, IconInfo, IconLock, IconLogOut, IconMoon, IconPalette, IconPhone, IconSun, type Icon } from '../components/icons'
+import { MenuSelect } from '../components/MenuSelect'
 import { Screen } from '../components/Screen'
 import { T } from '../components/T'
 import { Card, Field, PageTitle, PrimaryButton, Tap } from '../components/ui'
 import { api, ApiError, useApiGet } from '../lib/api'
 import { useQueuedUploads } from '../lib/offlineQueue'
 import { useSession } from '../lib/session'
-import { colors, navyGradient, ring, shadowSoft } from '../lib/theme'
+import { setAccent, setTheme } from '../lib/appearance'
+import { ACCENTS, accentChoice, colors, edge, isDark, navyGradient, ring, shadowSoft, surface, themeChoice, type AccentChoice, type ThemeChoice } from '../lib/theme'
 
 // Same as the web app's Profile screen (frontend/src/screens/common/Profile.tsx).
 const ROLE_LABEL = { supervisor: 'Site supervisor', accountant: 'Office / accountant', admin: 'Admin' } as const
@@ -34,8 +36,8 @@ function Row({
 }) {
   const content = (
     <>
-      <View style={[styles.rowIcon, { backgroundColor: danger ? colors.dangerBg : 'rgba(255,255,255,0.7)' }]}>
-        <IconC size={17} stroke={danger ? colors.danger : colors.accent} />
+      <View style={[styles.rowIcon, { backgroundColor: danger ? colors.dangerBg : surface(0.7) }]}>
+        <IconC size={17} stroke={danger ? colors.danger : colors.accentInk} />
       </View>
       <T size={14} weight={600} color={danger ? colors.danger : colors.ink} style={{ flex: 1 }}>
         {label}
@@ -55,6 +57,57 @@ function Row({
     </Tap>
   ) : (
     <View style={style}>{content}</View>
+  )
+}
+
+const THEMES: { value: ThemeChoice; label: string; icon: Icon }[] = [
+  { value: 'light', label: 'Light', icon: IconSun },
+  { value: 'dark', label: 'Dark', icon: IconMoon },
+  { value: 'system', label: 'Same as phone', icon: IconDevice },
+]
+
+/** A settings row with a compact menu on the right (the web's SelectRow). */
+function MenuRow({ icon: IconC, label, first = false, children }: { icon: Icon; label: string; first?: boolean; children: ReactNode }) {
+  return (
+    <View style={[styles.row, { paddingVertical: 10 }, !first && styles.rowDivider]}>
+      <View style={[styles.rowIcon, { backgroundColor: surface(0.7) }]}>
+        <IconC size={17} stroke={colors.accentInk} />
+      </View>
+      <T size={14} weight={600} style={{ flex: 1 }}>
+        {label}
+      </T>
+      {children}
+    </View>
+  )
+}
+
+/** Light / dark and the colour theme. Picking one saves it and repaints the app. */
+function Appearance() {
+  const here = usePathname()
+  const themeIcon = THEMES.find((t) => t.value === themeChoice)?.icon ?? IconSun
+  return (
+    <>
+      <MenuRow first icon={themeIcon} label="Theme">
+        <MenuSelect
+          label="Theme"
+          value={themeChoice}
+          options={THEMES.map(({ value, label }) => ({ value, label }))}
+          onChange={(v) => void setTheme(v as ThemeChoice, here)}
+        />
+      </MenuRow>
+      <MenuRow icon={IconPalette} label="Colour">
+        <MenuSelect
+          label="Colour"
+          value={accentChoice}
+          options={(Object.keys(ACCENTS) as AccentChoice[]).map((value) => ({
+            value,
+            label: ACCENTS[value].label,
+            dot: ACCENTS[value][isDark ? 'dark' : 'light'][0],
+          }))}
+          onChange={(v) => void setAccent(v as AccentChoice, here)}
+        />
+      </MenuRow>
+    </>
   )
 }
 
@@ -174,6 +227,13 @@ export default function Profile() {
           </View>
 
           <View>
+            <SectionLabel>Appearance</SectionLabel>
+            <Card>
+              <Appearance />
+            </Card>
+          </View>
+
+          <View>
             <SectionLabel>About</SectionLabel>
             <Card style={{ overflow: 'hidden' }}>
               <Row first icon={IconInfo} label="SiteVerify" value={`Version ${version}`} />
@@ -200,14 +260,14 @@ export default function Profile() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  rowDivider: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.7)' },
+  rowDivider: { borderTopWidth: 1, borderTopColor: edge(0.7) },
   rowIcon: {
     width: 36,
     height: 36,
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    ...ring(1, 'rgba(255,255,255,0.8)'),
+    ...ring(1, edge(0.8)),
   },
   who: { padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16 },
   avatar: {

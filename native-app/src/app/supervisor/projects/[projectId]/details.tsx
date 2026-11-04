@@ -30,7 +30,7 @@ import {
 import { compressImage, type Photo } from '../../../../lib/compressImage'
 import { billForm, isOnline, queueUpload, type QueuedUploadDetails } from '../../../../lib/offlineQueue'
 import { readBill, type ReadText } from '../../../../lib/readBill'
-import { colors, ring } from '../../../../lib/theme'
+import { colors, edge, ring, surface } from '../../../../lib/theme'
 
 const TEXT_FIELDS: ReadText[] = ['vendor', 'invoiceNumber', 'billDate', 'poNumber']
 // Pages one bill can have (the server's MAX_BILL_PAGES).
@@ -346,10 +346,10 @@ export default function DeliveryDetails() {
                           Add page
                         </T>
                         <Tap onPress={() => void addPageWithCamera()} accessibilityLabel="Add a page with the camera" style={styles.addPageButton}>
-                          <IconCamera size={18} stroke={colors.accent} />
+                          <IconCamera size={18} stroke={colors.accentInk} />
                         </Tap>
                         <Tap onPress={() => void addPagesFromGallery()} accessibilityLabel="Add pages from the gallery" style={styles.addPageButton}>
-                          <IconGallery size={18} stroke={colors.accent} />
+                          <IconGallery size={18} stroke={colors.accentInk} />
                         </Tap>
                       </View>
                     ) : null}
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     overflow: 'hidden',
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.8)',
+    borderColor: edge(0.8),
     backgroundColor: colors.cameraBg,
   },
   pageNumber: {
@@ -499,8 +499,8 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: colors.ink,
-    ...ring(2, colors.white),
+    backgroundColor: colors.solid,
+    ...ring(2, colors.card),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -509,8 +509,8 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.8)',
-    ...ring(1, colors.white),
+    backgroundColor: surface(0.8),
+    ...ring(1, edge(1)),
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -58,7 +58,7 @@ export function AdminDeliveries() {
               type="button"
               onClick={() => bill.photoUrl && setViewerSrc(billPages(bill))}
               aria-label="View bill photo"
-              className="relative w-[60px] h-[60px] rounded-[12px] bg-camera-bg flex-shrink-0 overflow-hidden ring-1 ring-white/70"
+              className="relative w-[60px] h-[60px] rounded-[12px] bg-camera-bg flex-shrink-0 overflow-hidden ring-1 ring-edge/70"
             >
               {bill.photoUrl && <AuthImage src={bill.photoUrl} className="w-full h-full object-cover" />}
               <PagesBadge count={billPages(bill).length} />

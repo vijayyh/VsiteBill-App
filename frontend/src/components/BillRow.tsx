@@ -18,7 +18,7 @@ export function BillRow({ bill, to, showThumb = false, showUploader = false, fro
   return (
     <Link to={to} state={from ? { from } : undefined} className="glass rounded-card flex items-center gap-3 p-2.5 pr-3.5">
       {showThumb && (
-        <span className="w-[52px] h-[52px] rounded-[12px] bg-camera-bg flex-shrink-0 overflow-hidden ring-1 ring-white/70">
+        <span className="w-[52px] h-[52px] rounded-[12px] bg-camera-bg flex-shrink-0 overflow-hidden ring-1 ring-edge/70">
           {bill.photoUrl && <AuthImage src={bill.photoUrl} className="w-full h-full object-cover" />}
         </span>
       )}

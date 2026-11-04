@@ -32,7 +32,7 @@ import {
   type Mark,
 } from '../../../../../lib/bill'
 import { formatDateTime, formatQty } from '../../../../../lib/format'
-import { colors, fonts, glassStrong, radii, ring } from '../../../../../lib/theme'
+import { alpha, colors, edge, fonts, glassStrong, line, radii, ring, surface } from '../../../../../lib/theme'
 import type { BillHistoryEntry, Delivery, Project } from '../../../../../lib/types'
 
 type Tab = 'bill' | 'payment'
@@ -165,7 +165,7 @@ export default function ReviewDelivery() {
   // Until the PO's ordered quantity is entered there's nothing to compare against.
   const comparable = orderedQty.trim() !== '' && deliveredTotal !== null
   const tone = !comparable
-    ? { text: colors.inkMuted, bg: 'rgba(255,255,255,0.8)' }
+    ? { text: colors.inkMuted, bg: surface(0.8) }
     : hasDiscrepancy
       ? { text: colors.warningText, bg: colors.warningBg }
       : { text: colors.successText, bg: colors.successBg }
@@ -254,8 +254,8 @@ export default function ReviewDelivery() {
                         </Tap>
                       ) : (
                         <Tap onPress={() => void saveToDrive()} disabled={savingToDrive} style={[styles.chip, { backgroundColor: colors.infoBg }, savingToDrive && { opacity: 0.6 }]}>
-                          <IconCloud size={13} stroke={colors.accent} />
-                          <T size={12} weight={700} color={colors.accent}>
+                          <IconCloud size={13} stroke={colors.accentInk} />
+                          <T size={12} weight={700} color={colors.accentInk}>
                             {savingToDrive ? 'Saving…' : 'Save to Drive'}
                           </T>
                         </Tap>
@@ -449,11 +449,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginTop: 14,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.6)',
-    ...ring(1, colors.white),
+    backgroundColor: surface(0.6),
+    ...ring(1, edge(1)),
   },
   compareCell: { flex: 1, paddingVertical: 10 },
-  compareDivider: { borderLeftWidth: 1, borderLeftColor: 'rgba(0,0,0,0.06)' },
+  compareDivider: { borderLeftWidth: 1, borderLeftColor: line(0.06) },
   noteLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6, marginLeft: 12 },
   note: {
     backgroundColor: 'transparent',
@@ -468,5 +468,5 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   noteFrame: { borderRadius: 16 },
-  noteFocused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: 'rgba(26, 60, 94, 0.4)' },
+  noteFocused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: alpha(colors.accentInk, 0.5) },
 })

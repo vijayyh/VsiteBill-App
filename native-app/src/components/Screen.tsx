@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { colors, pageBackground } from '../lib/theme'
+import { colors, isDark, pageBackground } from '../lib/theme'
 
 /** The page's soft colour wash (the web's `bg-page`), fixed behind the content. */
 export function PageBackground() {
@@ -27,5 +27,6 @@ export function Screen({ children, style }: { children: ReactNode; style?: Style
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.pageTop },
-  band: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.accent, zIndex: 10 },
+  // The brand colour behind the status bar; the page's own dark colour in the dark theme (as the web's theme-color).
+  band: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: isDark ? colors.bg : colors.accent, zIndex: 10 },
 })

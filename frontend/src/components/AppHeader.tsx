@@ -19,7 +19,7 @@ export function BellButton() {
     >
       <IconBell size={19} stroke="var(--color-ink)" />
       {unread > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#d64545] text-white text-[10px] font-bold leading-[18px] text-center ring-2 ring-white">
+        <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-badge text-white text-[10px] font-bold leading-[18px] text-center ring-2 ring-card">
           {unread > 9 ? '9+' : unread}
         </span>
       )}
@@ -37,7 +37,7 @@ export function AppHeader() {
       <Link
         to={`/${user.role}/profile`}
         aria-label="Your profile"
-        className="w-11 h-11 rounded-full bg-gradient-to-br from-[#2f5f8a] to-accent text-white flex items-center justify-center text-[14px] font-bold flex-shrink-0 ring-2 ring-white/80 shadow-soft"
+        className="w-11 h-11 rounded-full bg-gradient-to-br from-accent-2 to-accent text-white flex items-center justify-center text-[14px] font-bold flex-shrink-0 ring-2 ring-edge/80 shadow-soft"
       >
         {user.initials}
       </Link>

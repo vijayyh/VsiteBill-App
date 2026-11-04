@@ -24,7 +24,7 @@ export function AddBill() {
             footer={
               <div className="flex items-center justify-between text-[12.5px]">
                 <span className="text-ink-muted">Photograph the bill for this site</span>
-                <span className="font-bold text-accent">Choose →</span>
+                <span className="font-bold text-accent-ink">Choose →</span>
               </div>
             }
           />

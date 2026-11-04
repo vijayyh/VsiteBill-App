@@ -7,7 +7,17 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-04 (new laptop: payment priority and due dates)_
+_Last updated: 2026-11-04 (new laptop: themes and cleaner look)_
+
+**2026-11-04, later (new laptop): cleaner look and themes, both apps.** Profile → Appearance has
+**Theme** (Light / Dark / Same as phone) and **Colour** (Navy default, Petrol, Evergreen, Graphite,
+Terracotta), each a small rounded menu; saved on the device. Every pairing checked for contrast
+(≥ 4.5:1). Also: clay stat tiles, taller tabs, bolder titles, one Notice style, login with
+Show/Hide password. Light Navy looks as before. Website: live after this push (check the deploy).
+**Phone app needs a new APK (2.5.3)**: its `userInterfaceStyle` is now `automatic`, a native setting,
+so "Same as phone" only works in a rebuilt app (not checked yet). This is roadmap step 1 of the
+user's upgrade list; **next: motion** (animated first-launch screen etc.), then crash safety, then
+login security.
 
 **2026-11-04 (new laptop):** office Review now has **Bills | Payments**. Payments lists bills
 approved for payment in paying order (priority Critical/High/Medium/Low/Unassigned, then earliest
@@ -322,6 +332,23 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-04 (later) — Light/dark and colour themes; cleaner look (new laptop)
+
+- **Web:** colours are tokens in `index.css`; `:root[data-theme="dark"]` and `:root[data-accent="…"]`
+  swap them, set by `src/lib/theme.ts` (localStorage `siteverify.theme` / `siteverify.accent`) and
+  before first paint by a script in `index.html`. The brand colour is split into a fill
+  (`accent`, white text on it) and `accent-ink` (links/icons on the page), so dark stays readable.
+  New tokens: `card`, `edge`, `line`, `solid`, `danger`, `badge`. Glass, `clay` and the page wash use
+  variables. Shared `Notice` in `ui.tsx`.
+- **Native:** `lib/theme.ts` reads the saved choice synchronously (SecureStore) as the app starts and
+  builds `colors` from it; `lib/appearance.ts` saves and calls `reloadAppAsync` (no intro, back to
+  Profile). `components/MenuSelect.tsx` is the rounded menu. Helpers `surface()`, `edge()`, `line()`,
+  `accentShade()` replace fixed rgba whites. `app.config.ts` `userInterfaceStyle: 'automatic'`.
+- **Verified:** web lint (28 old warnings, 0 errors) and build; all 25 web screens scanned in dark
+  for leftover light panels / dark text; native tsc and lint; emulator: light Navy, dark Navy,
+  dark/light Petrol, menus, Payments, Profile, login. Local test bills deleted.
+- **Not checked:** "Same as phone" on a real build (needs APK 2.5.3).
 
 ### 2026-11-04 — Payment priority and due dates (new laptop)
 

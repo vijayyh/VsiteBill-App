@@ -26,7 +26,7 @@ function ChangeLine({ change }: { change: BillChange }) {
   const to = changeValue(change.field, change.to)
   const wholeRow = /^items\.\d+$/.test(change.field)
   return (
-    <li className="rounded-[10px] bg-white/60 ring-1 ring-white px-2.5 py-1.5 text-[12px] leading-snug">
+    <li className="rounded-[10px] bg-card/60 ring-1 ring-card px-2.5 py-1.5 text-[12px] leading-snug">
       <div className="text-[10.5px] font-semibold text-label">
         {wholeRow ? `${label} ${change.from === null ? 'added' : 'removed'}` : label}
       </div>
@@ -69,7 +69,7 @@ export function BillHistory({ history }: { history: BillHistoryEntry[] | undefin
           return (
             <div key={entry.id} className="flex gap-2.5">
               <span className="w-7 h-7 rounded-full bg-info-bg flex items-center justify-center flex-shrink-0">
-                <Icon size={13} stroke="var(--color-accent)" />
+                <Icon size={13} stroke="var(--color-accent-ink)" />
               </span>
               <div className="min-w-0 flex-grow">
                 <div className="flex items-baseline justify-between gap-2">

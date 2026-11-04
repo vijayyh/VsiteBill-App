@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   unread: {
     paddingHorizontal: 4,
     backgroundColor: colors.badge,
-    ...ring(2, colors.white),
+    ...ring(2, colors.card),
     alignItems: 'center',
     justifyContent: 'center',
   },

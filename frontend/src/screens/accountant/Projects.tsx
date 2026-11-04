@@ -31,7 +31,7 @@ export function AccountantProjects() {
                   href={folder}
                   target="_blank"
                   rel="noreferrer"
-                  className="absolute top-3.5 right-3.5 rounded-full bg-white/20 ring-1 ring-white/40 text-white text-[11.5px] font-bold px-2.5 py-1 backdrop-blur"
+                  className="absolute top-3.5 right-3.5 rounded-full bg-white/20 ring-1 ring-edge/40 text-white text-[11.5px] font-bold px-2.5 py-1 backdrop-blur"
                 >
                   Drive ↗
                 </a>

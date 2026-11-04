@@ -5,18 +5,18 @@ import type { PaymentEntry, PaymentPriority, PaymentUrgency } from './types'
 export const PRIORITIES: PaymentPriority[] = ['critical', 'high', 'medium', 'low']
 
 export const PRIORITY_META: Record<PaymentPriority | 'none', { label: string; text: string; bg: string; dot: string }> = {
-  critical: { label: 'Critical', text: 'text-red-700', bg: 'bg-red-50', dot: 'bg-red-600' },
-  high: { label: 'High', text: 'text-orange-700', bg: 'bg-orange-50', dot: 'bg-orange-500' },
-  medium: { label: 'Medium', text: 'text-amber-700', bg: 'bg-amber-50', dot: 'bg-amber-400' },
+  critical: { label: 'Critical', text: 'text-red-700 dark:text-red-300', bg: 'bg-red-50 dark:bg-red-950/60', dot: 'bg-red-600' },
+  high: { label: 'High', text: 'text-orange-700 dark:text-orange-300', bg: 'bg-orange-50 dark:bg-orange-950/60', dot: 'bg-orange-500' },
+  medium: { label: 'Medium', text: 'text-amber-700 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950/60', dot: 'bg-amber-400' },
   low: { label: 'Low', text: 'text-success-text', bg: 'bg-success-bg', dot: 'bg-success-text' },
   none: { label: 'Unassigned', text: 'text-ink-muted', bg: 'bg-white/80', dot: 'bg-ink-faint' },
 }
 
 /** How soon an unpaid bill is due (the same thresholds as the server and the payment sheet). */
 export const URGENCY_META: Record<PaymentUrgency, { label: string; text: string; bg: string }> = {
-  overdue: { label: 'Past due', text: 'text-red-700', bg: 'bg-red-50' },
-  today: { label: 'Due today', text: 'text-red-700', bg: 'bg-red-50' },
-  urgent: { label: 'Urgent', text: 'text-orange-700', bg: 'bg-orange-50' },
+  overdue: { label: 'Past due', text: 'text-red-700 dark:text-red-300', bg: 'bg-red-50 dark:bg-red-950/60' },
+  today: { label: 'Due today', text: 'text-red-700 dark:text-red-300', bg: 'bg-red-50 dark:bg-red-950/60' },
+  urgent: { label: 'Urgent', text: 'text-orange-700 dark:text-orange-300', bg: 'bg-orange-50 dark:bg-orange-950/60' },
   upcoming: { label: 'Due soon', text: 'text-warning-text', bg: 'bg-warning-bg' },
   normal: { label: 'Pending', text: 'text-info-text', bg: 'bg-info-bg' },
 }

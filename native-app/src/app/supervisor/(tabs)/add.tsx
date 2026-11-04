@@ -43,7 +43,7 @@ export default function AddBill() {
                   <T size={12.5} color={colors.inkMuted}>
                     Photograph the bill for this site
                   </T>
-                  <T size={12.5} weight={700} color={colors.accent}>
+                  <T size={12.5} weight={700} color={colors.accentInk}>
                     Choose →
                   </T>
                 </View>

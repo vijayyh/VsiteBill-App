@@ -75,7 +75,7 @@ export function PaymentSheetAdmin({ onReconnect, reconnecting }: { onReconnect: 
                 href={status.sheet.url}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2.5 inline-block text-[12.5px] font-semibold text-accent"
+                className="mt-2.5 inline-block text-[12.5px] font-semibold text-accent-ink"
               >
                 Open payment sheet ↗
               </a>

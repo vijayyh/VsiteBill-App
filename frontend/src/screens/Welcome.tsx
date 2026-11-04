@@ -92,7 +92,7 @@ export function Welcome() {
           markSeen()
           navigate('/login')
         }}
-        className="mt-5 w-full py-4 rounded-full bg-ink text-white text-[15px] font-bold"
+        className="mt-5 w-full py-4 rounded-full bg-solid text-white text-[15px] font-bold"
       >
         Get started
       </button>

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { AdminShell } from '../../components/AdminShell'
 import { PaymentSheetAdmin } from '../../components/PaymentSheetAdmin'
 import { IconAlertTriangle, IconCheck } from '../../components/icons'
+import { btnPrimary } from '../../components/ui'
 import { api, useApiGet } from '../../lib/api'
 import type { AdminOverview, DriveStatus, PasswordResetRequest, SharedDrive } from '../../lib/types'
 
@@ -131,7 +132,7 @@ export function AdminDashboard() {
                     href={driveStatus.account.rootFolderUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-2.5 inline-block text-[12.5px] font-semibold text-accent"
+                    className="mt-2.5 inline-block text-[12.5px] font-semibold text-accent-ink"
                   >
                     Open Drive folder ↗
                   </a>
@@ -167,7 +168,7 @@ export function AdminDashboard() {
             <button
               onClick={connectDrive}
               disabled={connecting}
-              className="text-[12.5px] font-bold text-white bg-accent rounded-full px-4 py-2 shadow-soft disabled:opacity-60"
+              className={`${btnPrimary} text-[12.5px] px-4 py-2`}
             >
               {connecting ? 'Connecting…' : 'Connect Google Drive'}
             </button>
@@ -178,29 +179,29 @@ export function AdminDashboard() {
       <PaymentSheetAdmin onReconnect={connectDrive} reconnecting={connecting} />
 
       <div className="grid grid-cols-2 gap-2.5 mb-5">
-        <Link to="/admin/users" className="glass rounded-card p-3.5 text-left">
-          <div className="text-xl font-bold">
+        <Link to="/admin/users" className="clay rounded-card p-3.5 text-left transition-transform duration-150 active:scale-[0.98]">
+          <div className="text-[26px] font-bold leading-none tracking-[-0.02em] tabular-nums">
             {(overview?.userCounts.supervisor ?? 0) + (overview?.userCounts.accountant ?? 0)}
           </div>
-          <div className="text-[11px] text-ink-muted mt-0.5">
+          <div className="text-[11.5px] font-medium text-ink-muted mt-2 leading-tight">
             Users ({overview?.userCounts.supervisor ?? 0} supervisor, {overview?.userCounts.accountant ?? 0}{' '}
             accountant)
           </div>
         </Link>
-        <Link to="/admin/projects" className="glass rounded-card p-3.5 text-left">
-          <div className="text-xl font-bold">{overview?.projectCount ?? '–'}</div>
-          <div className="text-[11px] text-ink-muted mt-0.5">Projects</div>
+        <Link to="/admin/projects" className="clay rounded-card p-3.5 text-left transition-transform duration-150 active:scale-[0.98]">
+          <div className="text-[26px] font-bold leading-none tracking-[-0.02em] tabular-nums">{overview?.projectCount ?? '–'}</div>
+          <div className="text-[11.5px] font-medium text-ink-muted mt-2 leading-tight">Projects</div>
         </Link>
-        <Link to="/admin/deliveries" className="glass rounded-card p-3.5 text-left">
-          <div className="text-xl font-bold">{overview?.deliveryCount ?? '–'}</div>
-          <div className="text-[11px] text-ink-muted mt-0.5">Bills logged</div>
+        <Link to="/admin/deliveries" className="clay rounded-card p-3.5 text-left transition-transform duration-150 active:scale-[0.98]">
+          <div className="text-[26px] font-bold leading-none tracking-[-0.02em] tabular-nums">{overview?.deliveryCount ?? '–'}</div>
+          <div className="text-[11.5px] font-medium text-ink-muted mt-2 leading-tight">Bills logged</div>
         </Link>
         <button
           onClick={() => document.getElementById('notifications')?.scrollIntoView({ behavior: 'smooth' })}
-          className="bg-warning-bg/85 ring-1 ring-warning-border rounded-card p-3.5 text-left shadow-soft"
+          className="bg-warning-bg/85 ring-1 ring-warning-border rounded-card p-3.5 text-left shadow-soft transition-transform duration-150 active:scale-[0.98]"
         >
-          <div className="text-xl font-bold text-warning-text">{overview?.pendingPasswordResets ?? 0}</div>
-          <div className="text-[11px] text-warning-text mt-0.5">Password resets pending</div>
+          <div className="text-[26px] font-bold leading-none tracking-[-0.02em] tabular-nums text-warning-text">{overview?.pendingPasswordResets ?? 0}</div>
+          <div className="text-[11.5px] font-medium text-warning-text mt-2 leading-tight">Password resets pending</div>
         </button>
       </div>
 
@@ -237,7 +238,7 @@ export function AdminDashboard() {
                       </div>
                       <button
                         onClick={() => setResolved((prev) => prev.filter((r) => r.request.id !== req.id))}
-                        className="text-[12px] font-bold text-success-text bg-white/70 rounded-full px-3 py-1"
+                        className="text-[12px] font-bold text-success-text bg-card/70 rounded-full px-3 py-1"
                       >
                         Done
                       </button>

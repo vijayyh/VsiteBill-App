@@ -85,7 +85,7 @@ function ProjectRow({ project, onSaved }: { project: Project; onSaved: () => voi
             }}
             style={styles.edit}
           >
-            <T size={12} weight={700} color={colors.accent}>
+            <T size={12} weight={700} color={colors.accentInk}>
               Edit
             </T>
           </Tap>

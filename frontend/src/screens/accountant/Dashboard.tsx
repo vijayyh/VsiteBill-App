@@ -20,7 +20,7 @@ function DriveArchiveCard({ drive }: { drive: OfficeDrive | null }) {
   if (!drive.connected) {
     return (
       <Card className="p-3.5 flex items-center gap-3">
-        <span className="w-10 h-10 rounded-full bg-white/70 ring-1 ring-white flex items-center justify-center flex-shrink-0">
+        <span className="w-10 h-10 rounded-full bg-card/70 ring-1 ring-card flex items-center justify-center flex-shrink-0">
           <IconCloud size={18} stroke="var(--color-ink-faint)" />
         </span>
         <div className="text-[12.5px] text-ink-muted leading-snug">
@@ -32,7 +32,7 @@ function DriveArchiveCard({ drive }: { drive: OfficeDrive | null }) {
   return (
     <Card className="p-3.5">
       <div className="flex items-center gap-3">
-        <span className="w-10 h-10 rounded-full bg-success-bg ring-1 ring-white flex items-center justify-center flex-shrink-0">
+        <span className="w-10 h-10 rounded-full bg-success-bg ring-1 ring-card flex items-center justify-center flex-shrink-0">
           <IconCloud size={18} stroke="var(--color-success-text)" />
         </span>
         <div className="flex-grow min-w-0">
@@ -74,7 +74,7 @@ export function AccountantDashboard() {
       </div>
 
       <div className="px-5 mt-4">
-        <div className="rounded-card p-4 text-white bg-gradient-to-br from-[#2f5f8a] to-accent shadow-[0_16px_32px_-18px_rgba(26,60,94,0.9)] ring-1 ring-white/30 flex items-center gap-3">
+        <div className="rounded-card p-4 text-white bg-gradient-to-br from-accent-2 to-accent shadow-[0_16px_32px_-18px_color-mix(in_srgb,var(--color-accent)_90%,transparent)] ring-1 ring-white/30 flex items-center gap-3">
           <span className="w-11 h-11 rounded-full bg-white/15 ring-1 ring-white/30 flex items-center justify-center flex-shrink-0">
             <IconClipboardCheck size={20} stroke="#FFFFFF" />
           </span>

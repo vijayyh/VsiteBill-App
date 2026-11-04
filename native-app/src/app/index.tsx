@@ -116,6 +116,6 @@ const styles = StyleSheet.create({
   card: { flexGrow: 1, borderRadius: 28, overflow: 'hidden', backgroundColor: '#1a3c5e', boxShadow: shadowSoft },
   art: { flexGrow: 1, minHeight: 260, overflow: 'hidden' },
   cardText: { paddingHorizontal: 24, paddingBottom: 28, paddingTop: 20 },
-  cta: { marginTop: 20, paddingVertical: 16, borderRadius: 999, backgroundColor: colors.ink, alignItems: 'center' },
+  cta: { marginTop: 20, paddingVertical: 16, borderRadius: 999, backgroundColor: colors.solid, alignItems: 'center' },
   footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 14 },
 })

@@ -9,7 +9,7 @@ import { SelectField } from '../../../components/SelectField'
 import { T } from '../../../components/T'
 import { PrimaryButton, Tap } from '../../../components/ui'
 import { api, useApiGet } from '../../../lib/api'
-import { colors, glass, radii, shadowSoft } from '../../../lib/theme'
+import { alpha, clay, colors, glass, radii, shadowSoft, surface } from '../../../lib/theme'
 import type { AdminOverview, DriveStatus, PasswordResetRequest, SharedDrive } from '../../../lib/types'
 
 // Same as the web app's admin Overview (frontend/src/screens/admin/Dashboard.tsx).
@@ -24,11 +24,11 @@ function SectionLabel({ children }: { children: string }) {
 /** One of the four count tiles; the password-reset one is amber. */
 function Tile({ onPress, value, label, warn = false }: { onPress: () => void; value: string | number; label: string; warn?: boolean }) {
   return (
-    <Tap onPress={onPress} style={[warn ? styles.warnTile : glass, styles.tile]}>
-      <T size={20} weight={700} lh={1.4} color={warn ? colors.warningText : colors.ink}>
+    <Tap press="scale" onPress={onPress} style={[warn ? styles.warnTile : clay, styles.tile]}>
+      <T size={26} weight={700} lh={1} color={warn ? colors.warningText : colors.ink} style={{ letterSpacing: -0.52, fontVariant: ['tabular-nums'] }}>
         {value}
       </T>
-      <T size={11} color={warn ? colors.warningText : colors.inkMuted} style={{ marginTop: 2 }}>
+      <T size={11.5} weight={500} lh={1.25} color={warn ? colors.warningText : colors.inkMuted} style={{ marginTop: 8 }}>
         {label}
       </T>
     </Tap>
@@ -159,7 +159,7 @@ export default function AdminOverviewScreen() {
               {driveStatus.account.rootFolderUrl ? (
                 <>
                   <Tap onPress={() => void Linking.openURL(driveStatus.account!.rootFolderUrl!)} style={{ marginTop: 10, alignSelf: 'flex-start' }}>
-                    <T size={12.5} weight={600} color={colors.accent}>
+                    <T size={12.5} weight={600} color={colors.accentInk}>
                       Open Drive folder ↗
                     </T>
                   </Tap>
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
   tile: { width: '48.5%', flexGrow: 1, borderRadius: radii.card, padding: 14 },
   warnTile: {
-    backgroundColor: 'rgba(253, 242, 224, 0.85)',
+    backgroundColor: alpha(colors.warningBg, 0.85),
     boxShadow: shadowSoft,
   },
   request: { borderRadius: radii.card, padding: 16 },
@@ -304,5 +304,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  doneButton: { backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  doneButton: { backgroundColor: surface(0.7), borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
 })

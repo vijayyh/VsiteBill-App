@@ -1,13 +1,14 @@
 import type { ComponentType, InputHTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { IconSearch } from './icons'
+import { IconAlertTriangle, IconCheck, IconInfo, IconSearch } from './icons'
 
 type Icon = ComponentType<{ size?: number; stroke?: string; strokeWidth?: number }>
 
-export const btnPrimary =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-accent text-white font-bold shadow-[0_10px_24px_-12px_rgba(26,60,94,0.7)] disabled:opacity-60'
-export const btnSecondary =
-  'inline-flex items-center justify-center gap-2 rounded-full glass text-ink font-semibold disabled:opacity-60'
+/** Keyboard focus: a clear ring for anyone tabbing through (invisible to taps). */
+const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+
+export const btnPrimary = `inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-accent-2 to-accent text-white font-bold shadow-[0_10px_24px_-12px_color-mix(in_srgb,var(--color-accent)_75%,transparent),inset_0_1px_0_rgba(255,255,255,0.18)] transition-[transform,filter] duration-150 active:scale-[0.98] hover:brightness-110 disabled:opacity-60 disabled:active:scale-100 ${focusRing}`
+export const btnSecondary = `inline-flex items-center justify-center gap-2 rounded-full glass text-ink font-semibold transition-transform duration-150 active:scale-[0.98] disabled:opacity-60 ${focusRing}`
 
 /** Frosted-glass card. */
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -19,8 +20,8 @@ export function PageTitle({ title, subtitle, right }: { title: string; subtitle?
   return (
     <div className="flex items-end justify-between gap-3 px-5 pt-7 pb-3">
       <div className="min-w-0">
-        <div className="text-[24px] font-bold leading-tight">{title}</div>
-        {subtitle && <div className="text-[12.5px] text-ink-muted mt-1">{subtitle}</div>}
+        <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em]">{title}</h1>
+        {subtitle && <div className="text-[13px] text-ink-muted mt-1 leading-snug">{subtitle}</div>}
       </div>
       {right}
     </div>
@@ -29,10 +30,10 @@ export function PageTitle({ title, subtitle, right }: { title: string; subtitle?
 
 export function SectionTitle({ title, to, linkLabel = 'See all' }: { title: string; to?: string; linkLabel?: string }) {
   return (
-    <div className="flex items-center justify-between mb-2.5">
-      <div className="text-[15px] font-bold">{title}</div>
+    <div className="flex items-center justify-between mb-3">
+      <h2 className="text-[16px] font-bold tracking-[-0.01em]">{title}</h2>
       {to && (
-        <Link to={to} className="text-[12px] font-semibold text-accent">
+        <Link to={to} className={`text-[12.5px] font-semibold text-accent-ink rounded-full px-2 py-1 -mr-2 hover:bg-card/50 ${focusRing}`}>
           {linkLabel}
         </Link>
       )}
@@ -40,17 +41,18 @@ export function SectionTitle({ title, to, linkLabel = 'See all' }: { title: stri
   )
 }
 
+/** A number at a glance, as a soft clay tile. */
 export function StatTile({ value, label, icon: Icon, tint }: { value: ReactNode; label: string; icon: Icon; tint: string }) {
   return (
-    <Card className="p-3">
+    <div className="clay rounded-card p-3.5">
       <div className="flex justify-end">
-        <span className={`w-7 h-7 rounded-full flex items-center justify-center ring-1 ring-white/80 ${tint}`}>
-          <Icon size={14} stroke="currentColor" strokeWidth={2.4} />
+        <span className={`w-8 h-8 rounded-full flex items-center justify-center ring-1 ring-edge/80 ${tint}`}>
+          <Icon size={15} stroke="currentColor" strokeWidth={2.4} />
         </span>
       </div>
-      <div className="text-[24px] font-bold leading-none mt-1">{value}</div>
-      <div className="text-[11px] text-ink-muted mt-1.5 leading-tight">{label}</div>
-    </Card>
+      <div className="text-[28px] font-bold leading-none mt-1 tracking-[-0.02em] tabular-nums">{value}</div>
+      <div className="text-[11.5px] font-medium text-ink-muted mt-2 leading-tight">{label}</div>
+    </div>
   )
 }
 
@@ -83,12 +85,23 @@ export function PageTabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(tab.key)}
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-[13px] font-bold transition-colors ${
-              active ? 'bg-accent text-white shadow-[0_8px_18px_-10px_rgba(26,60,94,0.8)]' : 'text-ink-muted'
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[13.5px] font-bold transition-all duration-200 ${focusRing} ${
+              active
+                ? 'bg-gradient-to-b from-accent-2 to-accent text-white shadow-[0_8px_18px_-10px_color-mix(in_srgb,var(--color-accent)_80%,transparent),inset_0_1px_0_rgba(255,255,255,0.18)]'
+                : 'text-ink-muted hover:text-ink hover:bg-card/40'
             }`}
           >
             {tab.dot && <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : tab.dot}`} />}
             {tab.label}
+            {tab.count !== undefined && (
+              <span
+                className={`min-w-[20px] rounded-full px-1.5 text-[11px] font-bold leading-[18px] text-center tabular-nums ${
+                  active ? 'bg-white/20 text-white' : 'bg-card/80 text-ink'
+                }`}
+              >
+                {tab.count}
+              </span>
+            )}
           </button>
         )
       })}
@@ -107,25 +120,28 @@ export function FilterTabs<T extends string>({
   onChange: (key: T) => void
 }) {
   return (
-    <div className="flex gap-2 overflow-x-auto px-5 scroll-px-5 py-1 [scrollbar-width:none]">
+    <div role="tablist" className="flex gap-2 overflow-x-auto px-5 scroll-px-5 py-1 [scrollbar-width:none]">
       {tabs.map((tab) => {
         const active = tab.key === value
         return (
           <button
             key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={active}
             onClick={() => onChange(tab.key)}
-            className={`flex-shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-[7px] text-[12.5px] font-semibold transition-colors ${
+            className={`flex-shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-all duration-200 active:scale-[0.97] ${focusRing} ${
               active
-                ? 'bg-accent text-white shadow-[0_8px_18px_-10px_rgba(26,60,94,0.8)] ring-1 ring-accent'
-                : 'glass text-ink-muted ring-1 ring-black/[0.04]'
+                ? 'bg-gradient-to-b from-accent-2 to-accent text-white shadow-[0_8px_18px_-10px_color-mix(in_srgb,var(--color-accent)_80%,transparent)] ring-1 ring-accent'
+                : 'glass text-ink-muted hover:text-ink ring-1 ring-line/[0.04]'
             }`}
           >
             {tab.dot && <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : tab.dot}`} />}
             {tab.label}
             {tab.count !== undefined && (
               <span
-                className={`min-w-[20px] rounded-full px-1.5 text-[11px] font-bold leading-[18px] text-center ${
-                  active ? 'bg-white/20 text-white' : 'bg-white/80 text-ink'
+                className={`min-w-[20px] rounded-full px-1.5 text-[11px] font-bold leading-[18px] text-center tabular-nums ${
+                  active ? 'bg-white/20 text-white' : 'bg-card/80 text-ink'
                 }`}
               >
                 {tab.count}
@@ -148,16 +164,16 @@ export function SearchField({
   placeholder: string
 }) {
   return (
-    <label className="glass-strong rounded-full flex items-center gap-2.5 px-4 h-12">
+    <label className="glass-strong rounded-full flex items-center gap-2.5 px-4 h-12 transition-shadow focus-within:ring-2 focus-within:ring-accent/40">
       <IconSearch size={17} stroke="var(--color-ink-muted)" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="flex-grow bg-transparent outline-none text-[14px] placeholder:text-ink-faint"
+        className="flex-grow min-w-0 bg-transparent outline-none text-[14px] placeholder:text-ink-faint"
       />
       {value && (
-        <button type="button" onClick={() => onChange('')} className="text-[12px] font-semibold text-ink-muted">
+        <button type="button" onClick={() => onChange('')} className="text-[12px] font-semibold text-ink-muted hover:text-ink">
           Clear
         </button>
       )}
@@ -174,13 +190,13 @@ export function Field({
 }: { label: ReactNode; invalid?: boolean; hint?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div>
-      <label className="text-[12px] font-semibold text-label mb-1.5 ml-3 flex items-center gap-1.5" htmlFor={input.id}>
+      <label className="text-[12.5px] font-semibold text-label mb-1.5 ml-3 flex items-center gap-1.5" htmlFor={input.id}>
         {label}
       </label>
       <input
         {...input}
         /* outline, not ring: the glass utility's box-shadow would cancel a ring */
-        className={`w-full rounded-[16px] glass-strong px-4 py-3 text-[14.5px] text-ink placeholder:text-ink-faint outline-solid outline-0 outline-transparent focus:outline-2 focus:outline-accent/40 ${
+        className={`w-full rounded-[16px] glass-strong px-4 py-3 text-[14.5px] text-ink placeholder:text-ink-faint outline-solid outline-0 outline-transparent transition-[outline-color] focus:outline-2 focus:outline-accent/50 ${
           invalid ? 'outline-2 outline-warning-text/70' : ''
         }`}
       />
@@ -191,12 +207,43 @@ export function Field({
 
 export function EmptyState({ icon: Icon, title, body }: { icon: Icon; title: string; body?: ReactNode }) {
   return (
-    <Card className="px-5 py-7 flex flex-col items-center text-center">
-      <span className="w-12 h-12 rounded-full bg-white/70 ring-1 ring-white flex items-center justify-center">
-        <Icon size={22} stroke="var(--color-ink-muted)" />
+    <Card className="px-5 py-8 flex flex-col items-center text-center">
+      <span className="clay w-14 h-14 rounded-full flex items-center justify-center">
+        <Icon size={23} stroke="var(--color-ink-muted)" />
       </span>
-      <div className="text-[14px] font-bold mt-3">{title}</div>
-      {body && <div className="text-[12.5px] text-ink-muted mt-1 leading-relaxed max-w-[260px]">{body}</div>}
+      <div className="text-[15px] font-bold mt-3.5">{title}</div>
+      {body && <div className="text-[12.5px] text-ink-muted mt-1 leading-relaxed max-w-[270px]">{body}</div>}
     </Card>
+  )
+}
+
+const NOTICE = {
+  warning: { icon: IconAlertTriangle, box: 'bg-warning-bg/90 ring-warning-border/60 text-warning-text' },
+  info: { icon: IconInfo, box: 'bg-info-bg/90 ring-info-border/70 text-info-text' },
+  success: { icon: IconCheck, box: 'bg-success-bg/90 ring-success-border/70 text-success-text' },
+  danger: { icon: IconAlertTriangle, box: 'bg-danger-bg ring-danger/30 text-danger' },
+} as const
+
+/** A message about the screen (a problem, a tip, a confirmation): an icon, a coloured panel. */
+export function Notice({
+  tone = 'info',
+  children,
+  className = '',
+}: {
+  tone?: keyof typeof NOTICE
+  children: ReactNode
+  className?: string
+}) {
+  const { icon: Icon, box } = NOTICE[tone]
+  return (
+    <div
+      role={tone === 'warning' || tone === 'danger' ? 'alert' : 'status'}
+      className={`flex items-start gap-2.5 rounded-[14px] ring-1 px-3.5 py-3 text-[13px] font-semibold leading-snug ${box} ${className}`}
+    >
+      <span className="mt-px flex-shrink-0">
+        <Icon size={16} stroke="currentColor" strokeWidth={2.3} />
+      </span>
+      <div className="min-w-0">{children}</div>
+    </div>
   )
 }

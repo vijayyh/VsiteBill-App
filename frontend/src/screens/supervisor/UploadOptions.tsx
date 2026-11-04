@@ -41,7 +41,7 @@ export function UploadOptions() {
         type="button"
         onClick={close}
         aria-label="Cancel"
-        className="absolute inset-0 bg-ink/35 backdrop-blur-[3px]"
+        className="absolute inset-0 bg-black/40 backdrop-blur-[3px]"
       />
 
       <div className="fixed bottom-0 sm:bottom-6 left-1/2 -translate-x-1/2 w-full max-w-[430px] px-3 pb-[calc(0.75rem+var(--safe-bottom))] z-20">
@@ -55,9 +55,9 @@ export function UploadOptions() {
           <div className="flex flex-col gap-2.5">
             <button
               onClick={() => cameraInput.current?.click()}
-              className="flex items-center gap-3.5 p-3.5 rounded-card bg-gradient-to-br from-[#2f5f8a] to-accent text-white text-left shadow-[0_12px_24px_-14px_rgba(26,60,94,0.9)]"
+              className="flex items-center gap-3.5 p-3.5 rounded-card bg-gradient-to-br from-accent-2 to-accent text-white text-left shadow-[0_12px_24px_-14px_color-mix(in_srgb,var(--color-accent)_90%,transparent)]"
             >
-              <span className="w-12 h-12 rounded-full bg-white/20 ring-1 ring-white/40 flex items-center justify-center flex-shrink-0">
+              <span className="w-12 h-12 rounded-full bg-white/20 ring-1 ring-edge/40 flex items-center justify-center flex-shrink-0">
                 <IconCamera size={22} stroke="#FFFFFF" />
               </span>
               <span className="flex-grow">
@@ -79,8 +79,8 @@ export function UploadOptions() {
               onClick={() => galleryInput.current?.click()}
               className="flex items-center gap-3.5 p-3.5 rounded-card glass text-left"
             >
-              <span className="w-12 h-12 rounded-full bg-white/80 ring-1 ring-white flex items-center justify-center flex-shrink-0">
-                <IconGallery size={21} stroke="var(--color-accent)" />
+              <span className="w-12 h-12 rounded-full bg-card/80 ring-1 ring-card flex items-center justify-center flex-shrink-0">
+                <IconGallery size={21} stroke="var(--color-accent-ink)" />
               </span>
               <span className="flex-grow">
                 <span className="block text-[15px] font-bold">Choose from gallery</span>

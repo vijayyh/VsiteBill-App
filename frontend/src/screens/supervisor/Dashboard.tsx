@@ -48,7 +48,7 @@ export function SupervisorDashboard() {
                 <span className="text-ink-muted">
                   <b className="text-ink">{countFor(project.id)}</b> bills from you
                 </span>
-                <span className="font-bold text-accent">Open →</span>
+                <span className="font-bold text-accent-ink">Open →</span>
               </div>
             }
           />

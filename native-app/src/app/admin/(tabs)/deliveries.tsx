@@ -11,7 +11,7 @@ import { EmptyState, FilterTabs, SearchField, Tap, type TabOption } from '../../
 import { useApiGet } from '../../../lib/api'
 import { billPages } from '../../../lib/bill'
 import { STATUS_META } from '../../../lib/status'
-import { colors, glass, radii, ring } from '../../../lib/theme'
+import { colors, edge, glass, radii, ring } from '../../../lib/theme'
 import type { AdminDelivery, DeliveryStatus } from '../../../lib/types'
 
 // Same as the web app's admin Bills tab (frontend/src/screens/admin/Deliveries.tsx).
@@ -97,6 +97,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.cameraBg,
     overflow: 'hidden',
-    ...ring(1, 'rgba(255,255,255,0.7)'),
+    ...ring(1, edge(0.7)),
   },
 })

@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import { PixelRatio, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { glassStrong } from '../lib/theme'
+import { glass, glassStrong, isDark } from '../lib/theme'
 
 // Frosted glass: the web's `backdrop-filter: blur()`. A BlurView shows a blurred copy of a "backdrop"
 // (a BlurTargetView) that lies behind it, and it can't sit inside its own backdrop, so each frosted
@@ -70,8 +70,8 @@ function radiusFor(cssBlur: number) {
 
 /** The web's glass panels: tint, blur and top highlight (index.css `glass` / `glass-strong`). */
 export const FROST = {
-  glass: { blur: 16, tint: 'rgba(255, 255, 255, 0.58)', highlight: 'inset 0px 1px 0px rgba(255, 255, 255, 0.7)' },
-  strong: { blur: 20, tint: 'rgba(255, 255, 255, 0.8)', highlight: 'inset 0px 1px 0px rgba(255, 255, 255, 0.8)' },
+  glass: { blur: 16, tint: glass.backgroundColor, highlight: `inset 0px 1px 0px ${isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.7)'}` },
+  strong: { blur: 20, tint: glassStrong.backgroundColor, highlight: `inset 0px 1px 0px ${isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.8)'}` },
 } as const
 
 /**

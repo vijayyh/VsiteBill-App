@@ -342,6 +342,21 @@ def format_requests(sheet, row_count, existing):
             }
         }
     )
+    # Headings added for paying in order look like the register's own: the Pay ID heading's style.
+    heading = {"sheetId": gid, "startRowIndex": sheet.header_row - 1, "endRowIndex": sheet.header_row}
+    pay_id = sheet.columns[PAY_ID]
+    for name in PAYING_COLUMNS:
+        if name in sheet.columns:
+            column = sheet.columns[name]
+            requests.append(
+                {
+                    "copyPaste": {
+                        "source": {**heading, "startColumnIndex": pay_id, "endColumnIndex": pay_id + 1},
+                        "destination": {**heading, "startColumnIndex": column, "endColumnIndex": column + 1},
+                        "pasteType": "PASTE_FORMAT",
+                    }
+                }
+            )
     if STATUS in sheet.columns:
         requests.append(
             {
@@ -373,6 +388,15 @@ def format_requests(sheet, row_count, existing):
             }
         )
     return requests
+
+
+def restyle(sheet: PaymentSheet):
+    """Styles the sheet again after headings were added: row colours across the new columns too,
+    and the new headings like the others."""
+    tabs = [s["properties"] for s in _metadata(sheet.spreadsheet_id).get("sheets", [])]
+    tab = next((t for t in tabs if t.get("sheetId") == sheet.gid), {})
+    row_count = tab.get("gridProperties", {}).get("rowCount", 1000)
+    _batch(sheet.spreadsheet_id, format_requests(sheet, row_count, _conditional_formats(sheet.spreadsheet_id, sheet.gid)))
 
 
 def disconnect():

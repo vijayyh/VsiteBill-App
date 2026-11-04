@@ -45,6 +45,7 @@ def sync_from_sheet(force=False):
             approved = Delivery.query.join(PaymentApproval).all()
             try:
                 payment_sheet.fill_paying_columns(sheet, approved)
+                payment_sheet.restyle(sheet)
             except Exception:
                 sheet.columns = columns_before  # not saved as seen, so the next read tries again
                 raise

@@ -284,6 +284,13 @@ def test_headings_added_later_are_filled_in_for_bills_already_there(client, logi
     assert register.formulas[f"'Sheet1'!R{two}"] == "2026-11-19"
     assert f"'Sheet1'!S{two}" in register.formulas and f"'Sheet1'!T{two}" in register.formulas
 
+    # Styled like the rest of the sheet: row colours reach column T, headings copy Pay ID's style.
+    assert all(rule["ranges"][0]["endColumnIndex"] == 20 for rule in register.rules if rule["ranges"][0]["startColumnIndex"] == 0)
+    pasted = [r["copyPaste"] for r in register.requests if "copyPaste" in r]
+    assert [p["destination"]["startColumnIndex"] for p in pasted[-4:]] == [16, 17, 18, 19]
+    assert all(p["source"]["startColumnIndex"] == 0 and p["source"]["startRowIndex"] == 2 for p in pasted)
+    assert len(register.rules) == 7  # the app's rules replaced, not piled up
+
     # Only once: later reads don't rewrite the whole sheet.
     register.formulas.clear()
     queue(client, login)

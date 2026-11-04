@@ -14,9 +14,12 @@ approved for payment in paying order (priority Critical/High/Medium/Low/Unassign
 due date) with Pending / Due soon / Past due / Completed tabs. Due date = bill date + 30 days unless
 the office sets one; Paid is **read from the payment sheet's Status** (with the receipt/UTR) and the
 app still never writes it. Optional sheet headings Priority, Due Date, Days Left, Urgency get filled
-in. Migration 819e50798431 runs on start. **Still to do:** deploy the website by hand if auto-deploy
-fails; mark one bill Paid in the real sheet and check it moves to Completed (only tested against fake
-sheets); add the four headings to the sheet if wanted; build **phone app 2.5.2** for the phones.
+in. Migration 819e50798431 runs on start. All live (website a55f46f, API b12b991, auto-deploy
+worked). The demo register now has the four headings in Q3:T3, filled in for the existing bills and
+styled like the rest by the app. **Phone app 2.5.2** (code 107) built: `native-app/SiteVerify-Beta-2.5.2.apk`
+(not in git); install it over 2.5.1. **Still to do:** mark one bill Paid in the sheet and check it
+moves to Completed (Paid read-back only tested against fake sheets); PAY-0003 has no bill date, so
+no due date until one is set.
 
 **2026-11-03 (new laptop):** "Invalid or expired token" on Home was a login older than its 7 days
 that neither app cleared. Now both apps go to the login screen with a message, and bills waiting
@@ -335,8 +338,14 @@ Newest first. Each entry: what changed, what was verified, anything left half-do
 - **Verified:** 218 backend tests (16 new), web lint/build, native tsc/lint. Web preview and emulator
   with 9 local test bills: sort order, all four tabs, priority change saved and re-sorted, due date
   "Use default", opening a bill lands on its Payment tab, back. Test bills deleted (no photos).
-- **Not checked:** a real Google sheet (Paid read-back and new columns tested only with fakes);
-  phone app needs 2.5.2.
+- **Later the same day (ac8b8a4, b12b991):** when the Priority / Due Date / Days Left / Urgency
+  headings are added to a connected sheet, the next read fills them in for every bill already
+  there and restyles the sheet (row colours across the new columns, headings copy Pay ID's style);
+  a failed write is retried on the next read. Checked on the live demo register: PAY-0001 -35 /
+  PAY-0002 -21 "Past due", navy headings, yellow rows to column T. To re-trigger it, clear one of
+  those headings, open Payments, then type it back.
+- **Phone app 2.5.2** (code 107) built here with the Payments screens.
+- **Not checked:** Paid read back from the real sheet (fakes only).
 
 ### 2026-11-03 — Expired login; phone app 2.5.0/2.5.1 built (new laptop)
 

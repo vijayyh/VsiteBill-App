@@ -18,7 +18,7 @@ Nothing in the backend or the website changed for it.
 | beta (default) | SiteVerify Beta | `in.sustaniq.siteverify.beta` | Installs **next to** the current app, for side-by-side testing |
 | production (`APP_VARIANT=production`) | SiteVerify | `in.sustaniq.siteverify` | Installs **over** the current Android app (same id, same signing key, higher versionCode 100) |
 
-Version `2.5.1`, versionCode `106` (the browser-based app is at 1.0.1, code 2).
+Version `2.5.2`, versionCode `107` (the browser-based app is at 1.0.1, code 2).
 
 ## What's where
 
@@ -108,6 +108,7 @@ Don't set `EXPO_PUBLIC_API_BASE` for a release build: it must use the live API.
 | 2.4.0 | 104 | beta | Screens retry by themselves after "Failed to fetch" (no signal, or the server restarting) (2026-10-17). arm64 only |
 | 2.5.0 | 105 | beta | Bills in several pages (add, remove, read as one bill); back from a project after sending a bill from the Add bill tab returns to that tab (2026-10-29). arm64 only |
 | 2.5.1 | 106 | beta | An expired login (after 7 days) goes to the login screen instead of every screen failing; bills waiting for signal are kept, not deleted, and send after logging in (2026-11-03). arm64 only |
+| 2.5.2 | 107 | beta | Office: Payments tab (bills to pay in priority and due-date order, with Pending / Due soon / Past due / Completed) and a Paying card on the bill's Payment tab to set priority and due date (2026-11-04). arm64 only |
 
 ## Signing
 

@@ -1,8 +1,16 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .extensions import db
+
+# A bill with no due date of its own is due this many days after its bill date (the usual credit
+# period); the office can set a different due date on any bill.
+DEFAULT_CREDIT_DAYS = 30
+# An unpaid bill is "due soon" within this many days of its due date, "urgent" within URGENT_DAYS
+# (the Payments tabs and the payment sheet's Urgency column use the same numbers).
+DUE_SOON_DAYS = 7
+URGENT_DAYS = 3
 
 
 def utcnow():
@@ -111,6 +119,11 @@ class Delivery(db.Model):
     igst = db.Column(db.Float, nullable=True)
     total_amount = db.Column(db.Float, nullable=True)
 
+    # Paying the bill (set by the office). The priority is the office's choice, never derived; the
+    # due date, when not set, is the bill date plus the usual credit period (see payments.py).
+    payment_priority = db.Column(db.String(10), nullable=True)  # critical | high | medium | low
+    due_date = db.Column(db.Date, nullable=True)
+
     photo_filename = db.Column(db.String(255), nullable=True)
     # A bill photographed in several pages: page 1 is `photo_filename` (so everything that shows
     # or archives "the photo" keeps working), the pages after it are these stored names, in order.
@@ -159,7 +172,19 @@ class Delivery(db.Model):
             "sgst": self.sgst,
             "igst": self.igst,
             "totalAmount": self.total_amount,
+            "paymentPriority": self.payment_priority,
+            # The due date set by the office, or (dueDateDefault) the bill date + the credit period.
+            "dueDate": self.effective_due_date().isoformat() if self.effective_due_date() else None,
+            "dueDateDefault": self.due_date is None and self.bill_date is not None,
         }
+
+    def effective_due_date(self):
+        """The due date set by the office, else the bill date plus the usual credit period."""
+        if self.due_date:
+            return self.due_date
+        if self.bill_date:
+            return self.bill_date + timedelta(days=DEFAULT_CREDIT_DAYS)
+        return None
 
     def photo_filenames(self):
         """The stored photo of every page, page 1 first."""
@@ -393,6 +418,11 @@ class PaymentApproval(db.Model):
     sheet_row = db.Column(db.Integer, nullable=True)
     approved_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     approved_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    # What the payment manager set in the sheet (read back, never written): its Status, when the
+    # app first saw it Paid, and the receipt / UTR they put in Pay Receipts.
+    sheet_status = db.Column(db.String(20), nullable=True)
+    paid_at = db.Column(db.DateTime, nullable=True)
+    payment_reference = db.Column(db.String(200), nullable=True)
 
     approved_by = db.relationship("User")
 
@@ -408,6 +438,9 @@ class PaymentApproval(db.Model):
             "sheetRow": self.sheet_row,
             "approvedBy": self.approved_by.name if self.approved_by else None,
             "approvedAt": iso_utc(self.approved_at),
+            "sheetStatus": self.sheet_status,
+            "paidAt": iso_utc(self.paid_at),
+            "paymentReference": self.payment_reference,
         }
 
 

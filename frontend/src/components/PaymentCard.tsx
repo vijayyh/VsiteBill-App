@@ -103,7 +103,7 @@ export function PaymentCard({
             </div>
             <div className="text-[11px] text-ink-faint mt-2 leading-snug">
               The payment manager marks it PAID and adds the slip in the sheet. Changes to this bill from
-              now on don't change its row there.
+              now on don't change its row there, except its priority and due date.
             </div>
           </div>
         </div>

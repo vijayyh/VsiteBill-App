@@ -3,10 +3,19 @@ import re
 from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
-from .. import bills, drive, payment_sheet
+from .. import bills, drive, payment_queue, payment_sheet
 from ..auth import require_role
 from ..extensions import db
-from ..models import BillChange, Delivery, PaymentApproval, PaymentSheet, VendorBankDetails
+from ..models import (
+    DEFAULT_CREDIT_DAYS,
+    DUE_SOON_DAYS,
+    URGENT_DAYS,
+    BillChange,
+    Delivery,
+    PaymentApproval,
+    PaymentSheet,
+    VendorBankDetails,
+)
 
 bp = Blueprint("payments", __name__, url_prefix="/api")
 
@@ -48,6 +57,26 @@ def connect_sheet():
 def disconnect_sheet():
     payment_sheet.disconnect()
     return jsonify({"ok": True})
+
+
+@bp.get("/payments")
+@require_role("accountant", "admin")
+def list_payments():
+    """The payment queue: every bill approved for payment, unpaid ones in paying order (priority,
+    then due date), each with its days left and urgency; paid ones (Paid in the sheet) after them.
+    Reads the sheet's Status first (at most once a minute; ?refresh=1 reads it now)."""
+    sheet_error = payment_queue.sync_from_sheet(force=request.args.get("refresh") == "1")
+    return jsonify(
+        {
+            "payments": payment_queue.payment_queue(),
+            "today": payment_queue.today().isoformat(),
+            "dueSoonDays": DUE_SOON_DAYS,
+            "urgentDays": URGENT_DAYS,
+            "creditDays": DEFAULT_CREDIT_DAYS,
+            "sheetConnected": payment_sheet.get_sheet() is not None,
+            "sheetError": sheet_error,
+        }
+    )
 
 
 @bp.get("/deliveries/<int:delivery_id>/payment")

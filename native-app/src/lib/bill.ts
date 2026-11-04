@@ -196,6 +196,8 @@ const FIELD_LABELS: Record<string, string> = {
   ordered: 'Ordered qty',
   note: 'Note',
   status: 'Status',
+  paymentPriority: 'Payment priority',
+  dueDate: 'Due date',
   ...Object.fromEntries(AMOUNT_FIELDS.map(({ key, label }) => [key, label])),
 }
 
@@ -208,13 +210,14 @@ export function changeLabel(field: string) {
 
 /** A recorded value as people read it. */
 export function changeValue(field: string, value: string | number | null) {
-  if (value === null || value === '') return 'empty'
+  if (value === null || value === '') return field === 'paymentPriority' ? 'Unassigned' : field === 'dueDate' ? 'Default' : 'empty'
+  if (field === 'paymentPriority') return String(value).charAt(0).toUpperCase() + String(value).slice(1)
   if (field === 'status') return STATUS_META[value as DeliveryStatus]?.label ?? String(value)
   if (typeof value === 'number') {
     const money = AMOUNT_FIELDS.some(({ key }) => key === field) || /\.(rate|amount)$/.test(field)
     return money ? formatMoney(value) : value.toLocaleString('en-IN')
   }
-  if (field === 'billDate') {
+  if (field === 'billDate' || field === 'dueDate') {
     const date = new Date(`${value}T00:00:00`)
     if (!Number.isNaN(date.getTime())) return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
   }

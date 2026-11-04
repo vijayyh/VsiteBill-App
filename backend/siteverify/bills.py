@@ -59,7 +59,7 @@ def text(value, name, limit):
     return value.strip()[:limit] or None
 
 
-def bill_date(value):
+def bill_date(value, name="The bill date"):
     if value is None or value == "":
         return None
     if isinstance(value, str):
@@ -68,7 +68,19 @@ def bill_date(value):
                 return datetime.strptime(value.strip(), fmt).date()
             except ValueError:
                 continue
-    raise BillError("The bill date must be a date like 2026-08-31")
+    raise BillError(f"{name} must be a date like 2026-08-31")
+
+
+# How urgently the office wants a bill paid, most urgent first. Left empty, it's "Unassigned".
+PRIORITIES = ("critical", "high", "medium", "low")
+
+
+def priority(value):
+    if value is None or value == "":
+        return None
+    if value not in PRIORITIES:
+        raise BillError("Payment priority must be Critical, High, Medium or Low")
+    return value
 
 
 def items(value):
@@ -122,6 +134,8 @@ def snapshot(delivery):
         "ordered": delivery.ordered,
         "note": delivery.note or None,
         "status": delivery.status,
+        "paymentPriority": delivery.payment_priority,
+        "dueDate": delivery.due_date.isoformat() if delivery.due_date else None,
     }
 
 

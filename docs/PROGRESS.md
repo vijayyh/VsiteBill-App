@@ -7,7 +7,16 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-03 (new laptop: expired-login fix, phone app 2.5.1)_
+_Last updated: 2026-11-04 (new laptop: payment priority and due dates)_
+
+**2026-11-04 (new laptop):** office Review now has **Bills | Payments**. Payments lists bills
+approved for payment in paying order (priority Critical/High/Medium/Low/Unassigned, then earliest
+due date) with Pending / Due soon / Past due / Completed tabs. Due date = bill date + 30 days unless
+the office sets one; Paid is **read from the payment sheet's Status** (with the receipt/UTR) and the
+app still never writes it. Optional sheet headings Priority, Due Date, Days Left, Urgency get filled
+in. Migration 819e50798431 runs on start. **Still to do:** deploy the website by hand if auto-deploy
+fails; mark one bill Paid in the real sheet and check it moves to Completed (only tested against fake
+sheets); add the four headings to the sheet if wanted; build **phone app 2.5.2** for the phones.
 
 **2026-11-03 (new laptop):** "Invalid or expired token" on Home was a login older than its 7 days
 that neither app cleared. Now both apps go to the login screen with a message, and bills waiting
@@ -310,6 +319,24 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-04 — Payment priority and due dates (new laptop)
+
+- **Data:** `deliveries.payment_priority`, `deliveries.due_date`; `payment_approvals.sheet_status`,
+  `paid_at`, `payment_reference` (migration 819e50798431, all nullable). Past due is worked out,
+  never stored. `PATCH /api/deliveries/<id>` takes `paymentPriority` and `dueDate` (logged in the
+  bill history); `GET /api/payments` (office/admin) is the sorted queue, reading the sheet's Status
+  at most once a minute (`payment_queue.py`; `?refresh=1` forces it).
+- **Sheet:** optional headings Priority, Due Date, Days Left, Urgency are written on approval and
+  when priority/due date/bill date change (Days Left and Urgency are formulas). A sheet failure
+  doesn't undo the save.
+- **Screens:** web `Payments.tsx` + `PayingCard.tsx` (bill's Payment tab), native twins
+  `PaymentsQueue.tsx` + `PayingCard.tsx`. The native list's priority picker isn't coloured like the web.
+- **Verified:** 218 backend tests (16 new), web lint/build, native tsc/lint. Web preview and emulator
+  with 9 local test bills: sort order, all four tabs, priority change saved and re-sorted, due date
+  "Use default", opening a bill lands on its Payment tab, back. Test bills deleted (no photos).
+- **Not checked:** a real Google sheet (Paid read-back and new columns tested only with fakes);
+  phone app needs 2.5.2.
 
 ### 2026-11-03 — Expired login; phone app 2.5.0/2.5.1 built (new laptop)
 

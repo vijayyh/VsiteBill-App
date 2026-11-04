@@ -1,0 +1,42 @@
+import type { PaymentEntry, PaymentPriority, PaymentUrgency } from './types'
+
+/** Payment priority, most urgent first (null: Unassigned). Colours: Critical red, High orange,
+ * Medium yellow, Low green. */
+export const PRIORITIES: PaymentPriority[] = ['critical', 'high', 'medium', 'low']
+
+export const PRIORITY_META: Record<PaymentPriority | 'none', { label: string; text: string; bg: string; dot: string }> = {
+  critical: { label: 'Critical', text: 'text-red-700', bg: 'bg-red-50', dot: 'bg-red-600' },
+  high: { label: 'High', text: 'text-orange-700', bg: 'bg-orange-50', dot: 'bg-orange-500' },
+  medium: { label: 'Medium', text: 'text-amber-700', bg: 'bg-amber-50', dot: 'bg-amber-400' },
+  low: { label: 'Low', text: 'text-success-text', bg: 'bg-success-bg', dot: 'bg-success-text' },
+  none: { label: 'Unassigned', text: 'text-ink-muted', bg: 'bg-white/80', dot: 'bg-ink-faint' },
+}
+
+/** How soon an unpaid bill is due (the same thresholds as the server and the payment sheet). */
+export const URGENCY_META: Record<PaymentUrgency, { label: string; text: string; bg: string }> = {
+  overdue: { label: 'Past due', text: 'text-red-700', bg: 'bg-red-50' },
+  today: { label: 'Due today', text: 'text-red-700', bg: 'bg-red-50' },
+  urgent: { label: 'Urgent', text: 'text-orange-700', bg: 'bg-orange-50' },
+  upcoming: { label: 'Due soon', text: 'text-warning-text', bg: 'bg-warning-bg' },
+  normal: { label: 'Pending', text: 'text-info-text', bg: 'bg-info-bg' },
+}
+
+/** "Due in 5 days" / "Due today" / "3 days overdue" / "No due date". */
+export function daysText(entry: Pick<PaymentEntry, 'daysLeft' | 'dueDate'>) {
+  const days = entry.daysLeft
+  if (days === null) return entry.dueDate ? '' : 'No due date'
+  if (days === 0) return 'Due today'
+  if (days < 0) return `${-days} day${days === -1 ? '' : 's'} overdue`
+  return `Due in ${days} day${days === 1 ? '' : 's'}`
+}
+
+/** "12 Nov 2026" for a YYYY-MM-DD date (no time zone shift). */
+export function formatDay(day: string | null) {
+  if (!day) return '—'
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+export function formatRupees(value: number) {
+  return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+}

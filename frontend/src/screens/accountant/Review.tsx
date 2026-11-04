@@ -1,16 +1,41 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { BillRow } from '../../components/BillRow'
 import { TabScreen } from '../../components/BottomNav'
-import { EmptyState, FilterTabs, PageTitle, SearchField, type TabOption } from '../../components/ui'
+import { EmptyState, FilterTabs, PageTabs, PageTitle, SearchField, type TabOption } from '../../components/ui'
 import { IconClipboardCheck } from '../../components/icons'
 import { useApiGet } from '../../lib/api'
 import { STATUS_META } from '../../lib/status'
 import type { AdminDelivery, DeliveryStatus } from '../../lib/types'
+import { PaymentsQueue } from './Payments'
 
 type Filter = 'TODO' | 'ALL' | DeliveryStatus
+type View = 'bills' | 'payments'
 
-/** The accountant's queue: every bill across all projects, defaulting to the ones still needing action. */
+const VIEWS: TabOption<View>[] = [
+  { key: 'bills', label: 'Bills' },
+  { key: 'payments', label: 'Payments' },
+]
+
+/** The accountant's bills: reviewing them (Bills) and paying them in order (Payments). The view is
+ * kept in the address (?view=payments) so back from a bill returns to it. */
 export function ReviewQueue() {
+  const [params, setParams] = useSearchParams()
+  const view: View = params.get('view') === 'payments' ? 'payments' : 'bills'
+
+  return (
+    <TabScreen>
+      <PageTitle title="Review" subtitle={view === 'payments' ? 'Pay bills in order of priority and due date' : 'Check each bill against its purchase order'} />
+      <div className="px-5 mb-3">
+        <PageTabs tabs={VIEWS} value={view} onChange={(next) => setParams(next === 'payments' ? { view: next } : {}, { replace: true })} />
+      </div>
+      {view === 'payments' ? <PaymentsQueue /> : <BillsQueue />}
+    </TabScreen>
+  )
+}
+
+/** Every bill across all projects, defaulting to the ones still needing action. */
+function BillsQueue() {
   const { data, loading } = useApiGet<{ deliveries: AdminDelivery[] }>('/api/deliveries')
   const [filter, setFilter] = useState<Filter>('TODO')
   const [query, setQuery] = useState('')
@@ -41,8 +66,7 @@ export function ReviewQueue() {
   ]
 
   return (
-    <TabScreen>
-      <PageTitle title="Review" subtitle="Check each bill against its purchase order" />
+    <>
       <div className="px-5">
         <SearchField value={query} onChange={setQuery} placeholder="Search vendor, PO, project or supervisor" />
       </div>
@@ -69,6 +93,6 @@ export function ReviewQueue() {
           />
         ))}
       </div>
-    </TabScreen>
+    </>
   )
 }

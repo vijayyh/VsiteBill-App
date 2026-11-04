@@ -5,7 +5,8 @@ import { useTabBarSpace } from '../../../components/BottomNav'
 import { IconClipboardCheck } from '../../../components/icons'
 import { Screen } from '../../../components/Screen'
 import { T } from '../../../components/T'
-import { EmptyState, FilterTabs, PageTitle, SearchField, type TabOption } from '../../../components/ui'
+import { PaymentsQueue } from '../../../components/PaymentsQueue'
+import { EmptyState, FilterTabs, PageTabs, PageTitle, SearchField, type TabOption } from '../../../components/ui'
 import { useApiGet } from '../../../lib/api'
 import { STATUS_META } from '../../../lib/status'
 import { colors } from '../../../lib/theme'
@@ -13,10 +14,37 @@ import type { AdminDelivery, DeliveryStatus } from '../../../lib/types'
 
 // Same as the web app's Review queue (frontend/src/screens/accountant/Review.tsx).
 type Filter = 'TODO' | 'ALL' | DeliveryStatus
+type View_ = 'bills' | 'payments'
 
-/** The accountant's queue: every bill across all projects, defaulting to the ones still needing action. */
+const VIEWS: TabOption<View_>[] = [
+  { key: 'bills', label: 'Bills' },
+  { key: 'payments', label: 'Payments' },
+]
+
+/** The accountant's bills: reviewing them (Bills) and paying them in order (Payments). */
 export default function ReviewQueue() {
   const space = useTabBarSpace()
+  const [view, setView] = useState<View_>('bills')
+  const header = (
+    <View>
+      <PageTitle
+        title="Review"
+        subtitle={view === 'payments' ? 'Pay bills in order of priority and due date' : 'Check each bill against its purchase order'}
+      />
+      <View style={{ paddingHorizontal: 20, marginBottom: 12 }}>
+        <PageTabs tabs={VIEWS} value={view} onChange={setView} />
+      </View>
+    </View>
+  )
+  return (
+    <Screen>
+      {view === 'payments' ? <PaymentsQueue header={header} bottomSpace={space} /> : <BillsQueue header={header} bottomSpace={space} />}
+    </Screen>
+  )
+}
+
+/** Every bill across all projects, defaulting to the ones still needing action. */
+function BillsQueue({ header, bottomSpace: space }: { header: React.ReactNode; bottomSpace: number }) {
   const { data, loading, refresh, refreshing } = useApiGet<{ deliveries: AdminDelivery[] }>('/api/deliveries')
   const [filter, setFilter] = useState<Filter>('TODO')
   const [query, setQuery] = useState('')
@@ -43,7 +71,6 @@ export default function ReviewQueue() {
   ]
 
   return (
-    <Screen>
       <FlatList
         data={visible}
         keyExtractor={(b) => String(b.id)}
@@ -52,7 +79,7 @@ export default function ReviewQueue() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.accent]} />}
         ListHeaderComponent={
           <View>
-            <PageTitle title="Review" subtitle="Check each bill against its purchase order" />
+            {header}
             <View style={{ paddingHorizontal: 20 }}>
               <SearchField value={query} onChange={setQuery} placeholder="Search vendor, PO, project or supervisor" />
             </View>
@@ -81,6 +108,5 @@ export default function ReviewQueue() {
           </View>
         )}
       />
-    </Screen>
   )
 }

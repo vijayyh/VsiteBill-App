@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 import { AuthImage } from '../../components/AuthImage'
 import { BillHistory } from '../../components/BillHistory'
+import { PayingCard } from '../../components/PayingCard'
 import { PaymentCard } from '../../components/PaymentCard'
 import { AmountsCard, ItemsEditor, MarkedLabel, NumbersOnly, ReadMark, SectionLabel } from '../../components/BillParts'
 import { PhotoViewer } from '../../components/PhotoViewer'
@@ -72,7 +73,8 @@ export function ReviewDelivery() {
   const [savingToDrive, setSavingToDrive] = useState(false)
   const [driveError, setDriveError] = useState<string | null>(null)
   // The bill and its payment are two tabs, so the payment form isn't more scrolling under the bill.
-  const [tab, setTab] = useState<Tab>('bill')
+  // Opened from the Payments queue: straight onto the Payment tab.
+  const [tab, setTab] = useState<Tab>((location.state as { tab?: Tab } | null)?.tab === 'payment' ? 'payment' : 'bill')
 
   const delivery = deliveryData?.delivery
   const project = projectData?.project
@@ -193,6 +195,13 @@ export function ReviewDelivery() {
       </ScreenHeader>
 
       <div className="flex-grow px-5 pt-2 pb-4 flex flex-col gap-4" hidden={tab !== 'payment'}>
+        <PayingCard
+          delivery={delivery}
+          onSaved={() => {
+            refetchDelivery()
+            refetchHistory()
+          }}
+        />
         <PaymentCard
           delivery={delivery}
           onApproved={() => {

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { AuthImage } from '../../../../../components/AuthImage'
 import { BillHistory } from '../../../../../components/BillHistory'
+import { PayingCard } from '../../../../../components/PayingCard'
 import { PaymentCard } from '../../../../../components/PaymentCard'
 import { AmountsCard, DateField, ItemsEditor, MarkedLabel, NumberField, ReadMark, SectionLabel } from '../../../../../components/BillParts'
 import { StatusBadge } from '../../../../../components/bills'
@@ -40,7 +41,7 @@ type Tab = 'bill' | 'payment'
 // save return to wherever the bill was opened from (Home, the Review queue, Alerts or the gallery;
 // for an admin, the Bills list).
 export default function ReviewDelivery() {
-  const { projectId = '', deliveryId = '' } = useLocalSearchParams<{ projectId: string; deliveryId: string }>()
+  const { projectId = '', deliveryId = '', tab: openOn } = useLocalSearchParams<{ projectId: string; deliveryId: string; tab?: string }>()
   const isAdmin = usePathname().startsWith('/admin')
   const projectQuery = useApiGet<{ project: Project }>(`/api/projects/${projectId}`)
   const deliveryQuery = useApiGet<{ delivery: Delivery }>(`/api/deliveries/${deliveryId}`)
@@ -63,7 +64,8 @@ export default function ReviewDelivery() {
   const [driveError, setDriveError] = useState<string | null>(null)
   const [barHeight, setBarHeight] = useState(0)
   // The bill and its payment are two tabs, so the payment form isn't more scrolling under the bill.
-  const [tab, setTab] = useState<Tab>('bill')
+  // Opened from the Payments queue: straight onto the Payment tab.
+  const [tab, setTab] = useState<Tab>(openOn === 'payment' ? 'payment' : 'bill')
   const scroll = useRef<ScrollView>(null)
 
   const delivery = deliveryQuery.data?.delivery
@@ -194,7 +196,14 @@ export default function ReviewDelivery() {
               keyboardShouldPersistTaps="handled"
             >
               {/* Both stay mounted (hidden, not removed), so nothing typed is lost on switching. */}
-              <View style={{ display: tab === 'payment' ? 'flex' : 'none' }}>
+              <View style={{ gap: 16, display: tab === 'payment' ? 'flex' : 'none' }}>
+                <PayingCard
+                  delivery={delivery}
+                  onSaved={() => {
+                    deliveryQuery.refetch()
+                    historyQuery.refetch()
+                  }}
+                />
                 <PaymentCard
                   delivery={delivery}
                   onApproved={() => {

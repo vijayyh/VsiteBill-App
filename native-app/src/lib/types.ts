@@ -30,6 +30,42 @@ export interface PaymentApproval {
   sheetRow: number | null
   approvedBy: string | null
   approvedAt: string
+  /** The Status the payment manager set in the sheet (read back; Paid means paid). */
+  sheetStatus?: string | null
+  /** When the app first saw it Paid in the sheet, and the receipt / UTR there. */
+  paidAt?: string | null
+  paymentReference?: string | null
+}
+
+/** How urgently the office wants a bill paid (null: Unassigned). */
+export type PaymentPriority = 'critical' | 'high' | 'medium' | 'low'
+
+/** How soon an unpaid bill is due, from its due date. */
+export type PaymentUrgency = 'overdue' | 'today' | 'urgent' | 'upcoming' | 'normal'
+
+/** A bill approved for payment, as the Payments tabs list it (GET /api/payments). */
+export interface PaymentEntry {
+  deliveryId: number
+  projectId: string
+  project: { code: string; name: string; accent: ProjectAccent }
+  vendor: string
+  invoiceNumber: string | null
+  billDate: string | null
+  dueDate: string | null
+  /** The due date is the bill date + the usual credit period, not set by the office. */
+  dueDateDefault: boolean
+  amount: number
+  payable: number
+  paymentPriority: PaymentPriority | null
+  payId: string
+  sheetStatus: string | null
+  paid: boolean
+  rejected: boolean
+  /** Days until due (negative: overdue); null when paid or without a due date. */
+  daysLeft: number | null
+  urgency: PaymentUrgency | null
+  paidAt: string | null
+  paymentReference: string | null
 }
 
 /** GET /api/payment-sheet: whether bills can be approved for payment, and where the sheet is. */
@@ -83,6 +119,11 @@ export interface Delivery {
   driveFileId: string | null
   driveWebViewLink: string | null
   driveSyncedAt: string | null
+  /** Set by the office (null: Unassigned). Missing from an older server. */
+  paymentPriority?: PaymentPriority | null
+  /** YYYY-MM-DD: set by the office, or the bill date + the credit period (dueDateDefault). */
+  dueDate?: string | null
+  dueDateDefault?: boolean
 }
 
 /** One value a save changed. Item fields are "items.2.quantity"; a whole row added or removed is "items.2". */

@@ -20,7 +20,7 @@ from googleapiclient.errors import HttpError
 
 from . import drive
 from .extensions import db
-from .models import Delivery, PaymentSheet
+from .models import DUE_SOON_DAYS, URGENT_DAYS, Delivery, PaymentSheet
 
 SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 
@@ -39,11 +39,21 @@ PAYABLE = "payable amount"
 PDF_REF = "pdf ref"
 VIEW_INVOICES = "view invoices"
 DUPLICATE = "duplicate check"
-# The payment manager's columns: never written, only used to colour the rows.
+# Paying in order (optional: filled in when the sheet has these headings). Priority and Due Date are
+# the office's, kept in step when they change; Days Left and Urgency are live formulas.
+PRIORITY = "priority"
+DUE_DATE = "due date"
+DAYS_LEFT = "days left"
+URGENCY = "urgency"
+# The payment manager's columns: never written, only used to colour the rows and read back (a bill
+# marked Paid there is paid).
 STATUS = "status"
 RECEIPTS = "pay receipts"
 REQUIRED = (PAY_ID, DATE_ADDED, SITE, CATEGORY, PAYEE, BANK, BILL_AMOUNT, HOLD, ADVANCE, TDS, PAYABLE)
-OPTIONAL = (PDF_REF, VIEW_INVOICES, DUPLICATE, STATUS, RECEIPTS)
+OPTIONAL = (PDF_REF, VIEW_INVOICES, DUPLICATE, STATUS, RECEIPTS, PRIORITY, DUE_DATE, DAYS_LEFT, URGENCY)
+# Other headings that mean the same column.
+ALIASES = {"payment priority": PRIORITY, "days remaining": DAYS_LEFT, "payment urgency": URGENCY}
+PRIORITY_LABELS = {"critical": "Critical", "high": "High", "medium": "Medium", "low": "Low"}
 
 # The Status dropdown, and what the row colours mean (shown as a note on the Status heading).
 STATUSES = ("Pending", "On hold", "Paid", "Rejected")
@@ -72,6 +82,14 @@ def get_sheet() -> PaymentSheet | None:
 
 def _heading(text):
     return re.sub(r"[^a-z0-9 ]", "", str(text).lower()).strip()
+
+
+def _columns(found):
+    """The app's columns among a heading row's {heading: index}."""
+    for alias, name in ALIASES.items():
+        if alias in found and name not in found:
+            found[name] = found[alias]
+    return {name: found[name] for name in REQUIRED + OPTIONAL if name in found}
 
 
 def _letter(index):
@@ -140,6 +158,12 @@ def _read(spreadsheet_id, cell_range):
     return _call(_service().spreadsheets().values().get(spreadsheetId=spreadsheet_id, range=cell_range)).get("values", [])
 
 
+def _batch_get(spreadsheet_id, ranges):
+    """Several ranges in one request: a list of each range's rows."""
+    result = _call(_service().spreadsheets().values().batchGet(spreadsheetId=spreadsheet_id, ranges=ranges))
+    return [vr.get("values", []) for vr in result.get("valueRanges", [])]
+
+
 def _append(spreadsheet_id, cell_range, row):
     """Writes the row into the first empty row under the table; returns the row number used."""
     result = _call(
@@ -198,7 +222,7 @@ def connect(link, admin):
         found = {_heading(cell): i for i, cell in enumerate(row) if _heading(cell)}
         if all(name in found for name in REQUIRED):
             header_row = number
-            columns = {name: found[name] for name in REQUIRED + OPTIONAL if name in found}
+            columns = _columns(found)
             break
     if header_row is None:
         raise SheetError(
@@ -415,6 +439,9 @@ def add_bill(delivery: Delivery, approval):
     put(TDS, approval.tds)
     put(PAYABLE, round(approval.bill_amount - approval.amount_on_hold - approval.advance - approval.tds, 2))
     put(PDF_REF, _text(delivery.invoice_number or ""))
+    put(PRIORITY, PRIORITY_LABELS.get(delivery.payment_priority, ""))
+    due = delivery.effective_due_date()
+    put(DUE_DATE, due.isoformat() if due else "")
     if delivery.drive_web_view_link:
         put(VIEW_INVOICES, f'=HYPERLINK("{delivery.drive_web_view_link}","View bill")')
 
@@ -451,4 +478,89 @@ def _formulas(sheet, quoted, number):
             )
         else:
             cells[f"{quoted}!{col[DUPLICATE]}{number}"] = f'=IF({same_payee_amount},"⚠ Same payee and amount","")'
+    cells.update(_due_formulas(col, quoted, number))
     return cells
+
+
+def _due_formulas(col, quoted, number):
+    """Days Left and Urgency, worked out by the sheet from the Due Date each day (empty once Paid),
+    with the same thresholds as the app's Payments tabs."""
+    if DUE_DATE not in col:
+        return {}
+    due = f"{col[DUE_DATE]}{number}"
+    paid = f'LOWER(TRIM({col[STATUS]}{number}))="paid"' if STATUS in col else "FALSE"
+    days = f"({due}-TODAY())"
+    cells = {}
+    if DAYS_LEFT in col:
+        cells[f"{quoted}!{col[DAYS_LEFT]}{number}"] = f'=IF(OR({due}="",{paid}),"",{days})'
+    if URGENCY in col:
+        cells[f"{quoted}!{col[URGENCY]}{number}"] = (
+            f'=IF({paid},"Paid",IF({due}="","",IF({days}<0,"Past due",IF({days}=0,"Due today",'
+            f'IF({days}<={URGENT_DAYS},"Urgent",IF({days}<={DUE_SOON_DAYS},"Upcoming","Normal"))))))'
+        )
+    return cells
+
+
+# ── Paying: what the payment manager set, and the office's priority / due date ─────────────────
+
+
+def read_payment_statuses(sheet: PaymentSheet):
+    """Each Pay ID's Status and Pay Receipts as the payment manager left them: {pay_id: (status,
+    receipt)}. Also picks up the optional headings added since the sheet was connected."""
+    quoted = "'" + sheet.tab_title.replace("'", "''") + "'"
+    ranges = [f"{quoted}!{sheet.header_row}:{sheet.header_row}"]
+    first = sheet.header_row + 1
+    for name in (PAY_ID, STATUS, RECEIPTS):
+        if name in sheet.columns:
+            letter = _letter(sheet.columns[name])
+            ranges.append(f"{quoted}!{letter}{first}:{letter}")
+    values = _batch_get(sheet.spreadsheet_id, ranges)
+
+    heading_row = values[0][0] if values and values[0] else []
+    columns = _columns({_heading(cell): i for i, cell in enumerate(heading_row) if _heading(cell)})
+    if all(name in columns for name in REQUIRED) and columns != sheet.columns:
+        sheet.columns = columns  # saved with the caller's commit
+
+    def column(name):
+        if name not in sheet.columns:
+            return []
+        index = 1 + [n for n in (PAY_ID, STATUS, RECEIPTS) if n in sheet.columns].index(name)
+        return [cells[0] if cells else "" for cells in values[index]] if index < len(values) else []
+
+    pay_ids, statuses, receipts = column(PAY_ID), column(STATUS), column(RECEIPTS)
+    found = {}
+    for i, pay_id in enumerate(pay_ids):
+        pay_id = str(pay_id).strip()
+        if pay_id:
+            status = str(statuses[i]).strip() if i < len(statuses) else ""
+            receipt = str(receipts[i]).strip() if i < len(receipts) else ""
+            found[pay_id] = (status, receipt)
+    return found
+
+
+def update_payment_cells(delivery: Delivery):
+    """Writes a bill's Priority and Due Date into its row (and Days Left / Urgency formulas), when
+    the sheet has those columns. Finds the row by its Pay ID, so it's right even if the payment
+    manager sorted the sheet."""
+    sheet = get_sheet()
+    approval = delivery.payment
+    if sheet is None or approval is None:
+        return
+    col = {name: _letter(index) for name, index in sheet.columns.items()}
+    if PRIORITY not in col and DUE_DATE not in col:
+        return
+    quoted = "'" + sheet.tab_title.replace("'", "''") + "'"
+    first = sheet.header_row + 1
+    pay_ids = _read(sheet.spreadsheet_id, f"{quoted}!{col[PAY_ID]}{first}:{col[PAY_ID]}")
+    rows = [first + i for i, cells in enumerate(pay_ids) if cells and str(cells[0]).strip() == approval.pay_id]
+    if not rows:
+        return
+    number = rows[0]
+    cells = {}
+    if PRIORITY in col:
+        cells[f"{quoted}!{col[PRIORITY]}{number}"] = PRIORITY_LABELS.get(delivery.payment_priority, "")
+    if DUE_DATE in col:
+        due = delivery.effective_due_date()
+        cells[f"{quoted}!{col[DUE_DATE]}{number}"] = due.isoformat() if due else ""
+    cells.update(_due_formulas(col, quoted, number))
+    _update(sheet.spreadsheet_id, cells)

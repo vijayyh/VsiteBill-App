@@ -120,7 +120,7 @@ export function PaymentCard({
               {formatDateTime(payment.approvedAt)}
             </T>
             <T size={11} lh={1.375} color={colors.inkFaint} style={{ marginTop: 8 }}>
-              {"The payment manager marks it PAID and adds the slip in the sheet. Changes to this bill from now on don't change its row there."}
+              {"The payment manager marks it PAID and adds the slip in the sheet. Changes to this bill from now on don't change its row there, except its priority and due date."}
             </T>
           </View>
         </View>

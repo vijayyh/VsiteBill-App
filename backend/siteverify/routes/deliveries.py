@@ -4,7 +4,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.orm import joinedload
 from werkzeug.utils import secure_filename
 
-from .. import bills, drive, notify, ocr, storage
+from .. import bills, drive, notify, ocr, payment_sheet, storage
 from ..auth import login_required, require_role
 from ..extensions import db
 from ..models import BillChange, Delivery, OcrScan, Project
@@ -182,6 +182,10 @@ def update_delivery(delivery_id):
         for key, column in bills.AMOUNT_FIELDS.items():
             if key in data:
                 details[column] = bills.number(data[key], key)
+        if "paymentPriority" in data:
+            details["payment_priority"] = bills.priority(data["paymentPriority"])
+        if "dueDate" in data:  # empty: back to the bill date + the credit period
+            details["due_date"] = bills.bill_date(data["dueDate"], "The due date")
         numbers = {key: bills.number(data[key], key) for key in NUMBER_FIELDS if key in data}
     except bills.BillError as e:
         return jsonify({"error": str(e)}), 400
@@ -219,6 +223,14 @@ def update_delivery(delivery_id):
     if delivery.status != previous_status:
         notify.bill_status_changed(delivery, g.current_user)
     db.session.commit()
+    paying = {"paymentPriority", "dueDate", "billDate"}
+    if delivery.payment and any(change["field"] in paying for change in changes):
+        # Keep the payment sheet's Priority / Due Date in step (when it has those columns). The
+        # bill is saved either way: a sheet that can't be reached doesn't undo the change.
+        try:
+            payment_sheet.update_payment_cells(delivery)
+        except payment_sheet.SheetError:
+            current_app.logger.exception("Couldn't update the payment sheet for %s", delivery.payment.pay_id)
     return jsonify({"delivery": delivery.to_dict()})
 
 

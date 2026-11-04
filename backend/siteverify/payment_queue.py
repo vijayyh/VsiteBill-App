@@ -35,8 +35,19 @@ def sync_from_sheet(force=False):
     now = utcnow()
     if not force and _last_read["at"] and now - _last_read["at"] < READ_EVERY:
         return None
+    columns_before = dict(sheet.columns or {})
     try:
         statuses = payment_sheet.read_payment_statuses(sheet)
+        added = set(payment_sheet.PAYING_COLUMNS) & (set(sheet.columns) - set(columns_before))
+        if added:
+            # Priority / Due Date / Days Left / Urgency headings added to the sheet since the last read:
+            # fill them in for the bills already there (new and changed bills fill their own row).
+            approved = Delivery.query.join(PaymentApproval).all()
+            try:
+                payment_sheet.fill_paying_columns(sheet, approved)
+            except Exception:
+                sheet.columns = columns_before  # not saved as seen, so the next read tries again
+                raise
     except payment_sheet.SheetError as e:
         db.session.rollback()
         return str(e)

@@ -258,6 +258,38 @@ def test_changing_priority_or_due_date_updates_the_sheet(client, login, register
     assert "'Sheet1'!S4" in register.formulas and "'Sheet1'!T4" in register.formulas
 
 
+def test_headings_added_later_are_filled_in_for_bills_already_there(client, login, register, monkeypatch):
+    connect(client, login)
+    first = approved_bill(client, login, billDate="2026-10-01")
+    second = approved_bill(client, login, billDate="2026-10-20")
+    set_paying(client, login, second, paymentPriority="critical")
+    register.rows[3] += PAYING_HEADINGS
+    register.formulas.clear()
+
+    # Writing fails the first time: nothing is lost, the next read tries again.
+    real = payment_sheet._update
+
+    def broken(spreadsheet_id, cells):
+        raise payment_sheet.SheetError("Google Sheets didn't respond properly. Try again in a minute.")
+
+    monkeypatch.setattr(payment_sheet, "_update", broken)
+    assert queue(client, login)["sheetError"]
+    monkeypatch.setattr(payment_sheet, "_update", real)
+
+    queue(client, login)
+    one, two = row_of(register, "PAY-0001"), row_of(register, "PAY-0002")  # first, second
+    assert register.formulas[f"'Sheet1'!R{one}"] == "2026-10-31"
+    assert register.formulas[f"'Sheet1'!Q{one}"] == ""
+    assert register.formulas[f"'Sheet1'!Q{two}"] == "Critical"
+    assert register.formulas[f"'Sheet1'!R{two}"] == "2026-11-19"
+    assert f"'Sheet1'!S{two}" in register.formulas and f"'Sheet1'!T{two}" in register.formulas
+
+    # Only once: later reads don't rewrite the whole sheet.
+    register.formulas.clear()
+    queue(client, login)
+    assert register.formulas == {}
+
+
 def test_a_sheet_without_those_columns_is_left_as_it_was(client, login, register):
     connect(client, login)
     bill = approved_bill(client, login)

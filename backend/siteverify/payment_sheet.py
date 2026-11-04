@@ -546,21 +546,35 @@ def update_payment_cells(delivery: Delivery):
     approval = delivery.payment
     if sheet is None or approval is None:
         return
+    fill_paying_columns(sheet, [delivery])
+
+
+PAYING_COLUMNS = (PRIORITY, DUE_DATE, DAYS_LEFT, URGENCY)
+
+
+def fill_paying_columns(sheet: PaymentSheet, deliveries):
+    """Writes these approved bills' Priority, Due Date, Days Left and Urgency into their rows, in one
+    request. Used when one bill changes, and for every bill when those headings are added later."""
     col = {name: _letter(index) for name, index in sheet.columns.items()}
     if PRIORITY not in col and DUE_DATE not in col:
         return
     quoted = "'" + sheet.tab_title.replace("'", "''") + "'"
     first = sheet.header_row + 1
     pay_ids = _read(sheet.spreadsheet_id, f"{quoted}!{col[PAY_ID]}{first}:{col[PAY_ID]}")
-    rows = [first + i for i, cells in enumerate(pay_ids) if cells and str(cells[0]).strip() == approval.pay_id]
-    if not rows:
-        return
-    number = rows[0]
+    row_of = {}
+    for i, cells in enumerate(pay_ids):
+        if cells and str(cells[0]).strip():
+            row_of.setdefault(str(cells[0]).strip(), first + i)
     cells = {}
-    if PRIORITY in col:
-        cells[f"{quoted}!{col[PRIORITY]}{number}"] = PRIORITY_LABELS.get(delivery.payment_priority, "")
-    if DUE_DATE in col:
-        due = delivery.effective_due_date()
-        cells[f"{quoted}!{col[DUE_DATE]}{number}"] = due.isoformat() if due else ""
-    cells.update(_due_formulas(col, quoted, number))
-    _update(sheet.spreadsheet_id, cells)
+    for delivery in deliveries:
+        number = row_of.get(delivery.payment.pay_id) if delivery.payment else None
+        if number is None:
+            continue
+        if PRIORITY in col:
+            cells[f"{quoted}!{col[PRIORITY]}{number}"] = PRIORITY_LABELS.get(delivery.payment_priority, "")
+        if DUE_DATE in col:
+            due = delivery.effective_due_date()
+            cells[f"{quoted}!{col[DUE_DATE]}{number}"] = due.isoformat() if due else ""
+        cells.update(_due_formulas(col, quoted, number))
+    if cells:
+        _update(sheet.spreadsheet_id, cells)

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { CrashCard } from '../components/CrashCard'
 import { StatusBand } from '../components/Screen'
 import { SplashIntro } from '../components/SplashIntro'
 import { followPhoneTheme, quickRestart } from '../lib/appearance'
@@ -25,6 +26,9 @@ import { colors } from '../lib/theme'
 // Keep the native splash up until the fonts and the saved login are loaded; the animated intro
 // (SplashIntro) then takes over from it seamlessly and hides it.
 void SplashScreen.preventAutoHideAsync()
+
+// If a screen crashes, Expo Router shows this instead of the app freezing (components/CrashCard).
+export { CrashCard as ErrorBoundary }
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({

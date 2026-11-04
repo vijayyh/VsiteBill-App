@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { CrashGuard } from './components/CrashGuard'
 import { startSplash, wakeOnResume } from './lib/splash'
 import './lib/theme'
 
@@ -11,6 +12,11 @@ wakeOnResume()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {/* The last net, for a crash outside any one screen (each screen also has its own). */}
+    <div className="min-h-screen flex flex-col bg-page">
+      <CrashGuard>
+        <App />
+      </CrashGuard>
+    </div>
   </StrictMode>,
 )

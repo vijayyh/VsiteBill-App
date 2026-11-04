@@ -7,7 +7,12 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-04 (new laptop: motion; Welcome every time)_
+_Last updated: 2026-11-04 (new laptop: crash safety)_
+
+**2026-11-04, night (new laptop): crash safety, both apps.** A screen that crashes now shows a
+"Something went wrong" card (Try again, Go to home, details for the office; bills waiting for
+signal are safe) instead of a blank page or a frozen app. Website live after this push; phones need
+APK 2.5.3 (themes, motion, crash safety). **Next (last of the upgrade list): login security.**
 
 **2026-11-04, evening (new laptop): motion, both apps.** The Welcome screen's picture builds itself
 after the opening splash (buildings rise, crane comes in, bill drops and is ticked, text rises) and
@@ -340,6 +345,18 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-04 (night) — Crash safety (new laptop)
+
+- **Web:** `components/CrashGuard.tsx` (error boundary + `CrashCard`) around each screen inside
+  App.tsx's path-keyed `ScreenFade` (moving on clears it) and around the whole app in `main.tsx`.
+  A stale-code load error after a deploy reloads the page instead.
+- **Native:** `components/CrashCard.tsx`, exported as Expo Router's `ErrorBoundary` from
+  `app/_layout.tsx`; reads safe-area insets without the hook (no provider needed).
+- **Verified:** a deliberate crash in Alerts (removed afterwards) on the web preview and the
+  emulator: card shown, Go to home back to a working home screen. Web lint/build, native tsc/lint.
+  In a dev build the red dev overlay shows first; the card is underneath (release builds show only
+  the card).
 
 ### 2026-11-04 (evening) — Motion; Welcome every time logged out (new laptop)
 

@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { Navigate, Route, BrowserRouter, Routes, useLocation } from 'react-router-dom'
+import { CrashGuard } from './components/CrashGuard'
 import { PhoneShell } from './components/PhoneShell'
 import { RequireRole } from './components/RequireRole'
 import { useAutoFlushOfflineQueue } from './lib/offlineQueue'
@@ -54,12 +55,14 @@ const ROUTES: Record<Role, [string, ReactNode][]> = {
   ],
 }
 
-/** Each screen fades in as it opens (keyed by its path, so a new screen starts the fade). */
+/** Each screen fades in as it opens (keyed by its path, so a new screen starts the fade and a
+ *  fresh crash guard). */
 function ScreenFade({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   return (
     <div key={pathname} className="screen-in flex-grow flex flex-col">
-      {children}
+      {/* A crash shows a card on this screen only; moving to another screen starts afresh. */}
+      <CrashGuard>{children}</CrashGuard>
     </div>
   )
 }

@@ -67,6 +67,10 @@
   /* The brand colour as text or an icon on the page (links, icons in bubbles). Same as the fill
      in the light theme; lighter in the dark theme so it stays readable on dark glass. */
   --color-accent-ink: #1a3c5e;
+  /* The colour theme at its deep, light-theme value in both themes: large brand surfaces such as
+     the Welcome picture, where the brighter dark-theme fill would look washed out. */
+  --color-brand: #1a3c5e;
+  --color-brand-2: #2f5f8a;
   --color-solid: #1e2320; /* dark fills with white on them (badges, the Welcome button) */
   --color-line: #000000; /* hairlines, used faint (line/[0.06]): dark on light, light on dark */
 }
@@ -154,6 +158,8 @@
    gradient end, and the text colour for links and icons; then the same for the dark theme, where
    the text colour is light enough to read on dark glass (at least 4.5:1). */
 :root[data-accent="petrol"] {
+  --color-brand: #0e4d59;
+  --color-brand-2: #15707f;
   --color-accent: #0e4d59;
   --color-accent-2: #15707f;
   --color-accent-ink: #0e4d59;
@@ -164,6 +170,8 @@
   --color-accent-ink: #7fd3df;
 }
 :root[data-accent="evergreen"] {
+  --color-brand: #1e4b3a;
+  --color-brand-2: #2d6b52;
   --color-accent: #1e4b3a;
   --color-accent-2: #2d6b52;
   --color-accent-ink: #1e4b3a;
@@ -174,6 +182,8 @@
   --color-accent-ink: #8fd8b5;
 }
 :root[data-accent="graphite"] {
+  --color-brand: #2b3036;
+  --color-brand-2: #454c55;
   --color-accent: #2b3036;
   --color-accent-2: #454c55;
   --color-accent-ink: #9a5c00; /* amber: links and icons */
@@ -184,6 +194,8 @@
   --color-accent-ink: #f2b45c;
 }
 :root[data-accent="terracotta"] {
+  --color-brand: #8c3b2a;
+  --color-brand-2: #a84e3a;
   --color-accent: #8c3b2a;
   --color-accent-2: #a84e3a;
   --color-accent-ink: #8c3b2a;
@@ -278,5 +290,166 @@
   from {
     opacity: 0;
     transform: scale(0.96) translateY(-4px);
+  }
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────────────────────────────
+   Welcome screen (screens/Welcome.tsx): the illustration builds itself on first open, then idles. */
+.welcome-art * {
+  transform-box: fill-box;
+}
+/* Held until the opening splash (index.html) starts to fade, so it plays where it can be seen. */
+:root:has(#sv-splash:not(.sv-exit)) :is(.welcome-art *, .wa-rise) {
+  animation-play-state: paused;
+}
+.wa-building {
+  transform-origin: bottom;
+  animation: wa-rise-up 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.wa-crane path {
+  stroke-dasharray: 1;
+  animation: wa-draw 900ms cubic-bezier(0.4, 0, 0.2, 1) 350ms both;
+}
+.wa-load {
+  transform-origin: top center;
+  animation:
+    wa-fade 300ms ease-out 1100ms both,
+    wa-sway 3.6s ease-in-out 1400ms infinite;
+}
+.wa-card {
+  transform-origin: center;
+  animation:
+    wa-drop 650ms cubic-bezier(0.34, 1.4, 0.64, 1) 850ms both,
+    wa-float 5s ease-in-out 2600ms infinite;
+}
+.wa-line {
+  transform-origin: left center;
+  animation: wa-write 420ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.wa-tick {
+  transform-origin: center;
+  animation: wa-pop 520ms cubic-bezier(0.34, 1.6, 0.64, 1) 1700ms both;
+}
+.wa-tick-mark {
+  stroke-dasharray: 1;
+  animation: wa-draw 360ms ease-out 2000ms both;
+}
+.wa-sun {
+  transform-origin: center;
+  animation: wa-glow 4.5s ease-in-out infinite;
+}
+.wa-rise {
+  animation: wa-fade-up 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes wa-rise-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes wa-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes wa-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes wa-sway {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes wa-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) rotate(-8deg);
+  }
+}
+@keyframes wa-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes wa-write {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes wa-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes wa-glow {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.12;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.18;
+  }
+}
+@keyframes wa-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Anyone who has asked their phone for less motion gets the finished picture straight away. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* A screen fades up as it opens (App.tsx keys it by path), and lists marked `stagger` bring their
+   items in one after another, a beat apart. */
+.screen-in {
+  animation: screen-in 220ms ease-out both;
+}
+.stagger > * {
+  animation: item-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.stagger > :nth-child(2) { animation-delay: 40ms; }
+.stagger > :nth-child(3) { animation-delay: 80ms; }
+.stagger > :nth-child(4) { animation-delay: 120ms; }
+.stagger > :nth-child(5) { animation-delay: 160ms; }
+.stagger > :nth-child(6) { animation-delay: 200ms; }
+.stagger > :nth-child(7) { animation-delay: 240ms; }
+.stagger > :nth-child(n + 8) { animation-delay: 280ms; }
+
+/* Opacity only: moving the screen would drag its fixed bottom bar along. */
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
   }
 }

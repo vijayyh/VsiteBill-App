@@ -74,8 +74,18 @@ export function PageTabs<T extends string>({
   value: T
   onChange: (key: T) => void
 }) {
+  const index = Math.max(0, tabs.findIndex((t) => t.key === value))
   return (
-    <div role="tablist" className="glass-strong rounded-full p-1 flex gap-1">
+    <div role="tablist" className="relative glass-strong rounded-full p-1 flex gap-1">
+      {/* The active pill, gliding to the chosen tab (tabs are equal width, 4 px apart). */}
+      <span
+        aria-hidden
+        className="absolute top-1 bottom-1 left-1 rounded-full bg-gradient-to-b from-accent-2 to-accent shadow-[0_8px_18px_-10px_color-mix(in_srgb,var(--color-accent)_80%,transparent),inset_0_1px_0_rgba(255,255,255,0.18)] transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+        style={{
+          width: `calc((100% - 8px - ${(tabs.length - 1) * 4}px) / ${tabs.length})`,
+          transform: `translateX(calc(${index} * (100% + 4px)))`,
+        }}
+      />
       {tabs.map((tab) => {
         const active = tab.key === value
         return (
@@ -85,13 +95,11 @@ export function PageTabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(tab.key)}
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[13.5px] font-bold transition-all duration-200 ${focusRing} ${
-              active
-                ? 'bg-gradient-to-b from-accent-2 to-accent text-white shadow-[0_8px_18px_-10px_color-mix(in_srgb,var(--color-accent)_80%,transparent),inset_0_1px_0_rgba(255,255,255,0.18)]'
-                : 'text-ink-muted hover:text-ink hover:bg-card/40'
+            className={`relative flex-1 inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[13.5px] font-bold transition-colors duration-200 ${focusRing} ${
+              active ? 'text-white' : 'text-ink-muted hover:text-ink'
             }`}
           >
-            {tab.dot && <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : tab.dot}`} />}
+            {tab.dot && <span className={`w-1.5 h-1.5 rounded-full transition-colors duration-200 ${active ? 'bg-white' : tab.dot}`} />}
             {tab.label}
             {tab.count !== undefined && (
               <span

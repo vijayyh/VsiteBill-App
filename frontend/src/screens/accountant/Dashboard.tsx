@@ -120,7 +120,7 @@ export function AccountantDashboard() {
         {latest.length === 0 ? (
           <EmptyState icon={IconBill} title="No bills yet" body="Bills supervisors send from site will appear here." />
         ) : (
-          <div className="flex flex-col gap-2.5">
+          <div className="stagger flex flex-col gap-2.5">
             {latest.map((bill) => (
               <BillRow
                 key={bill.id}

@@ -16,6 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { StatusBand } from '../components/Screen'
 import { SplashIntro } from '../components/SplashIntro'
 import { followPhoneTheme, quickRestart } from '../lib/appearance'
+import { markIntroDone } from '../lib/flags'
 import { useAutoFlushOfflineQueue } from '../lib/offlineQueue'
 import { SessionProvider, useSession } from '../lib/session'
 import { wakeOnResume } from '../lib/splash'
@@ -52,10 +53,14 @@ function App({ fontsLoaded }: { fontsLoaded: boolean }) {
 
   // The opening animation, except when the app restarts to repaint after a change of theme.
   const [intro, setIntro] = useState(!quickRestart)
-  const introDone = useCallback(() => setIntro(false), [])
+  const introDone = useCallback(() => {
+    setIntro(false)
+    markIntroDone()
+  }, [])
   const show = fontsLoaded && ready
   useEffect(() => {
     if (!(show && quickRestart)) return
+    markIntroDone()
     void SplashScreen.hideAsync().catch(() => {})
     // Back on the screen the look was changed from (the router has mounted by the next frame).
     const to = quickRestart.returnTo

@@ -226,7 +226,7 @@ export function AdminProjects() {
         </form>
       )}
 
-      <div className="flex flex-col gap-2.5">
+      <div className="stagger flex flex-col gap-2.5">
         {projects.map((project) => (
           <ProjectRow key={project.id} project={project} onSaved={refetch} />
         ))}

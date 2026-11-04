@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { Navigate, Route, BrowserRouter, Routes } from 'react-router-dom'
+import { Navigate, Route, BrowserRouter, Routes, useLocation } from 'react-router-dom'
 import { PhoneShell } from './components/PhoneShell'
 import { RequireRole } from './components/RequireRole'
 import { useAutoFlushOfflineQueue } from './lib/offlineQueue'
@@ -54,6 +54,16 @@ const ROUTES: Record<Role, [string, ReactNode][]> = {
   ],
 }
 
+/** Each screen fades in as it opens (keyed by its path, so a new screen starts the fade). */
+function ScreenFade({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  return (
+    <div key={pathname} className="screen-in flex-grow flex flex-col">
+      {children}
+    </div>
+  )
+}
+
 export default function App() {
   useAutoFlushOfflineQueue()
   // The app has rendered under the opening splash: now play its intro.
@@ -63,6 +73,7 @@ export default function App() {
     <SessionProvider>
       <BrowserRouter>
         <PhoneShell>
+          <ScreenFade>
           <Routes>
             <Route path="/" element={<Welcome />} />
             <Route path="/login" element={<Login />} />
@@ -82,6 +93,7 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
+          </ScreenFade>
         </PhoneShell>
       </BrowserRouter>
     </SessionProvider>

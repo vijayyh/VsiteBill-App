@@ -9,7 +9,7 @@ import { PagesBadge, PhotoViewer } from '../../../../components/PhotoViewer'
 import { HeroPill, ProjectHero } from '../../../../components/projects'
 import { Screen } from '../../../../components/Screen'
 import { T } from '../../../../components/T'
-import { EmptyState, FilterTabs, Tap, type TabOption } from '../../../../components/ui'
+import { EmptyState, FilterTabs, ItemIn, type TabOption, Tap } from '../../../../components/ui'
 import { useApiGet } from '../../../../lib/api'
 import { billPages } from '../../../../lib/bill'
 import { STATUS_META } from '../../../../lib/status'
@@ -124,10 +124,10 @@ export default function ProjectGallery() {
             ) : null}
           </View>
         }
-        renderItem={({ item }) => (
-          <View style={{ paddingHorizontal: 20, marginBottom: 10 }}>
+        renderItem={({ item , index }) => (
+          <ItemIn index={index} style={{ paddingHorizontal: 20, marginBottom: 10 }}>
             <BillCard delivery={item} projectId={projectId} onViewPhoto={setViewerSrc} />
-          </View>
+          </ItemIn>
         )}
       />
       <PhotoViewer src={viewerSrc} onClose={() => setViewerSrc(null)} />

@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   Pressable,
   ScrollView,
@@ -11,6 +11,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native'
+import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { accentShade, alpha, clay, colors, edge, fonts, glass, glassStrong, radii, ring, surface } from '../lib/theme'
 import { Frost, FROST } from './Frost'
 import { IconAlertTriangle, IconCheck, IconInfo, IconSearch, type Icon } from './icons'
@@ -34,6 +35,16 @@ export function Tap({ style, press, ...props }: PressableProps & { style?: Style
         pressed && !props.disabled && (press === 'scale' ? { opacity: 0.92, transform: [{ scale: 0.97 }] } : { opacity: 0.82 }),
       ]}
     />
+  )
+}
+
+/** A list item that fades up as it appears, a beat after the one above (the web's `stagger`).
+ *  Off with the phone's "reduce motion" (Reanimated follows it). */
+export function ItemIn({ index, style, children }: { index: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  return (
+    <Animated.View entering={FadeInDown.duration(380).delay(index < 8 ? index * 40 : 0)} style={style}>
+      {children}
+    </Animated.View>
   )
 }
 
@@ -112,9 +123,19 @@ export function PageTabs<K extends string>({
   value: K
   onChange: (key: K) => void
 }) {
+  // The active pill glides to the chosen tab (tabs are equal width, 4 px apart).
+  const [width, setWidth] = useState(0)
+  const index = Math.max(0, tabs.findIndex((t) => t.key === value))
+  const pillWidth = width ? (width - 2 - 8 - (tabs.length - 1) * 4) / tabs.length : 0
+  const x = useSharedValue(0)
+  useEffect(() => {
+    x.value = withTiming(index * (pillWidth + 4), { duration: 300, easing: Easing.bezier(0.2, 0.8, 0.2, 1) })
+  }, [index, pillWidth, x])
+  const pillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }))
   return (
-    <View style={[glassStrong, s.pageTabs]} accessibilityRole="tablist">
+    <View style={[glassStrong, s.pageTabs]} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <Frost {...FROST.strong} style={{ borderRadius: radii.full }} />
+      {pillWidth ? <Animated.View pointerEvents="none" style={[s.pageTabActive, s.pagePill, { width: pillWidth }, pillStyle]} /> : null}
       {tabs.map((tab) => {
         const active = tab.key === value
         return (
@@ -123,7 +144,7 @@ export function PageTabs<K extends string>({
             onPress={() => onChange(tab.key)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            style={[s.pageTab, active && s.pageTabActive]}
+            style={[s.pageTab, active && !pillWidth && s.pageTabActive]}
           >
             {tab.dot ? <View style={[s.dot, { backgroundColor: active ? colors.white : tab.dot }]} /> : null}
             <T size={13.5} weight={700} lh={20 / 13.5} color={active ? colors.white : colors.inkMuted}>
@@ -361,6 +382,7 @@ export const s = StyleSheet.create({
     experimental_backgroundImage: `linear-gradient(to bottom, ${colors.accentLight}, ${colors.accent})`,
     boxShadow: `0px 8px 18px -10px ${accentShade(0.8)}, inset 0px 1px 0px rgba(255, 255, 255, 0.18)`,
   },
+  pagePill: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: radii.full },
   dot: { width: 6, height: 6, borderRadius: 3 },
   pillCount: { minWidth: 20, borderRadius: radii.full, paddingHorizontal: 6 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radii.full, paddingHorizontal: 16, height: 48 },

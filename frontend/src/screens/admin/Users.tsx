@@ -193,7 +193,7 @@ export function AdminUsers() {
         </form>
       )}
 
-      <div className="flex flex-col gap-2.5">
+      <div className="stagger flex flex-col gap-2.5">
         {users.map((u) => (
           <div key={u.id} className="glass rounded-card p-3">
             <div className="flex items-center gap-3">

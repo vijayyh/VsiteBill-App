@@ -6,7 +6,7 @@ import { IconClipboardCheck } from '../../../components/icons'
 import { Screen } from '../../../components/Screen'
 import { T } from '../../../components/T'
 import { PaymentsQueue } from '../../../components/PaymentsQueue'
-import { EmptyState, FilterTabs, PageTabs, PageTitle, SearchField, type TabOption } from '../../../components/ui'
+import { EmptyState, FilterTabs, ItemIn, PageTabs, PageTitle, SearchField, type TabOption } from '../../../components/ui'
 import { useApiGet } from '../../../lib/api'
 import { STATUS_META } from '../../../lib/status'
 import { colors } from '../../../lib/theme'
@@ -102,10 +102,10 @@ function BillsQueue({ header, bottomSpace: space }: { header: React.ReactNode; b
             ) : null}
           </View>
         }
-        renderItem={({ item: bill }) => (
-          <View style={{ paddingHorizontal: 20, marginBottom: 10 }}>
+        renderItem={({ item: bill , index }) => (
+          <ItemIn index={index} style={{ paddingHorizontal: 20, marginBottom: 10 }}>
             <BillRow bill={bill} to={`/accountant/projects/${bill.projectId}/review/${bill.id}`} showThumb showUploader />
-          </View>
+          </ItemIn>
         )}
       />
   )

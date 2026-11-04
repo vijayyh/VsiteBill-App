@@ -9,7 +9,7 @@ import type { PaymentEntry, PaymentPriority } from '../lib/types'
 import { IconCheck, IconClipboardCheck } from './icons'
 import { SelectField } from './SelectField'
 import { T } from './T'
-import { EmptyState, FilterTabs, Notice, SearchField, type TabOption, Tap } from './ui'
+import { EmptyState, FilterTabs, ItemIn, Notice, SearchField, type TabOption, Tap } from './ui'
 
 // Same as the web app's Payments view (frontend/src/screens/accountant/Payments.tsx): bills approved
 // for payment, in paying order (priority, then the earliest due date), with Pending / Due soon /
@@ -106,10 +106,10 @@ export function PaymentsQueue({ header, bottomSpace }: { header: ReactNode; bott
           </View>
         </View>
       }
-      renderItem={({ item }) => (
-        <View style={{ paddingHorizontal: 20, marginBottom: 10 }}>
+      renderItem={({ item , index }) => (
+        <ItemIn index={index} style={{ paddingHorizontal: 20, marginBottom: 10 }}>
           <PaymentRow entry={item} onChanged={refetch} />
-        </View>
+        </ItemIn>
       )}
     />
   )

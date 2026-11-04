@@ -64,7 +64,7 @@ export function SupervisorDashboard() {
             body="Bills you send will appear here. Tap the camera button to add your first one."
           />
         ) : (
-          <div className="flex flex-col gap-2.5">
+          <div className="stagger flex flex-col gap-2.5">
             {bills.slice(0, 4).map((bill) => (
               <BillRow key={bill.id} bill={bill} to={`/supervisor/projects/${bill.projectId}`} />
             ))}

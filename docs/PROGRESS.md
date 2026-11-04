@@ -7,7 +7,15 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-04 (new laptop: themes and cleaner look)_
+_Last updated: 2026-11-04 (new laptop: motion; Welcome every time)_
+
+**2026-11-04, evening (new laptop): motion, both apps.** The Welcome screen's picture builds itself
+after the opening splash (buildings rise, crane comes in, bill drops and is ticked, text rises) and
+then idles gently; it follows the chosen colour theme, **shows every time the app opens logged
+out** (not just once), and tapping the picture skips to the login page. Web screens fade in, lists
+bring cards in one after another, the full-width tabs' active pill glides, buttons press in. All off
+with "reduce motion". Website live after this push; phones need APK 2.5.3 (themes + motion).
+**Next: crash safety**, then login security.
 
 **2026-11-04, later (new laptop): cleaner look and themes, both apps.** Profile → Appearance has
 **Theme** (Light / Dark / Same as phone) and **Colour** (Navy default, Petrol, Evergreen, Graphite,
@@ -332,6 +340,23 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-04 (evening) — Motion; Welcome every time logged out (new laptop)
+
+- **Web:** `index.css` "Motion" section: Welcome `wa-*` keyframes (held paused while `#sv-splash`
+  is up, via `:has`), `.screen-in` (opacity only, so fixed bottom bars don't move; App.tsx
+  `ScreenFade` keys it by path), `.stagger` lists, and a global `prefers-reduced-motion` switch-off.
+  `PageTabs` has an absolutely placed gliding pill. New `--color-brand(-2)`: the theme's deep colour
+  in both modes, for the Welcome picture.
+- **Native:** `components/WelcomeArt.tsx` (the drawing as stacked Reanimated layers, starting when
+  `lib/flags.ts` `useIntroDone()` says SplashIntro has finished), `ItemIn` in `ui.tsx` on the Review,
+  gallery, project and Payments lists, gliding pill in `PageTabs`, `colors.brand`.
+- **Welcome:** the "seen once" flag is gone; logged-in users still skip it; native "Get started" /
+  "Log in" now push the login page so back returns to Welcome.
+- **Verified:** web lint/build, preview (Welcome sequence after the splash, Terracotta/Petrol,
+  tap-to-skip, back from login, pill lands on the tab, stagger delays); native tsc/lint, emulator
+  (Welcome sequence, pill glide, Payments list). Not rerun on the emulator: the last two Welcome
+  tweaks (theme colours, tap to skip). Not yet staggered on native: My bills and the home screens.
 
 ### 2026-11-04 (later) — Light/dark and colour themes; cleaner look (new laptop)
 

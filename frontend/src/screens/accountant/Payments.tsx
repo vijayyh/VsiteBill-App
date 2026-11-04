@@ -62,7 +62,7 @@ export function PaymentsQueue() {
       <div className="mt-3">
         <FilterTabs tabs={tabs} value={tab} onChange={setTab} />
       </div>
-      <div className="px-5 mt-3 flex flex-col gap-2.5">
+      <div className="px-5 mt-3 stagger flex flex-col gap-2.5">
         {data?.sheetError && (
           <Notice tone="warning">{data.sheetError}</Notice>
         )}

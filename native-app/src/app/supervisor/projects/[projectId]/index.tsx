@@ -10,7 +10,7 @@ import { PagesBadge, PhotoViewer } from '../../../../components/PhotoViewer'
 import { ProjectHero } from '../../../../components/projects'
 import { Screen } from '../../../../components/Screen'
 import { T } from '../../../../components/T'
-import { EmptyState, FilterTabs, PrimaryButton, Tap, type TabOption } from '../../../../components/ui'
+import { EmptyState, FilterTabs, ItemIn, PrimaryButton, type TabOption, Tap } from '../../../../components/ui'
 import { useApiGet } from '../../../../lib/api'
 import { billPages } from '../../../../lib/bill'
 import { subscribeQueue, useQueuedUploads, type QueuedUpload } from '../../../../lib/offlineQueue'
@@ -178,10 +178,10 @@ export default function SupervisorProject() {
             ) : null}
           </View>
         }
-        renderItem={({ item: r }) => (
-          <View style={{ paddingHorizontal: 20, marginBottom: 10 }}>
+        renderItem={({ item: r , index }) => (
+          <ItemIn index={index} style={{ paddingHorizontal: 20, marginBottom: 10 }}>
             {r.kind === 'queued' ? <WaitingCard item={r.item} /> : <SentCard delivery={r.delivery} onViewPhoto={setViewerSrc} />}
-          </View>
+          </ItemIn>
         )}
         ListFooterComponent={
           !isEmpty ? (

@@ -37,6 +37,9 @@ export const ACCENTS: Record<AccentChoice, { label: string; light: [string, stri
 }
 export const accentChoice: AccentChoice = savedAccent && savedAccent in ACCENTS ? (savedAccent as AccentChoice) : 'navy'
 const [accent, accentLight, accentInk] = ACCENTS[accentChoice][isDark ? 'dark' : 'light']
+// The colour theme at its deep, light-theme value in both themes (the web's --color-brand), for
+// large brand surfaces such as the Welcome picture.
+const [brand, brandLight] = ACCENTS[accentChoice].light
 
 const LIGHT = {
   bg: '#f5f5f2',
@@ -124,6 +127,9 @@ export const colors = {
   accentLight,
   /** The colour theme as text or an icon on the page (links, icons in bubbles). */
   accentInk,
+  /** The colour theme at its deep value in light and dark: large brand surfaces (Welcome). */
+  brand,
+  brandLight,
   white: '#ffffff',
   cameraBg: '#14161a',
   cameraSurface: '#23282c',

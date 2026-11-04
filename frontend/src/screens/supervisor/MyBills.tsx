@@ -84,7 +84,7 @@ export function MyBills() {
         )}
 
         {groups.map((group) => (
-          <div key={group.day} className="flex flex-col gap-2.5">
+          <div key={group.day} className="stagger flex flex-col gap-2.5">
             <div className="text-[12px] font-bold text-ink-muted uppercase tracking-wide mt-2">{group.day}</div>
             {group.bills.map((bill) => (
               <BillRow key={bill.id} bill={bill} to={`/supervisor/projects/${bill.projectId}`} showThumb />

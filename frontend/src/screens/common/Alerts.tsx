@@ -55,7 +55,7 @@ export function Alerts() {
           )
         }
       />
-      <div className="px-5 flex flex-col gap-2.5">
+      <div className="px-5 stagger flex flex-col gap-2.5">
         {loading && <div className="text-sm text-ink-muted text-center mt-4">Loading alerts…</div>}
         {!loading && items.length === 0 && (
           <EmptyState icon={IconBell} title="No alerts yet" body="When something needs your attention, it shows up here." />

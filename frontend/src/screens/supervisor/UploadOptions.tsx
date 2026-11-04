@@ -52,7 +52,7 @@ export function UploadOptions() {
             Photograph the bill{project ? ` for ${project.code}` : ''}, or pick a photo you've already taken.
           </div>
 
-          <div className="flex flex-col gap-2.5">
+          <div className="stagger flex flex-col gap-2.5">
             <button
               onClick={() => cameraInput.current?.click()}
               className="flex items-center gap-3.5 p-3.5 rounded-card bg-gradient-to-br from-accent-2 to-accent text-white text-left shadow-[0_12px_24px_-14px_color-mix(in_srgb,var(--color-accent)_90%,transparent)]"

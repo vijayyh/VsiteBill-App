@@ -162,7 +162,7 @@ export function SupervisorProject() {
         <FilterTabs tabs={tabs} value={tab} onChange={setTab} />
       </div>
 
-      <div className="px-5 pt-3 pb-8 flex flex-col gap-2.5">
+      <div className="px-5 pt-3 pb-8 stagger flex flex-col gap-2.5">
         {deliveriesLoading && <div className="text-sm text-ink-muted text-center mt-4">Loading bills…</div>}
         {!deliveriesLoading && isEmpty && <EmptyState icon={empty.icon} title={empty.title} body={empty.body} />}
         {showQueued && queued.map((item) => <WaitingCard key={item.id} item={item} />)}

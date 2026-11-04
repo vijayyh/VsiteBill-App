@@ -213,7 +213,7 @@ export function AdminDashboard() {
         <div className="text-sm text-ink-muted">No pending requests — you're all caught up.</div>
       )}
 
-      <div className="flex flex-col gap-2.5">
+      <div className="stagger flex flex-col gap-2.5">
         {pending.map((req) => (
           <div key={req.id} className="glass rounded-card p-4 ring-1 ring-warning-border/70">
             <div className="flex items-start gap-2.5">

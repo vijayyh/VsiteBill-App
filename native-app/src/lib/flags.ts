@@ -1,27 +1,22 @@
-import * as SecureStore from 'expo-secure-store'
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
-// Small on-device flags (the web keeps these in localStorage).
-export const WELCOME_SEEN_KEY = 'siteverify.welcomeSeen'
+// Whether the opening animation (SplashIntro) has finished, so screens under it (the Welcome
+// screen's own animation) can wait for it rather than play unseen.
+let introDone = false
+const introListeners = new Set<() => void>()
 
-let welcomeSeen: boolean | null = null
-
-export function markWelcomeSeen() {
-  welcomeSeen = true
-  void SecureStore.setItemAsync(WELCOME_SEEN_KEY, '1').catch(() => {})
+export function markIntroDone() {
+  if (introDone) return
+  introDone = true
+  introListeners.forEach((l) => l())
 }
 
-/** null while loading, then whether the welcome screen has been seen on this phone. */
-export function useWelcomeSeen() {
-  const [seen, setSeen] = useState<boolean | null>(welcomeSeen)
-  useEffect(() => {
-    if (welcomeSeen !== null) return
-    void SecureStore.getItemAsync(WELCOME_SEEN_KEY)
-      .then((v) => {
-        welcomeSeen = v === '1'
-        setSeen(welcomeSeen)
-      })
-      .catch(() => setSeen(false))
-  }, [])
-  return seen
+export function useIntroDone() {
+  return useSyncExternalStore(
+    (l) => {
+      introListeners.add(l)
+      return () => introListeners.delete(l)
+    },
+    () => introDone,
+  )
 }

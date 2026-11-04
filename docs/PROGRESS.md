@@ -7,7 +7,12 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-04 (new laptop: crash safety)_
+_Last updated: 2026-11-05 (new laptop: phone app 2.5.3)_
+
+**2026-11-05 (new laptop): phone app 2.5.3** (code 108) built: `native-app/SiteVerify-Beta-2.5.3.apk`
+(not in git), with the themes, motion, Welcome changes and crash card; checked signature
+`b0811a73…ffea17c`, arm64, live API. Install it over 2.5.2. Not yet run on a real phone: check
+Profile → Appearance → Theme → Same as phone there. **Next: login security.**
 
 **2026-11-04, night (new laptop): crash safety, both apps.** A screen that crashes now shows a
 "Something went wrong" card (Try again, Go to home, details for the office; bills waiting for

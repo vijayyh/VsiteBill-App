@@ -16,3 +16,11 @@ threads = int(os.environ.get("GUNICORN_THREADS", 8))
 # Saving a large bill photo to Google Drive can take longer than gunicorn's
 # 30-second default.
 timeout = 120
+
+
+def when_ready(server):
+    """Once the server is up: keep the free-plan servers awake (siteverify/keepalive.py). Runs in
+    the long-lived master process, and only on Render (where RENDER_EXTERNAL_URL is set)."""
+    from siteverify import keepalive
+
+    keepalive.start()

@@ -7,7 +7,14 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-05 (new laptop: phone app 2.5.3)_
+_Last updated: 2026-11-05 (new laptop: keep-awake pinger)_
+
+**2026-11-05 (new laptop): the API keeps itself awake.** On Render, gunicorn's `when_ready` hook
+starts `siteverify/keepalive.py`, which calls the server's own public address
+(`RENDER_EXTERNAL_URL`) at **`/api/keepalive`** straight away and then every 10 minutes; that
+endpoint runs `SELECT 1`, so Render (15-minute sleep) and Supabase (pauses after ~a week idle) both
+stay awake. Off with `KEEPALIVE=off`; interval `KEEPALIVE_MINUTES`. Never runs locally or in tests.
+Uses ~744 of Render's 750 free hours a month (fine with one free web service).
 
 **2026-11-05 (new laptop): phone app 2.5.3** (code 108) built: `native-app/SiteVerify-Beta-2.5.3.apk`
 (not in git), with the themes, motion, Welcome changes and crash card; checked signature

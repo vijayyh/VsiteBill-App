@@ -1,6 +1,7 @@
 from flask import Flask, jsonify, redirect, send_from_directory
 from markupsafe import escape
 from flask_cors import CORS
+from sqlalchemy import text
 
 from . import storage
 from .auth import login_required
@@ -47,6 +48,14 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.get("/api/health")
     def health():
+        return jsonify({"status": "ok"})
+
+    @app.get("/api/keepalive")
+    def keepalive():
+        # Called every 10 minutes by the live server itself (keepalive.py) so the free plans don't
+        # sleep: the request keeps Render awake, the one-line query keeps the database active.
+        db.session.execute(text("SELECT 1"))
+        db.session.rollback()
         return jsonify({"status": "ok"})
 
     @app.get("/")

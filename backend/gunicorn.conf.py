@@ -23,4 +23,7 @@ def when_ready(server):
     the long-lived master process, and only on Render (where RENDER_EXTERNAL_URL is set)."""
     from siteverify import keepalive
 
-    keepalive.start()
+    # Written through gunicorn's own log so it shows in Render's logs (Python's default logging
+    # setup hides info messages); a failed ping is a warning, which shows either way.
+    if keepalive.start():
+        server.log.info("Keep-alive: pinging this server's /api/keepalive every %g minutes", keepalive.settings()[1])

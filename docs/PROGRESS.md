@@ -9,8 +9,15 @@ The running record of what's been done and what's next, so work can continue on 
 
 _Last updated: 2026-11-05 (new laptop: keep-awake pinger)_
 
-**2026-11-05 (new laptop): the API keeps itself awake.** On Render, gunicorn's `when_ready` hook
-starts `siteverify/keepalive.py`, which calls the server's own public address
+**2026-11-05 (new laptop): live logins broke for ~30 min and were fixed.** The first keep-alive
+started its pinger in gunicorn's master (`when_ready`): the worker was forked mid-HTTPS-ping and
+inherited a held OpenSSL lock, so checking a password at login hung ("Could not reach the server" /
+CORS error); health checks still answered. Fixed in 8e4c260 by starting it in the worker
+(`post_worker_init`); demo login checked on the live site. Lesson: never start threads in the
+gunicorn master.
+
+**2026-11-05 (new laptop): the API keeps itself awake.** On Render, gunicorn's `post_worker_init`
+hook starts `siteverify/keepalive.py`, which calls the server's own public address
 (`RENDER_EXTERNAL_URL`) at **`/api/keepalive`** straight away and then every 10 minutes; that
 endpoint runs `SELECT 1`, so Render (15-minute sleep) and Supabase (pauses after ~a week idle) both
 stay awake. Off with `KEEPALIVE=off`; interval `KEEPALIVE_MINUTES`. Never runs locally or in tests.

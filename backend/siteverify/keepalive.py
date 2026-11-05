@@ -6,9 +6,10 @@ activity. So, on the live server, a background thread calls this server's own pu
 /api/keepalive every 10 minutes: the call comes in from outside like a visitor's (so Render counts
 it), and /api/keepalive runs a tiny query (so the database sees activity too).
 
-It starts from gunicorn's `when_ready` hook (gunicorn.conf.py), in the long-lived master process,
-and only where Render gives the server its public address (RENDER_EXTERNAL_URL) — so never on a
-laptop or in the tests. KEEPALIVE=off turns it off; KEEPALIVE_MINUTES changes the interval.
+It starts from gunicorn's `post_worker_init` hook (gunicorn.conf.py), inside the worker that serves
+requests (never in the master, whose forking would copy a held OpenSSL lock into the worker), and
+only where Render gives the server its public address (RENDER_EXTERNAL_URL) — so never on a laptop
+or in the tests. KEEPALIVE=off turns it off; KEEPALIVE_MINUTES changes the interval.
 """
 
 import logging

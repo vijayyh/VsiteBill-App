@@ -18,12 +18,18 @@ threads = int(os.environ.get("GUNICORN_THREADS", 8))
 timeout = 120
 
 
-def when_ready(server):
-    """Once the server is up: keep the free-plan servers awake (siteverify/keepalive.py). Runs in
-    the long-lived master process, and only on Render (where RENDER_EXTERNAL_URL is set)."""
+def post_worker_init(worker):
+    """Once the worker that serves requests has started: keep the free-plan servers awake
+    (siteverify/keepalive.py). Only on Render (where RENDER_EXTERNAL_URL is set).
+
+    In the worker, not the master: the master starts workers by copying (forking) itself, and a
+    copy taken while the pinger is mid-HTTPS-call inherits a held OpenSSL lock that's never
+    released, so the worker then hangs on the next thing that uses OpenSSL (checking a password at
+    login). Nothing is forked after this, so the thread is safe here.
+    """
     from siteverify import keepalive
 
     # Written through gunicorn's own log so it shows in Render's logs (Python's default logging
     # setup hides info messages); a failed ping is a warning, which shows either way.
     if keepalive.start():
-        server.log.info("Keep-alive: pinging this server's /api/keepalive every %g minutes", keepalive.settings()[1])
+        worker.log.info("Keep-alive: pinging this server's /api/keepalive every %g minutes", keepalive.settings()[1])

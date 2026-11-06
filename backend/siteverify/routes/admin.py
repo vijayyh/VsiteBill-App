@@ -146,9 +146,18 @@ def reset_user_password(user_id):
         return jsonify({"error": "User not found"}), 404
 
     password = generate_password()
-    user.set_password(password)
+    user.replace_password(password)
+    _close_requests(user)
     db.session.commit()
     return jsonify({"temporaryPassword": password})
+
+
+def _close_requests(user: User) -> None:
+    """A new password answers any request the user had open."""
+    for open_request in PasswordResetRequest.query.filter_by(user_id=user.id, status="PENDING"):
+        open_request.status = "RESOLVED"
+        open_request.resolved_at = utcnow()
+        open_request.resolved_by_id = g.current_user.id
 
 
 @bp.get("/password-resets")
@@ -172,10 +181,8 @@ def resolve_password_reset(request_id):
         return jsonify({"error": "Already resolved"}), 409
 
     password = generate_password()
-    reset_request.user.set_password(password)
-    reset_request.status = "RESOLVED"
-    reset_request.resolved_at = utcnow()
-    reset_request.resolved_by_id = g.current_user.id
+    reset_request.user.replace_password(password)
+    _close_requests(reset_request.user)
     db.session.commit()
 
     return jsonify({"temporaryPassword": password, "request": reset_request.to_dict()})

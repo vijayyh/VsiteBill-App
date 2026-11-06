@@ -8,7 +8,7 @@ import { MenuSelect } from '../components/MenuSelect'
 import { Screen } from '../components/Screen'
 import { T } from '../components/T'
 import { Card, Field, PageTitle, PrimaryButton, Tap } from '../components/ui'
-import { api, ApiError, useApiGet } from '../lib/api'
+import { api, ApiError, setToken, useApiGet } from '../lib/api'
 import { useQueuedUploads } from '../lib/offlineQueue'
 import { useSession } from '../lib/session'
 import { setAccent, setTheme } from '../lib/appearance'
@@ -126,7 +126,9 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
     }
     setBusy(true)
     try {
-      await api.post('/api/auth/change-password', { currentPassword: current, newPassword: next })
+      const res = await api.post<{ token: string }>('/api/auth/change-password', { currentPassword: current, newPassword: next })
+      // Other logins with the old password have ended; this one carries on with the new token.
+      await setToken(res.token)
       onDone()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not change the password. Try again.')
@@ -154,6 +156,55 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
   )
 }
 
+/** Supervisors don't set their own password: they ask the admin, who sends a new one on WhatsApp
+ * (web: RequestPassword in Profile.tsx). */
+function RequestPassword({ pending, onRequested }: { pending: boolean; onRequested: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function request() {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.post('/api/auth/request-password')
+      setOpen(false)
+      onRequested()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not send the request. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (pending) {
+    return <Row first icon={IconCheck} label="New password requested" value="Waiting for admin" />
+  }
+  return (
+    <>
+      <Row first icon={IconLock} label="Request a new password" onPress={() => setOpen((v) => !v)} chevron={!open} />
+      {open ? (
+        <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
+          <T size={12.5} lh={1.4} color={colors.inkMuted}>
+            Your admin will set a new password and send it to you on WhatsApp. Your current password keeps working until
+            then.
+          </T>
+          {error ? (
+            <T size={12.5} weight={600} color={colors.warningText} style={{ marginLeft: 12 }}>
+              {error}
+            </T>
+          ) : null}
+          <PrimaryButton onPress={() => void request()} disabled={busy} style={{ paddingVertical: 12 }}>
+            <T size={14} weight={700} color={colors.white}>
+              {busy ? 'Sending…' : 'Ask admin for a new password'}
+            </T>
+          </PrimaryButton>
+        </View>
+      ) : null}
+    </>
+  )
+}
+
 function SectionLabel({ children }: { children: string }) {
   return (
     <T size={12} weight={700} color={colors.inkMuted} style={styles.sectionLabel}>
@@ -165,7 +216,7 @@ function SectionLabel({ children }: { children: string }) {
 export default function Profile() {
   const space = useTabBarSpace()
   const { user, logout } = useSession()
-  const { data } = useApiGet<{ user: { phone: string } }>('/api/auth/me')
+  const { data, refetch } = useApiGet<{ user: { phone: string; passwordRequestPending?: boolean } }>('/api/auth/me')
   const queued = useQueuedUploads()
   const [changing, setChanging] = useState(false)
   const [changed, setChanged] = useState(false)
@@ -202,27 +253,35 @@ export default function Profile() {
           <View>
             <SectionLabel>Security</SectionLabel>
             <Card style={{ overflow: 'hidden' }}>
-              <Row
-                first
-                icon={changed ? IconCheck : IconLock}
-                label={changed ? 'Password changed' : 'Change password'}
-                onPress={() => {
-                  setChanging((v) => !v)
-                  setChanged(false)
-                }}
-                chevron={!changing}
-              />
-              {changing ? (
-                <ChangePassword
-                  onDone={() => {
-                    setChanging(false)
-                    setChanged(true)
-                  }}
-                />
-              ) : null}
+              {user.role === 'supervisor' ? (
+                <RequestPassword pending={!!data?.user.passwordRequestPending} onRequested={refetch} />
+              ) : (
+                <>
+                  <Row
+                    first
+                    icon={changed ? IconCheck : IconLock}
+                    label={changed ? 'Password changed' : 'Change password'}
+                    onPress={() => {
+                      setChanging((v) => !v)
+                      setChanged(false)
+                    }}
+                    chevron={!changing}
+                  />
+                  {changing ? (
+                    <ChangePassword
+                      onDone={() => {
+                        setChanging(false)
+                        setChanged(true)
+                      }}
+                    />
+                  ) : null}
+                </>
+              )}
             </Card>
             <T size={11.5} lh={1.375} color={colors.inkMuted} style={{ marginTop: 8, marginLeft: 4 }}>
-              Forgot it? Log out and use “Forgot password?” — an admin will set a new one for you.
+              {user.role === 'supervisor'
+                ? 'Site supervisors’ passwords are set by the admin. A new password logs the old one out on every phone.'
+                : 'Forgot it? Log out and use “Forgot password?” — an admin will set a new one for you.'}
             </T>
           </View>
 

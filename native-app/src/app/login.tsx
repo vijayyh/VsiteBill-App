@@ -116,7 +116,7 @@ export default function Login() {
           </T>
           {expired && !error ? (
             <Notice tone="warning" style={{ marginTop: -12, marginBottom: 20 }}>
-              Your login has expired. Please log in again. Bills waiting for signal are kept and send after you log in.
+              You’ve been logged out (your login expired or your password was changed). Please log in again. Bills waiting for signal are kept and send after you log in.
             </Notice>
           ) : null}
 

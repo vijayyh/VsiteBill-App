@@ -67,7 +67,7 @@ export function Login() {
       <div className="text-[14px] text-ink-muted mt-1.5 mb-7">Log in with the phone number your admin registered.</div>
       {expired && !error && (
         <Notice tone="warning" className="-mt-3 mb-5">
-          Your login has expired. Please log in again. Bills waiting for signal are kept and send after you log in.
+          You’ve been logged out (your login expired or your password was changed). Please log in again. Bills waiting for signal are kept and send after you log in.
         </Notice>
       )}
 

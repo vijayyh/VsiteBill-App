@@ -42,9 +42,17 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False)  # 'supervisor' | 'accountant' | 'admin'
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    # Goes up by one on every password change or reset; a login (token) made before that carries
+    # the old number and is refused, so a reset logs the old password out on every phone.
+    token_version = db.Column(db.Integer, nullable=False, default=0, server_default="0")
 
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)
+
+    def replace_password(self, password: str) -> None:
+        """A new password that also ends every login made with the old one."""
+        self.set_password(password)
+        self.token_version = (self.token_version or 0) + 1
 
     def check_password(self, password: str) -> bool:
         return check_password_hash(self.password_hash, password)

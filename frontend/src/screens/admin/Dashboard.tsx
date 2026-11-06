@@ -220,7 +220,7 @@ export function AdminDashboard() {
               <IconAlertTriangle size={16} stroke="var(--color-warning-text)" strokeWidth={2.5} />
               <div className="flex-grow">
                 <div className="text-[13.5px] font-bold">
-                  {req.user.name} forgot their password
+                  {req.user.name} asked for a new password
                 </div>
                 <div className="text-xs text-ink-muted mt-0.5">
                   {req.user.phone} &middot; {req.user.role}
@@ -230,7 +230,7 @@ export function AdminDashboard() {
                 {passwordFor(req.id) ? (
                   <div className="mt-2.5 bg-success-bg border border-success-border rounded-lg px-3 py-2">
                     <div className="text-[11px] text-success-text font-semibold">
-                      New password — relay this to {req.user.name}:
+                      New password — send this to {req.user.name} on WhatsApp:
                     </div>
                     <div className="flex items-center justify-between gap-2 mt-0.5">
                       <div className="text-[15px] font-bold text-success-text tracking-wide select-all">

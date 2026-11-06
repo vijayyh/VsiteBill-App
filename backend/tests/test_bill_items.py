@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from siteverify import create_app
 from siteverify.extensions import db
-from siteverify.seed import seed_if_empty
+from conftest import seed_old_schema
 from tests.test_deliveries import upload_bill
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
@@ -121,7 +121,7 @@ def test_bills_sent_before_items_existed_become_one_row(tmp_path):
     app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'old.db'}"})
     with app.app_context():
         upgrade(directory=str(MIGRATIONS_DIR), revision="d0dc350e48df")
-        seed_if_empty()
+        seed_old_schema()
         db.session.execute(
             text(
                 "INSERT INTO deliveries (project_id, uploaded_by_id, vendor, item, status, delivered, "

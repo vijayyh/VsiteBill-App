@@ -85,7 +85,8 @@ def test_marking_alerts_read(client, login):
 
 
 def test_change_password(client, login):
-    headers = login("supervisor")
+    # Office and admin change their own; supervisors ask the admin (test_password_requests.py).
+    headers = login("accountant")
     change = lambda cur, new: client.post(  # noqa: E731
         "/api/auth/change-password", json={"currentPassword": cur, "newPassword": new}, headers=headers
     )
@@ -95,8 +96,8 @@ def test_change_password(client, login):
     assert change(DEMO_PASSWORD, DEMO_PASSWORD).status_code == 400
     assert change(DEMO_PASSWORD, "brand-new-pass").status_code == 200
 
-    old = client.post("/api/auth/login", json={"phone": PHONES["supervisor"], "password": DEMO_PASSWORD})
-    new = client.post("/api/auth/login", json={"phone": PHONES["supervisor"], "password": "brand-new-pass"})
+    old = client.post("/api/auth/login", json={"phone": PHONES["accountant"], "password": DEMO_PASSWORD})
+    new = client.post("/api/auth/login", json={"phone": PHONES["accountant"], "password": "brand-new-pass"})
     assert old.status_code == 401
     assert new.status_code == 200
 

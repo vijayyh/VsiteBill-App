@@ -22,6 +22,7 @@ def issue_token(user: User) -> str:
     payload = {
         "sub": str(user.id),
         "role": user.role,
+        "ver": user.token_version or 0,
         "iat": now,
         "exp": now + timedelta(hours=current_app.config["JWT_EXPIRES_HOURS"]),
     }
@@ -48,6 +49,10 @@ def login_required(fn):
         user = db.session.get(User, int(payload["sub"]))
         if user is None:
             return jsonify({"error": "User no longer exists"}), 401
+        # Logins from before the last password change or reset ("ver" missing = before this
+        # check existed, the same as version 0).
+        if payload.get("ver", 0) != (user.token_version or 0):
+            return jsonify({"error": "Your password was changed. Log in again with the new one."}), 401
 
         g.current_user = user
         return fn(*args, **kwargs)

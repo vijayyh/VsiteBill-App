@@ -21,10 +21,17 @@ def login():
     return jsonify({"token": issue_token(user), "user": user.to_dict()})
 
 
+def _pending_request(user: User):
+    return PasswordResetRequest.query.filter_by(user_id=user.id, status="PENDING").first()
+
+
 @bp.get("/me")
 @login_required
 def me():
-    return jsonify({"user": {**g.current_user.to_dict(), "phone": g.current_user.phone}})
+    user = g.current_user
+    return jsonify(
+        {"user": {**user.to_dict(), "phone": user.phone, "passwordRequestPending": _pending_request(user) is not None}}
+    )
 
 
 MIN_PASSWORD_LENGTH = 8
@@ -38,6 +45,9 @@ def change_password():
     new = data.get("newPassword") or ""
     user = g.current_user
 
+    if user.role == "supervisor":
+        # Supervisors' passwords are set by the admin (sites share phones): they ask for a new one.
+        return jsonify({"error": "Ask your admin for a new password (Profile → Request a new password)"}), 403
     if not user.check_password(current):
         return jsonify({"error": "Your current password is incorrect"}), 400
     if len(new) < MIN_PASSWORD_LENGTH:
@@ -45,9 +55,23 @@ def change_password():
     if new == current:
         return jsonify({"error": "The new password must be different from the current one"}), 400
 
-    user.set_password(new)
+    user.replace_password(new)
     db.session.commit()
-    return jsonify({"message": "Password changed"})
+    # Every other login with the old password has ended; this one carries on with a new token.
+    return jsonify({"message": "Password changed", "token": issue_token(user)})
+
+
+@bp.post("/request-password")
+@login_required
+def request_password():
+    """A logged-in user (a supervisor, from Profile) asks the admin for a new password. The admin
+    is alerted, sets one, and sends it to them by WhatsApp outside the app."""
+    user = g.current_user
+    if _pending_request(user) is None:
+        db.session.add(PasswordResetRequest(user_id=user.id, note="Asked from Profile"))
+        notify.password_reset_requested(user)
+        db.session.commit()
+    return jsonify({"message": "Your admin has been asked for a new password.", "pending": True})
 
 
 @bp.post("/forgot-password")
@@ -60,8 +84,7 @@ def forgot_password():
 
     user = User.query.filter_by(phone=phone).first()
     if user is not None:
-        existing = PasswordResetRequest.query.filter_by(user_id=user.id, status="PENDING").first()
-        if existing is None:
+        if _pending_request(user) is None:
             db.session.add(PasswordResetRequest(user_id=user.id, note=note))
             notify.password_reset_requested(user)
             db.session.commit()

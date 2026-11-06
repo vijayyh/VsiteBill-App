@@ -237,7 +237,7 @@ export default function AdminOverviewScreen() {
                 <IconAlertTriangle size={16} stroke={colors.warningText} strokeWidth={2.5} />
                 <View style={{ flex: 1 }}>
                   <T size={13.5} weight={700}>
-                    {req.user.name} forgot their password
+                    {req.user.name} asked for a new password
                   </T>
                   <T size={12} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 2 }}>
                     {req.user.phone} · {req.user.role}
@@ -251,7 +251,7 @@ export default function AdminOverviewScreen() {
                   {newPassword ? (
                     <View style={styles.passwordBox}>
                       <T size={11} weight={600} color={colors.successText}>
-                        New password — relay this to {req.user.name}:
+                        New password — send this to {req.user.name} on WhatsApp:
                       </T>
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 2 }}>
                         <T size={15} weight={700} color={colors.successText} selectable style={{ letterSpacing: 0.375 }}>

@@ -12,7 +12,8 @@ def seed_if_empty():
     Deliberately seeds no Delivery rows — those should only ever be real
     uploads made through the app, never fabricated demo history.
     """
-    if User.query.first() is not None:
+    # Only the id column: this runs before `flask db upgrade` too, when newer columns may not exist yet.
+    if db.session.query(User.id).first() is not None:
         return
 
     supervisor = User(name="Ramesh Patil", initials="RP", phone="+91 98200 00001", role="supervisor")

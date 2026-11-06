@@ -124,7 +124,7 @@ function ResetPassword({ user }: { user: AdminUser }) {
   if (step === 'done') {
     return (
       <div className="mt-2.5 bg-success-bg/90 ring-1 ring-success-border rounded-[12px] px-3 py-2">
-        <div className="text-[11px] text-success-text font-semibold">New password — relay this to {user.name}:</div>
+        <div className="text-[11px] text-success-text font-semibold">New password — send this to {user.name} on WhatsApp (their old password is now logged out):</div>
         <div className="flex items-center justify-between gap-2 mt-0.5">
           <span className="text-[15px] font-bold text-success-text tracking-wide select-all">{password}</span>
           <button onClick={() => setStep('idle')} className="text-[12px] font-bold text-success-text bg-card/70 rounded-full px-3 py-1">

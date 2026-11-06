@@ -70,9 +70,15 @@ after any server change, test a real (demo-button) login on the live site, not j
   bill for such a project stays on the phone and sends once the project is assigned again. Office
   and admin still see everything. **Phone app needs a new APK (2.5.4) for the admin's Edit and
   the supervisor's "No projects assigned yet"** (not built yet).
-- **Step 2 (next, waiting for the user):** a supervisor can't change their own password; "Request
-  a new password" notifies the admin, who sets one and sends it by WhatsApp themselves; resetting
-  logs out the old login.
+- **Step 2 — done (2026-11-06):** supervisors can't change their own password (API 403); Profile →
+  "Request a new password" (`POST /api/auth/request-password`) alerts the admin (bell + Overview
+  "asked for a new password"); the admin taps Set new password and sends it on WhatsApp outside the
+  app. **Any new password (admin reset, request resolved, own change) logs out every older login**
+  (`users.token_version`, migration `a3c51f0e9b27`, `ver` in the token; tokens without `ver` count
+  as 0 so nobody was logged out by the deploy). Office/admin changing their own password keep this
+  login (new token returned). Logged-out notice now says "expired or password was changed".
+  Note: if the admin resolves a request for the demo supervisor on live, the demo button stops
+  working until the admin sets the demo password back.
 - Step 3: easier login + rate limiting. Step 4: one "Try the demo" button → page choosing
   Supervisor or Accountant.
 
@@ -83,8 +89,8 @@ cache. Costs Render bandwidth (5 GB/month free; photos are ~200–400 KB).
 
 **Not done (the user's choice):** native "stagger" on My bills and the home screens.
 
-**Next:** check the live site after this push (photos on the laptop's network, demo logins), then
-step 2 of login security when the user says.
+**Next:** step 3 of login security (easier login + rate limiting) when the user says. APK 2.5.4
+carries steps 1 and 2 to the phone app.
 
 ### Earlier notes (history, newest first)
 
@@ -441,6 +447,17 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-06 (later) — Login security step 2: password requests, logout on reset (new laptop)
+
+- As in "Where we left off". 8 new tests (`test_password_requests.py`); old-migration tests now
+  seed with `seed_old_schema()` (conftest); `seed_if_empty` checks only `users.id`, so it can run
+  before `flask db upgrade` adds columns (it would otherwise break the start command on Render).
+- Local check, website: supervisor request → admin alert + Set new password → the old login is
+  refused with the new notice → new password works; office change keeps this login, ends the other;
+  dark mode. Phone app (emulator): supervisor request → "Waiting for admin" → resolved → logged out
+  with the notice; office Profile still has Change password. Local test rows removed, demo
+  passwords restored.
 
 ### 2026-11-06 — Login security step 1 (projects per supervisor); photos through the API (new laptop)
 

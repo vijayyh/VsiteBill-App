@@ -62,3 +62,34 @@ def login(client):
         return {"Authorization": f"Bearer {res.get_json()['token']}"}
 
     return _login
+
+
+def seed_old_schema():
+    """seed_if_empty() for a database at an older migration: the users table there lacks newer
+    columns (token_version), so the demo users go in by plain SQL, then the starter projects."""
+    from sqlalchemy import text
+    from werkzeug.security import generate_password_hash
+
+    from siteverify.extensions import db
+    from siteverify.models import Project
+
+    for name, initials, phone, role in [
+        ("Ramesh Patil", "RP", "+91 98200 00001", "supervisor"),
+        ("Priya Deshmukh", "PD", "+91 98200 00002", "accountant"),
+        ("Vijay", "VJ", "+91 98200 00009", "admin"),
+    ]:
+        db.session.execute(
+            text(
+                "INSERT INTO users (name, initials, phone, password_hash, role, created_at) "
+                "VALUES (:name, :initials, :phone, :hash, :role, CURRENT_TIMESTAMP)"
+            ),
+            {"name": name, "initials": initials, "phone": phone, "hash": generate_password_hash("x"), "role": role},
+        )
+    db.session.add_all(
+        [
+            Project(id="kh-014", code="KH-PRJ-014", name="Andheri Metro Depot, Phase 2", accent="accent"),
+            Project(id="kh-021", code="KH-PRJ-021", name="Thane Warehouse Extension", accent="forest"),
+            Project(id="sus-006", code="SUS-PRJ-006", name="Sustaniq - Kalyan Site Office", accent="clay"),
+        ]
+    )
+    db.session.commit()

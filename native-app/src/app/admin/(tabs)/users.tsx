@@ -144,7 +144,7 @@ function ResetPassword({ user }: { user: AdminUser }) {
     return (
       <View style={styles.newPassword}>
         <T size={11} weight={600} color={colors.successText}>
-          New password — relay this to {user.name}:
+          New password — send this to {user.name} on WhatsApp (their old password is now logged out):
         </T>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 2 }}>
           <T size={15} weight={700} color={colors.successText} selectable style={{ letterSpacing: 0.375 }}>

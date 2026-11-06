@@ -8,7 +8,7 @@ from sqlalchemy import text
 
 from siteverify import create_app
 from siteverify.extensions import db
-from siteverify.seed import seed_if_empty
+from conftest import seed_old_schema
 from tests.conftest import MIGRATIONS_DIR
 from tests.test_deliveries import upload_bill
 
@@ -157,7 +157,7 @@ def test_the_migration_gives_existing_supervisors_every_project(tmp_path):
     app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'old.db'}"})
     with app.app_context():
         upgrade(directory=str(MIGRATIONS_DIR), revision="819e50798431")
-        seed_if_empty()  # supervisor, accountant, admin and 3 projects, no assignments table yet
+        seed_old_schema()  # supervisor, accountant, admin and 3 projects, no assignments table yet
         upgrade(directory=str(MIGRATIONS_DIR))
         rows = db.session.execute(
             text("SELECT u.role, a.project_id FROM project_assignments a JOIN users u ON u.id = a.user_id ORDER BY 2")

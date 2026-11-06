@@ -49,6 +49,8 @@ def login_required(fn):
         user = db.session.get(User, int(payload["sub"]))
         if user is None:
             return jsonify({"error": "User no longer exists"}), 401
+        if user.removed_at is not None:
+            return jsonify({"error": "This account was removed by an admin."}), 401
         # Logins from before the last password change or reset ("ver" missing = before this
         # check existed, the same as version 0).
         if payload.get("ver", 0) != (user.token_version or 0):

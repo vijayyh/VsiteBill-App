@@ -161,6 +161,8 @@ export interface AdminUser {
   /** A demo login or the starter admin made at setup (not a real person), and what it is. */
   isDemo?: boolean
   demoNote?: string
+  /** When an admin removed this user (they can't log in); null while active. */
+  removedAt?: string | null
 }
 
 export interface AdminOverview {

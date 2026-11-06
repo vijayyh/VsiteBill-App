@@ -45,9 +45,30 @@ class User(db.Model):
     # Goes up by one on every password change or reset; a login (token) made before that carries
     # the old number and is refused, so a reset logs the old password out on every phone.
     token_version = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    # Supervisors' and accountants' password, encrypted, for the admin to read (password_copy.py).
+    password_copy = db.Column(db.Text, nullable=True)
+    # Set when an admin removes the user: they can't log in, but their bills keep their name.
+    removed_at = db.Column(db.DateTime, nullable=True)
+
+    @classmethod
+    def active(cls):
+        """Users who haven't been removed."""
+        return cls.query.filter(cls.removed_at.is_(None))
 
     def set_password(self, password: str) -> None:
+        from .password_copy import seal
+
         self.password_hash = generate_password_hash(password)
+        # Admins' own passwords are never kept readable.
+        self.password_copy = seal(password) if self.role in ("supervisor", "accountant") else None
+
+    def remember_password(self, password: str) -> None:
+        """After a correct login: keep a readable copy if there isn't a current one (passwords set
+        before copies existed become visible to the admin this way)."""
+        from .password_copy import seal, unseal
+
+        if self.role in ("supervisor", "accountant") and unseal(self.password_copy) != password:
+            self.password_copy = seal(password)
 
     def replace_password(self, password: str) -> None:
         """A new password that also ends every login made with the old one."""

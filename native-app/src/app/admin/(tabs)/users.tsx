@@ -123,6 +123,167 @@ function SupervisorProjects({ user, projects, onSaved }: { user: AdminUser; proj
 }
 
 /** "Reset password" with a confirm tap, then the new temporary password to relay. */
+/** The current password of a supervisor or accountant, hidden until the admin taps Show (web: PasswordView). */
+function PasswordView({ user }: { user: AdminUser }) {
+  const [state, setState] = useState<'hidden' | 'busy' | 'shown'>('hidden')
+  const [password, setPassword] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  async function show() {
+    setState('busy')
+    setError(null)
+    try {
+      const res = await api.get<{ password: string | null }>(`/api/admin/users/${user.id}/password`)
+      setPassword(res.password)
+      setState('shown')
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not load the password')
+      setState('hidden')
+    }
+  }
+
+  return (
+    <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <T size={12} color={colors.inkMuted}>
+        Password:
+      </T>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {state === 'shown' ? (
+          password ? (
+            <T size={12} weight={700} selectable numberOfLines={1} style={{ letterSpacing: 0.3 }}>
+              {password}
+            </T>
+          ) : (
+            <T size={11.5} color={colors.inkFaint}>
+              not known yet (shows after their next login, or set one below)
+            </T>
+          )
+        ) : (
+          <T size={12} color={colors.inkFaint} style={{ letterSpacing: 2.4 }}>
+            ••••••••
+          </T>
+        )}
+        {error ? (
+          <T size={11.5} weight={600} color={colors.warningText}>
+            {error}
+          </T>
+        ) : null}
+      </View>
+      <Tap onPress={() => (state === 'shown' ? setState('hidden') : void show())} disabled={state === 'busy'} hitSlop={8}>
+        <T size={12} weight={700} color={colors.accentInk}>
+          {state === 'shown' ? 'Hide' : state === 'busy' ? '…' : 'Show'}
+        </T>
+      </Tap>
+    </View>
+  )
+}
+
+/** "Remove": the user is logged out and can't log in; their bills and history stay. Undo with Restore. */
+function RemoveUser({ user, onDone }: { user: AdminUser; onDone: () => void }) {
+  const [step, setStep] = useState<'idle' | 'confirm' | 'busy'>('idle')
+  const [error, setError] = useState<string | null>(null)
+
+  async function remove() {
+    setStep('busy')
+    setError(null)
+    try {
+      await api.delete(`/api/admin/users/${user.id}`)
+      onDone()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not remove this user')
+      setStep('confirm')
+    }
+  }
+
+  if (step === 'idle') {
+    return (
+      <View style={{ marginTop: 8, flexDirection: 'row' }}>
+        <Tap onPress={() => setStep('confirm')} style={[styles.chip, { backgroundColor: colors.dangerBg }]}>
+          <T size={12} weight={700} color={colors.danger}>
+            Remove user
+          </T>
+        </Tap>
+      </View>
+    )
+  }
+  return (
+    <View style={styles.removeBox}>
+      <T size={12} lh={1.4}>
+        {`Remove ${user.name}? They're logged out on every phone and can't log in. Their bills stay, and you can restore them later`}
+        {user.isDemo ? '. This is a demo account: the matching "Try the demo" button stops working.' : '.'}
+      </T>
+      {error ? (
+        <T size={12} weight={600} color={colors.warningText}>
+          {error}
+        </T>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <SecondaryButton onPress={() => setStep('idle')} style={{ flexGrow: 1, paddingVertical: 8 }}>
+          <T size={12.5} weight={600}>
+            Cancel
+          </T>
+        </SecondaryButton>
+        <Tap onPress={() => void remove()} disabled={step === 'busy'} style={[styles.removeButton, step === 'busy' && { opacity: 0.6 }]}>
+          <T size={12.5} weight={700} color={colors.danger}>
+            {step === 'busy' ? 'Removing…' : 'Remove'}
+          </T>
+        </Tap>
+      </View>
+    </View>
+  )
+}
+
+/** A removed user, with Restore. */
+function RemovedCard({ user, onDone }: { user: AdminUser; onDone: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function restore() {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.post(`/api/admin/users/${user.id}/restore`)
+      onDone()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not restore this user')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <View style={[glass, styles.user, { opacity: 0.85 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={[styles.avatar, { experimental_backgroundImage: undefined, backgroundColor: surface(0.7) }]}>
+          <T size={12} weight={700} color={colors.inkMuted}>
+            {user.initials}
+          </T>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T size={13.5} weight={700} numberOfLines={1}>
+            {user.name}
+          </T>
+          <T size={12} color={colors.inkMuted} style={{ marginTop: 1 }}>
+            {`${user.phone} · ${roleLabel[user.role]}`}
+          </T>
+          <T size={11} color={colors.inkFaint} style={{ marginTop: 1 }}>
+            {`Removed ${user.removedAt ? new Date(user.removedAt).toLocaleDateString() : ''}`}
+          </T>
+        </View>
+        <Tap onPress={() => void restore()} disabled={busy} style={[styles.chip, { backgroundColor: colors.infoBg }, busy && { opacity: 0.6 }]}>
+          <T size={12} weight={700} color={colors.accentInk}>
+            {busy ? 'Restoring…' : 'Restore'}
+          </T>
+        </Tap>
+      </View>
+      {error ? (
+        <T size={12} weight={600} color={colors.warningText} style={{ marginTop: 8 }}>
+          {error}
+        </T>
+      ) : null}
+    </View>
+  )
+}
+
 function ResetPassword({ user }: { user: AdminUser }) {
   const [step, setStep] = useState<'idle' | 'confirm' | 'busy' | 'done'>('idle')
   const [password, setPassword] = useState('')
@@ -212,8 +373,10 @@ export default function AdminUsers() {
   const matches = (u: AdminUser) =>
     !words || u.name.toLowerCase().includes(words) || (digits.length >= 3 && u.phone.replace(/\D/g, '').includes(digits))
   const shown = users.filter(matches)
-  const team = shown.filter((u) => !u.isDemo)
-  const demo = shown.filter((u) => u.isDemo)
+  const team = shown.filter((u) => !u.isDemo && !u.removedAt)
+  const demo = shown.filter((u) => u.isDemo && !u.removedAt)
+  const removed = shown.filter((u) => u.removedAt)
+  const [showRemoved, setShowRemoved] = useState(false)
 
   const card = (u: AdminUser) => (
     <View key={u.id} style={[glass, styles.user]}>
@@ -259,7 +422,9 @@ export default function AdminUsers() {
             </View>
             {u.role === 'supervisor' ? <SupervisorProjects user={u} projects={projects} onSaved={refetch} /> : null}
             {/* Your own password is changed from Profile, which asks for the current one. */}
+            {u.role !== 'admin' ? <PasswordView user={u} /> : null}
             {u.id !== me?.id ? <ResetPassword user={u} /> : null}
+            {u.id !== me?.id ? <RemoveUser user={u} onDone={refetch} /> : null}
           </View>
   )
 
@@ -390,6 +555,23 @@ export default function AdminUsers() {
           <View style={{ gap: 10 }}>{demo.map(card)}</View>
         </View>
       ) : null}
+
+      {removed.length > 0 ? (
+        <View style={{ marginTop: 20 }}>
+          <Tap onPress={() => setShowRemoved((v) => !v)} accessibilityState={{ expanded: showRemoved || !!query }} hitSlop={6}>
+            <T size={12} weight={700} color={colors.inkMuted} style={styles.section}>
+              {`Removed · ${removed.length} ${showRemoved || query ? '▾' : '▸'}`}
+            </T>
+          </Tap>
+          {showRemoved || query ? (
+            <View style={{ gap: 10 }}>
+              {removed.map((u) => (
+                <RemovedCard key={u.id} user={u} onDone={refetch} />
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
     </AdminShell>
   )
 }
@@ -423,6 +605,16 @@ const styles = StyleSheet.create({
     ...ring(1, edge(1)),
   },
   chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  removeBox: { marginTop: 10, gap: 8, borderRadius: 12, padding: 12, backgroundColor: alpha(colors.dangerBg, 0.7), ...ring(1, alpha(colors.danger, 0.2)) },
+  removeButton: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: surface(0.9),
+    ...ring(1, alpha(colors.danger, 0.5)),
+  },
   projectChip: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: surface(0.7), ...ring(1, edge(1)) },
   newPassword: {
     marginTop: 10,

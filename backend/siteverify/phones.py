@@ -29,8 +29,16 @@ def tidy(raw: str) -> str:
     return (raw or "").strip()
 
 
-def find_user(raw: str):
-    """The account with this phone number, however it was typed (or stored), or None."""
+def find_user(raw: str, include_removed: bool = False):
+    """The account with this phone number, however it was typed (or stored), or None. Removed
+    users only count with include_removed (so the number can't be given to someone else)."""
+    user = _find(raw)
+    if user is not None and user.removed_at is not None and not include_removed:
+        return None
+    return user
+
+
+def _find(raw: str):
     key = match_key(raw)
     if len(key) < 10:
         return User.query.filter_by(phone=(raw or "").strip()).first() if raw and raw.strip() else None

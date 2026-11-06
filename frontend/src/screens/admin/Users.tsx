@@ -104,6 +104,143 @@ function SupervisorProjects({ user, projects, onSaved }: { user: AdminUser; proj
   )
 }
 
+/** The current password of a supervisor or accountant, hidden until the admin taps Show. */
+function PasswordView({ user }: { user: AdminUser }) {
+  const [state, setState] = useState<'hidden' | 'busy' | 'shown'>('hidden')
+  const [password, setPassword] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  async function show() {
+    setState('busy')
+    setError(null)
+    try {
+      const res = await api.get<{ password: string | null }>(`/api/admin/users/${user.id}/password`)
+      setPassword(res.password)
+      setState('shown')
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not load the password')
+      setState('hidden')
+    }
+  }
+
+  return (
+    <div className="mt-2 flex items-center gap-2 text-[12px] min-w-0">
+      <span className="text-ink-muted flex-shrink-0">Password:</span>
+      {state === 'shown' ? (
+        password ? (
+          <span className="font-bold tracking-wide select-all truncate">{password}</span>
+        ) : (
+          <span className="text-ink-faint">not known yet (shows after their next login, or set one below)</span>
+        )
+      ) : (
+        <span className="text-ink-faint tracking-[0.2em]">••••••••</span>
+      )}
+      <button
+        onClick={() => (state === 'shown' ? setState('hidden') : void show())}
+        disabled={state === 'busy'}
+        className="ml-auto flex-shrink-0 text-[12px] font-bold text-accent-ink px-2 py-0.5 disabled:opacity-60"
+      >
+        {state === 'shown' ? 'Hide' : state === 'busy' ? '…' : 'Show'}
+      </button>
+      {error && <span className="text-warning-text font-semibold">{error}</span>}
+    </div>
+  )
+}
+
+/** "Remove": the user is logged out and can't log in; their bills and history stay. Undo with Restore. */
+function RemoveUser({ user, onDone }: { user: AdminUser; onDone: () => void }) {
+  const [step, setStep] = useState<'idle' | 'confirm' | 'busy'>('idle')
+  const [error, setError] = useState<string | null>(null)
+
+  async function remove() {
+    setStep('busy')
+    setError(null)
+    try {
+      await api.delete(`/api/admin/users/${user.id}`)
+      onDone()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not remove this user')
+      setStep('confirm')
+    }
+  }
+
+  if (step === 'idle') {
+    return (
+      <div className="mt-2">
+        <button onClick={() => setStep('confirm')} className="text-[12px] font-bold text-danger bg-danger-bg rounded-full px-3 py-1.5">
+          Remove user
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="mt-2.5 rounded-[12px] bg-danger-bg/70 ring-1 ring-danger/20 px-3 py-2.5 flex flex-col gap-2">
+      <div className="text-[12px] text-ink leading-snug">
+        Remove <b>{user.name}</b>? They're logged out on every phone and can't log in. Their bills stay, and you can
+        restore them later{user.isDemo ? '. This is a demo account: the matching "Try the demo" button stops working.' : '.'}
+      </div>
+      {error && <div className="text-[12px] font-semibold text-warning-text">{error}</div>}
+      <div className="flex gap-2">
+        <button onClick={() => setStep('idle')} className="flex-grow py-2 rounded-full glass text-ink text-[12.5px] font-semibold">
+          Cancel
+        </button>
+        <button
+          onClick={() => void remove()}
+          disabled={step === 'busy'}
+          className="flex-grow py-2 rounded-full bg-card text-danger ring-1 ring-danger/50 text-[12.5px] font-bold disabled:opacity-60"
+        >
+          {step === 'busy' ? 'Removing…' : 'Remove'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** A removed user, with Restore. */
+function RemovedCard({ user, onDone }: { user: AdminUser; onDone: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function restore() {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.post(`/api/admin/users/${user.id}/restore`)
+      onDone()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not restore this user')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="glass rounded-card p-3 opacity-80">
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-full bg-card ring-2 ring-edge/80 flex items-center justify-center text-[12px] font-bold text-ink-muted flex-shrink-0">
+          {user.initials}
+        </div>
+        <div className="flex-grow min-w-0">
+          <div className="text-[13.5px] font-bold truncate">{user.name}</div>
+          <div className="text-xs text-ink-muted mt-px">
+            {user.phone} · {roleLabel[user.role]}
+          </div>
+          <div className="text-[11px] text-ink-faint mt-px">
+            Removed {user.removedAt ? new Date(user.removedAt).toLocaleDateString() : ''}
+          </div>
+        </div>
+        <button
+          onClick={() => void restore()}
+          disabled={busy}
+          className="text-[12px] font-bold text-accent-ink bg-info-bg rounded-full px-3 py-1.5 disabled:opacity-60"
+        >
+          {busy ? 'Restoring…' : 'Restore'}
+        </button>
+      </div>
+      {error && <div className="text-[12px] font-semibold text-warning-text mt-2">{error}</div>}
+    </div>
+  )
+}
+
 /** "Reset password": the admin types the new password (or lets one be made up), then sees it to relay. */
 function ResetPassword({ user }: { user: AdminUser }) {
   const [step, setStep] = useState<'idle' | 'confirm' | 'busy' | 'done'>('idle')
@@ -184,8 +321,10 @@ export function AdminUsers() {
   const matches = (u: AdminUser) =>
     !words || u.name.toLowerCase().includes(words) || (digits.length >= 3 && u.phone.replace(/\D/g, '').includes(digits))
   const shown = users.filter(matches)
-  const team = shown.filter((u) => !u.isDemo)
-  const demo = shown.filter((u) => u.isDemo)
+  const team = shown.filter((u) => !u.isDemo && !u.removedAt)
+  const demo = shown.filter((u) => u.isDemo && !u.removedAt)
+  const removed = shown.filter((u) => u.removedAt)
+  const [showRemoved, setShowRemoved] = useState(false)
 
 
   const card = (u: AdminUser) => (
@@ -218,7 +357,9 @@ export function AdminUsers() {
             </div>
             {u.role === 'supervisor' && <SupervisorProjects user={u} projects={projects} onSaved={refetch} />}
             {/* Your own password is changed from Profile, which asks for the current one. */}
+            {u.role !== 'admin' && <PasswordView user={u} />}
             {u.id !== me?.id && <ResetPassword user={u} />}
+            {u.id !== me?.id && <RemoveUser user={u} onDone={refetch} />}
           </div>
   )
 
@@ -366,6 +507,25 @@ export function AdminUsers() {
           </div>
           <div className="stagger flex flex-col gap-2.5">{demo.map(card)}</div>
         </>
+      )}
+
+      {removed.length > 0 && (
+        <div className="mt-5">
+          <button
+            onClick={() => setShowRemoved((v) => !v)}
+            className="text-xs font-bold text-ink-muted uppercase tracking-wide mb-2.5"
+            aria-expanded={showRemoved || !!query}
+          >
+            Removed · {removed.length} {showRemoved || query ? '▾' : '▸'}
+          </button>
+          {(showRemoved || query) && (
+            <div className="stagger flex flex-col gap-2.5">
+              {removed.map((u) => (
+                <RemovedCard key={u.id} user={u} onDone={refetch} />
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </AdminShell>
   )

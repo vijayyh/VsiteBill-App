@@ -32,6 +32,8 @@ def login():
         return jsonify({"error": message}), 401
 
     throttle.record_success(key)
+    user.remember_password(password)
+    db.session.commit()
     return jsonify({"token": issue_token(user), "user": user.to_dict()})
 
 

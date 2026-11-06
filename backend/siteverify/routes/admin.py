@@ -7,7 +7,8 @@ from .auth import MIN_PASSWORD_LENGTH
 from ..extensions import db
 from ..phones import find_user, match_key, tidy
 from ..seed import DEMO_ACCOUNTS
-from ..models import Delivery, PasswordResetRequest, Project, ProjectAssignment, User, utcnow
+from ..password_copy import unseal
+from ..models import Delivery, PasswordResetRequest, Project, ProjectAssignment, User, iso_utc, utcnow
 
 bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
@@ -21,9 +22,9 @@ def overview():
     return jsonify(
         {
             "userCounts": {
-                "supervisor": User.query.filter_by(role="supervisor").count(),
-                "accountant": User.query.filter_by(role="accountant").count(),
-                "admin": User.query.filter_by(role="admin").count(),
+                "supervisor": User.active().filter_by(role="supervisor").count(),
+                "accountant": User.active().filter_by(role="accountant").count(),
+                "admin": User.active().filter_by(role="admin").count(),
             },
             "projectCount": Project.query.count(),
             "deliveryCount": Delivery.query.count(),
@@ -66,6 +67,7 @@ def list_users():
         data["projectsUploadedTo"], data["deliveryCount"] = stats.get(user.id, (0, 0))
         if user.role == "supervisor":
             data["projectIds"] = sorted(assigned.get(user.id, []))
+        data["removedAt"] = iso_utc(user.removed_at)
         demo = DEMO_ACCOUNTS.get(match_key(user.phone))
         data["isDemo"] = demo is not None
         if demo:
@@ -87,7 +89,12 @@ def create_user():
         return jsonify({"error": "Name and phone number are required"}), 400
     if role not in VALID_ROLES:
         return jsonify({"error": f"Role must be one of {', '.join(sorted(VALID_ROLES))}"}), 400
-    if find_user(phone) is not None:
+    existing = find_user(phone, include_removed=True)
+    if existing is not None:
+        if existing.removed_at is not None:
+            return jsonify(
+                {"error": f"That number belonged to {existing.name}, who was removed. Restore them under “Removed” instead."}
+            ), 409
         return jsonify({"error": "A user with that phone number already exists"}), 409
     project_ids, problem = _project_ids(data.get("projectIds"))
     if problem:
@@ -180,6 +187,51 @@ def _close_requests(user: User) -> None:
         open_request.status = "RESOLVED"
         open_request.resolved_at = utcnow()
         open_request.resolved_by_id = g.current_user.id
+
+
+@bp.get("/users/<int:user_id>/password")
+@require_role("admin")
+def view_password(user_id):
+    """A supervisor's or accountant's current password, for the admin. Unknown (None) until it is
+    set, reset or used to log in after copies were first kept."""
+    user = db.session.get(User, user_id)
+    if user is None:
+        return jsonify({"error": "User not found"}), 404
+    if user.role == "admin":
+        return jsonify({"error": "Admins' passwords are never shown."}), 403
+    return jsonify({"password": unseal(user.password_copy)})
+
+
+@bp.delete("/users/<int:user_id>")
+@require_role("admin")
+def remove_user(user_id):
+    """Removes a user: logged out everywhere and unable to log in. Their bills, reviews and history
+    stay (with their name), so it can be undone with restore."""
+    user = db.session.get(User, user_id)
+    if user is None:
+        return jsonify({"error": "User not found"}), 404
+    if user.id == g.current_user.id:
+        return jsonify({"error": "You can't remove yourself."}), 400
+    if user.removed_at is not None:
+        return jsonify({"error": "Already removed"}), 409
+    if user.role == "admin" and User.active().filter_by(role="admin").count() <= 1:
+        return jsonify({"error": "This is the last admin: add another admin first."}), 400
+    user.removed_at = utcnow()
+    user.token_version = (user.token_version or 0) + 1  # ends every login on every phone
+    _close_requests(user)
+    db.session.commit()
+    return jsonify({"user": {**user.to_admin_dict(), "removedAt": iso_utc(user.removed_at)}})
+
+
+@bp.post("/users/<int:user_id>/restore")
+@require_role("admin")
+def restore_user(user_id):
+    user = db.session.get(User, user_id)
+    if user is None:
+        return jsonify({"error": "User not found"}), 404
+    user.removed_at = None
+    db.session.commit()
+    return jsonify({"user": {**user.to_admin_dict(), "removedAt": None}})
 
 
 @bp.get("/password-resets")

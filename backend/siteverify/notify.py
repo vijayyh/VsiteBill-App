@@ -15,7 +15,7 @@ def bill_uploaded(delivery: Delivery) -> None:
     uploader = delivery.uploaded_by
     project = delivery.project
     _add(
-        User.query.filter_by(role="accountant").all(),
+        User.active().filter_by(role="accountant").all(),
         "bill_new",
         f"New bill from {uploader.name if uploader else 'a supervisor'}",
         f"{project.code} · {delivery.vendor or 'Vendor not entered'}",
@@ -41,7 +41,7 @@ def bill_status_changed(delivery: Delivery, changed_by: User) -> None:
 
 def password_reset_requested(user: User) -> None:
     _add(
-        User.query.filter_by(role="admin").all(),
+        User.active().filter_by(role="admin").all(),
         "password_reset",
         f"{user.name} asked for a password reset",
         f"{user.phone} · {user.role}",

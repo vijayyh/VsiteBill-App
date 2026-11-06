@@ -23,7 +23,7 @@ Profile → Appearance, `/api/health` and `/api/keepalive` (~0.1 s, server awake
 | API | Render web service `vsitebill-api`, free plan, kept awake by the keep-alive |
 | Database | Supabase **VsiteBilll-DB** (Singapore), free |
 | Photos | Supabase Storage bucket (S3 API), free |
-| Phone app | **2.5.6** (code 111), built 2026-11-06: `native-app/SiteVerify-Beta-2.5.6.apk` on the new laptop (not in git); to be installed on the phone |
+| Phone app | **2.5.7** (code 112), built 2026-11-06: `native-app/SiteVerify-Beta-2.5.7.apk` on the new laptop (not in git); to be installed on the phone |
 | Payment sheet | Google Sheet **SiteVerify_Demo_Register** (Sheet1), connected on the live site |
 
 **Built and live (2026-11-03 → 11-05), all in both apps unless noted:**
@@ -105,8 +105,14 @@ for a made-up one) when resetting a user or answering a request (min 8 character
 your own; `NewPasswordForm` web + native). Users lists "Your team" and "Demo accounts" apart
 (`isDemo`/`demoNote` from `seed.DEMO_ACCOUNTS`, by last 10 digits) with a search by name or phone.
 Phone Overview tiles were one per row on narrow phones (48.5% + gap overflowed): now 2×2.
-Not done, by design: showing users' current passwords (only hashes are stored; explained to the
-user, who may want "last admin-set password until the user changes it" later).
+**Then, on the owner's request (2026-11-06):** admins can **see supervisors' and accountants'
+current passwords** (Users → Password: Show). The login check still uses the hash; a readable copy
+is kept encrypted (`password_copy.py`, Fernet, key from `JWT_SECRET`; changing `JWT_SECRET` makes
+old copies unreadable until the next login/reset). Copies are made when a password is set/reset/
+changed and on each correct login (that's how passwords from before appear). Admins' passwords are
+never kept or shown. **Remove user** (soft: `users.removed_at`, migration `a15450605f18`; logged out
+via `token_version`, login refused, not counted or alerted, bills kept) with **Restore** under
+"Removed"; can't remove yourself; a removed user's number can't be reused.
 
 **Next:** login security is finished (steps 1–4). APK 2.5.5 (built, signed, checked) carries all four steps; the
 user installs it on the phone. APK 2.5.4
@@ -467,6 +473,13 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-06 (late night) — Admin sees passwords; remove/restore users (new laptop)
+
+- As in "Where we left off" (the owner asked for both after hearing the trade-offs). 10 new tests.
+  Local check, website and phone app (emulator): Show matched the real password, Remove → login
+  refused → Removed list → Restore → login works; light and dark. Temporary local users removed.
+  `cryptography` now pinned in requirements (was only there through google-auth). APK 2.5.7 built.
 
 ### 2026-11-06 (late) — Admin: typed passwords, demo accounts apart, user search; tile fix (new laptop)
 

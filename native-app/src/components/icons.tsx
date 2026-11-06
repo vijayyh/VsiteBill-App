@@ -1,4 +1,4 @@
-import Svg, { Circle, Line, Path, Polyline, Rect } from 'react-native-svg'
+import Svg, { Circle, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg'
 
 // Same line icons as the web app (frontend/src/components/icons.tsx), drawn with react-native-svg.
 // Unlike the web, colours must be real values: pass theme colours (e.g. colors.ink), not CSS variables.
@@ -66,6 +66,15 @@ export function IconBack(props: IconProps) {
     <Svg {...base(props)}>
       <Line x1="19" y1="12" x2="5" y2="12" />
       <Polyline points="12 19 5 12 12 5" />
+    </Svg>
+  )
+}
+
+export function IconPlay(props: IconProps) {
+  return (
+    <Svg {...base(props)}>
+      <Circle cx="12" cy="12" r="10" />
+      <Polygon points="10 8 16 12 10 16 10 8" />
     </Svg>
   )
 }

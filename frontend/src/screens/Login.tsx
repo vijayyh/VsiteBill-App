@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { DEMO_CREDENTIALS, useSession } from '../lib/session'
-import { IconClipboardCheck, IconTruck } from '../components/icons'
+import { useSession } from '../lib/session'
+import { IconChevronRight, IconPlay } from '../components/icons'
 import { Notice, btnPrimary } from '../components/ui'
 
 // The last phone number typed on this device, so next time only the password is needed.
@@ -36,17 +36,15 @@ export function Login() {
     }
   }, [busy])
 
-  async function attemptLogin(phoneValue: string, passwordValue: string, remember = true) {
+  async function attemptLogin(phoneValue: string, passwordValue: string) {
     setError(null)
     setBusy(true)
     try {
       const user = await login(phoneValue, passwordValue)
-      if (remember) {
-        try {
-          localStorage.setItem(LAST_PHONE_KEY, phoneValue.trim())
-        } catch {
-          // storage blocked: they type it next time
-        }
+      try {
+        localStorage.setItem(LAST_PHONE_KEY, phoneValue.trim())
+      } catch {
+        // storage blocked: they type it next time
       }
       navigate(`/${user.role}`)
     } catch (err) {
@@ -61,16 +59,8 @@ export function Login() {
     attemptLogin(phone, password)
   }
 
-  function handleDemo(role: 'supervisor' | 'accountant') {
-    const creds = DEMO_CREDENTIALS[role]
-    setPhone(creds.phone)
-    attemptLogin(creds.phone, creds.password, false)
-  }
-
   const fieldClass =
     'w-full rounded-full glass-strong px-5 py-3.5 text-[14.5px] text-ink placeholder:text-ink-faint outline-solid outline-0 outline-transparent transition-[outline-color] focus:outline-2 focus:outline-accent/50'
-  const demoClass =
-    'flex items-center justify-center gap-2 py-3 px-2 rounded-full glass text-[12.5px] font-semibold text-ink transition-transform duration-150 active:scale-[0.97] disabled:opacity-60'
 
   return (
     <div className="flex-grow flex flex-col justify-center px-6 py-8 text-ink">
@@ -153,28 +143,18 @@ export function Login() {
 
       <div className="flex items-center gap-2.5 my-[18px]">
         <div className="flex-grow h-px bg-border-strong" />
-        <div className="text-[11px] text-ink-faint font-semibold tracking-wide">OR TRY A DEMO ROLE</div>
+        <div className="text-[11px] text-ink-faint font-semibold tracking-wide">NEW HERE?</div>
         <div className="flex-grow h-px bg-border-strong" />
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <button
-          onClick={() => handleDemo('supervisor')}
-          disabled={busy}
-          className={demoClass}
-        >
-          <IconTruck size={15} stroke="var(--color-accent-ink)" />
-          Site Supervisor
-        </button>
-        <button
-          onClick={() => handleDemo('accountant')}
-          disabled={busy}
-          className={demoClass}
-        >
-          <IconClipboardCheck size={15} stroke="var(--color-accent-ink)" />
-          Office / Accountant
-        </button>
-      </div>
+      <Link
+        to="/demo"
+        className="flex items-center justify-center gap-2 py-3.5 rounded-full glass text-[14px] font-semibold text-ink transition-transform duration-150 active:scale-[0.98]"
+      >
+        <IconPlay size={15} stroke="var(--color-accent-ink)" />
+        Try the demo
+        <IconChevronRight size={15} stroke="var(--color-ink-faint)" />
+      </Link>
     </div>
   )
 }

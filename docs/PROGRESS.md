@@ -87,7 +87,11 @@ after any server change, test a real (demo-button) login on the live site, not j
   the last typed number on the device (never the password), "With or without +91" hint, Enter/Go
   logs in. **The live server refuses to start if `JWT_SECRET` is missing or the dev default**
   (`RENDER` set) — checked: Render has `JWT_SECRET`.
-- Step 4: one "Try the demo" button → page choosing Supervisor or Accountant.
+- **Step 4 — done (2026-11-06):** the login screen has one "Try the demo" button ("New here?")
+  instead of two demo-role buttons; it opens `/demo` (web `screens/Demo.tsx`, native
+  `app/demo.tsx`): two cards, Site Supervisor and Office / Accountant, each with a line on what the
+  role does, and a note that the demo is shared (no real bills). Demo logins don't overwrite the
+  remembered phone number.
 
 **Photos load through the API (2026-11-06):** `/uploads/<key>` used to redirect to a signed
 Supabase URL; some networks (the new laptop's) can't resolve `*.supabase.co`, so photos showed
@@ -96,7 +100,7 @@ cache. Costs Render bandwidth (5 GB/month free; photos are ~200–400 KB).
 
 **Not done (the user's choice):** native "stagger" on My bills and the home screens.
 
-**Next:** step 4 (demo page), then the final APK. APK 2.5.4
+**Next:** login security is finished (steps 1–4). Final APK 2.5.5 carries steps 3 and 4. APK 2.5.4
 (built, carries steps 1 and 2) to be installed on the phone.
 
 ### Earlier notes (history, newest first)
@@ -454,6 +458,13 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-06 (night) — Login security step 4: Try the demo page (new laptop)
+
+- As in "Where we left off". Local check, website: login → Try the demo → both roles open their
+  home; light and dark. Phone app (emulator): Welcome → Log in → Try the demo → Supervisor and
+  Office open; hardware back returns to login; dark mode checked. Step 3 checked live first
+  (supervisor demo login; office login with "9820000002").
 
 ### 2026-11-06 (evening) — Login security step 3: any phone format, wrong-password wait (new laptop)
 

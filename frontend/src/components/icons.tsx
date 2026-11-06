@@ -63,6 +63,15 @@ export function IconBack(props: IconProps) {
   )
 }
 
+export function IconPlay(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="10" />
+      <polygon points="10 8 16 12 10 16 10 8" />
+    </svg>
+  )
+}
+
 export function IconChevronRight(props: IconProps) {
   return (
     <svg {...base(props)}>

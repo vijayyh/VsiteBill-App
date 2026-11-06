@@ -6,9 +6,9 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Screen } from '../components/Screen'
 import { T } from '../components/T'
-import { IconClipboardCheck, IconTruck } from '../components/icons'
+import { IconChevronRight, IconPlay } from '../components/icons'
 import { Notice, PrimaryButton, Tap } from '../components/ui'
-import { DEMO_CREDENTIALS, useSession } from '../lib/session'
+import { useSession } from '../lib/session'
 import { accentShade, alpha, colors, fonts, glass, glassStrong } from '../lib/theme'
 
 // The last phone number typed on this phone, so next time only the password is needed (web:
@@ -84,12 +84,12 @@ export default function Login() {
     }
   }, [busy])
 
-  async function attemptLogin(phoneValue: string, passwordValue: string, remember = true) {
+  async function attemptLogin(phoneValue: string, passwordValue: string) {
     setError(null)
     setBusy(true)
     try {
       const user = await login(phoneValue, passwordValue)
-      if (remember) await SecureStore.setItemAsync(LAST_PHONE_KEY, phoneValue.trim()).catch(() => {})
+      await SecureStore.setItemAsync(LAST_PHONE_KEY, phoneValue.trim()).catch(() => {})
       router.replace(`/${user.role}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
@@ -98,11 +98,6 @@ export default function Login() {
     }
   }
 
-  function handleDemo(role: 'supervisor' | 'accountant') {
-    const creds = DEMO_CREDENTIALS[role]
-    setPhone(creds.phone)
-    void attemptLogin(creds.phone, creds.password, false)
-  }
 
   return (
     <Screen>
@@ -180,25 +175,18 @@ export default function Login() {
           <View style={styles.divider}>
             <View style={styles.rule} />
             <T size={11} weight={600} color={colors.inkFaint} style={{ letterSpacing: 0.4 }}>
-              OR TRY A DEMO ROLE
+              NEW HERE?
             </T>
             <View style={styles.rule} />
           </View>
 
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Tap press="scale" onPress={() => handleDemo('supervisor')} disabled={busy} style={[glass, styles.demo, busy && { opacity: 0.6 }]}>
-              <IconTruck size={15} stroke={colors.accentInk} />
-              <T size={12.5} weight={600}>
-                Site Supervisor
-              </T>
-            </Tap>
-            <Tap press="scale" onPress={() => handleDemo('accountant')} disabled={busy} style={[glass, styles.demo, busy && { opacity: 0.6 }]}>
-              <IconClipboardCheck size={15} stroke={colors.accentInk} />
-              <T size={12.5} weight={600}>
-                Office / Accountant
-              </T>
-            </Tap>
-          </View>
+          <Tap press="scale" onPress={() => router.push('/demo')} disabled={busy} style={[glass, styles.demo, busy && { opacity: 0.6 }]}>
+            <IconPlay size={15} stroke={colors.accentInk} />
+            <T size={14} weight={600}>
+              Try the demo
+            </T>
+            <IconChevronRight size={15} stroke={colors.inkFaint} />
+          </Tap>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
@@ -225,12 +213,11 @@ const styles = StyleSheet.create({
   divider: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 18 },
   rule: { flex: 1, height: 1, backgroundColor: colors.borderStrong },
   demo: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 12,
+    paddingVertical: 14,
     paddingHorizontal: 8,
     borderRadius: 999,
   },

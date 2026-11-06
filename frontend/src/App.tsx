@@ -9,6 +9,7 @@ import { SessionProvider, type Role } from './lib/session'
 import { Login } from './screens/Login'
 import { Welcome } from './screens/Welcome'
 import { ForgotPassword } from './screens/ForgotPassword'
+import { Demo } from './screens/Demo'
 import { Alerts } from './screens/common/Alerts'
 import { Profile } from './screens/common/Profile'
 import { SupervisorDashboard } from './screens/supervisor/Dashboard'
@@ -81,6 +82,7 @@ export default function App() {
             <Route path="/" element={<Welcome />} />
             <Route path="/login" element={<Login />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/demo" element={<Demo />} />
 
             {(Object.keys(ROUTES) as Role[]).flatMap((role) =>
               [...ROUTES[role], ['alerts', <Alerts />] as [string, ReactNode], ['profile', <Profile />] as [string, ReactNode]].map(

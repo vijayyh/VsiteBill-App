@@ -23,7 +23,7 @@ Profile → Appearance, `/api/health` and `/api/keepalive` (~0.1 s, server awake
 | API | Render web service `vsitebill-api`, free plan, kept awake by the keep-alive |
 | Database | Supabase **VsiteBilll-DB** (Singapore), free |
 | Photos | Supabase Storage bucket (S3 API), free |
-| Phone app | **2.5.3** (code 108), installed on the user's phone; `native-app/SiteVerify-Beta-2.5.3.apk` on the new laptop (not in git) |
+| Phone app | **2.5.4** (code 109) built 2026-11-06: `native-app/SiteVerify-Beta-2.5.4.apk` on the new laptop (not in git); the user's phone has 2.5.3 until they install it |
 | Payment sheet | Google Sheet **SiteVerify_Demo_Register** (Sheet1), connected on the live site |
 
 **Built and live (2026-11-03 → 11-05), all in both apps unless noted:**
@@ -90,7 +90,7 @@ cache. Costs Render bandwidth (5 GB/month free; photos are ~200–400 KB).
 **Not done (the user's choice):** native "stagger" on My bills and the home screens.
 
 **Next:** step 3 of login security (easier login + rate limiting) when the user says. APK 2.5.4
-carries steps 1 and 2 to the phone app.
+(built, carries steps 1 and 2) to be installed on the phone.
 
 ### Earlier notes (history, newest first)
 
@@ -458,6 +458,10 @@ Newest first. Each entry: what changed, what was verified, anything left half-do
   dark mode. Phone app (emulator): supervisor request → "Waiting for admin" → resolved → logged out
   with the notice; office Profile still has Change password. Local test rows removed, demo
   passwords restored.
+- Pushed (498d4b0), CI green, live checked in the user's Chrome: Profile shows "Request a new
+  password" (not tapped: it would alert the real admin), a login from before the deploy still
+  works, fresh Office and Site Supervisor demo logins work, photos load. APK 2.5.4 (code 109)
+  built and signed; bundle checked (new text, live API).
 
 ### 2026-11-06 — Login security step 1 (projects per supervisor); photos through the API (new laptop)
 
@@ -469,7 +473,7 @@ Newest first. Each entry: what changed, what was verified, anything left half-do
   `*.supabase.co` (the user's phone could, on another network). 4 new tests
   (`test_photo_serving.py`); a real 379 KB photo from the live bucket streamed through the new
   route (read-only check). 241 backend tests pass.
-- Half-done: APK 2.5.4 not built; steps 2–4 of login security not started.
+- Step 2 followed the same day (entry above). APK 2.5.4 built after step 2.
 
 ### 2026-11-05/06 — Live checks: keep-alive logs, Paid read-back, final pass (new laptop)
 

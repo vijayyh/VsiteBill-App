@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, redirect, send_from_directory
+from flask import Flask, Response, abort, jsonify, send_from_directory
 from markupsafe import escape
 from flask_cors import CORS
 from sqlalchemy import text
@@ -42,9 +42,22 @@ def create_app(test_config: dict | None = None) -> Flask:
     @app.get("/uploads/<path:filename>")
     @login_required
     def uploaded_file(filename):
+        # A photo never changes once stored (each has its own random name), so the phone may keep
+        # it for a week instead of downloading it again each time a list is opened.
+        cache = "private, max-age=604800, immutable"
         if storage.configured():
-            return redirect(storage.presigned_url(filename))
-        return send_from_directory(app.config["UPLOAD_DIR"], filename)
+            photo = storage.open_photo(filename)
+            if photo is None:
+                abort(404)
+            chunks, content_type, size = photo
+            res = Response(chunks, content_type=content_type)
+            if size is not None:
+                res.headers["Content-Length"] = str(size)
+            res.headers["Cache-Control"] = cache
+            return res
+        res = send_from_directory(app.config["UPLOAD_DIR"], filename)
+        res.headers["Cache-Control"] = cache
+        return res
 
     @app.get("/api/health")
     def health():

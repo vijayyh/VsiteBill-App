@@ -156,6 +156,8 @@ export interface AdminUser {
   createdAt: string
   projectsUploadedTo: number
   deliveryCount: number
+  /** Supervisors only: the projects an admin assigned them (they see and send bills to these). */
+  projectIds?: string[]
 }
 
 export interface AdminOverview {

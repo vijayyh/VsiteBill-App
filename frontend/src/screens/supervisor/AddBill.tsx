@@ -1,6 +1,7 @@
 import { TabScreen } from '../../components/BottomNav'
 import { ProjectCard } from '../../components/ProjectCard'
-import { PageTitle } from '../../components/ui'
+import { IconFolder } from '../../components/icons'
+import { EmptyState, PageTitle } from '../../components/ui'
 import { useApiGet } from '../../lib/api'
 import type { Project } from '../../lib/types'
 
@@ -14,6 +15,13 @@ export function AddBill() {
       <div className="px-5 stagger flex flex-col gap-3">
         {loading && <div className="text-sm text-ink-muted">Loading projects…</div>}
         {error && <div className="text-sm text-warning-text">{error}</div>}
+        {data && data.projects.length === 0 && (
+          <EmptyState
+            icon={IconFolder}
+            title="No projects assigned yet"
+            body="Ask your admin to add you to your site's project. Bills you've already sent stay in My bills."
+          />
+        )}
         {data?.projects.map((project) => (
           <ProjectCard
             key={project.id}

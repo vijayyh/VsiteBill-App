@@ -1,5 +1,7 @@
+import sqlalchemy as sa
+
 from .extensions import db
-from .models import Project, User
+from .models import Project, ProjectAssignment, User
 
 DEMO_PASSWORD = "demo1234"
 
@@ -30,4 +32,9 @@ def seed_if_empty():
         Project(id="sus-006", code="SUS-PRJ-006", name="Sustaniq - Kalyan Site Office", accent="clay"),
     ]
     db.session.add_all(projects)
+    db.session.flush()
+    # Supervisors see only the projects an admin assigned them; the demo supervisor gets them all.
+    # (Skipped on a database older than that table, which only the migration tests build.)
+    if sa.inspect(db.engine).has_table(ProjectAssignment.__tablename__):
+        db.session.add_all(ProjectAssignment(user_id=supervisor.id, project_id=p.id) for p in projects)
     db.session.commit()

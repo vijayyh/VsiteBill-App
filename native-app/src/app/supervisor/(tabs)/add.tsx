@@ -3,7 +3,8 @@ import { useTabBarSpace } from '../../../components/BottomNav'
 import { ProjectCard } from '../../../components/projects'
 import { Screen } from '../../../components/Screen'
 import { T } from '../../../components/T'
-import { PageTitle } from '../../../components/ui'
+import { IconFolder } from '../../../components/icons'
+import { EmptyState, PageTitle } from '../../../components/ui'
 import { useApiGet } from '../../../lib/api'
 import { colors } from '../../../lib/theme'
 import type { Project } from '../../../lib/types'
@@ -30,6 +31,13 @@ export default function AddBill() {
             <T size={14} lh={20 / 14} color={colors.warningText}>
               {error}
             </T>
+          ) : null}
+          {data && data.projects.length === 0 ? (
+            <EmptyState
+              icon={IconFolder}
+              title="No projects assigned yet"
+              body="Ask your admin to add you to your site's project. Bills you've already sent stay in My bills."
+            />
           ) : null}
           {data?.projects.map((project) => (
             <ProjectCard

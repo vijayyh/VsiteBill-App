@@ -65,6 +65,17 @@ class User(db.Model):
         }
 
 
+class ProjectAssignment(db.Model):
+    """A supervisor's project, set by an admin: supervisors see and send bills to these projects only
+    (the office and admins see every project)."""
+
+    __tablename__ = "project_assignments"
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
+    project_id = db.Column(db.String(20), db.ForeignKey("projects.id"), primary_key=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+
 class Project(db.Model):
     __tablename__ = "projects"
 

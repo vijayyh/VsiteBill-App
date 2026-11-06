@@ -7,7 +7,7 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-06 (new laptop). Read this block first; the dated notes under "Earlier notes"
+_Last updated: 2026-11-06 (new laptop, later). Read this block first; the dated notes under "Earlier notes"
 are history._
 
 ### Current state (2026-11-06)
@@ -62,12 +62,29 @@ after any server change, test a real (demo-button) login on the live site, not j
   Billing page: 5.28 h used on 2026-11-05; no card on file (no charges, pauses instead).
 - Others as in open item 0 (Supabase storage is the first to fill; Vision 990 readings/month).
 
-**Deliberately not done (the user's choice):** login security (rate limiting, logging out other
-devices on password change, refusing a missing JWT secret) — "not for now" (2026-11-05). Native
-"stagger" on My bills and the home screens (only the 4 main lists have it).
+**Login security, in steps (started 2026-11-06, one step at a time, full test after each):**
+- **Step 1 — done:** supervisors see and send bills only to the projects an admin assigns them
+  (table `project_assignments`; migration `71ddbd6e2ee9` gave every existing supervisor every
+  existing project, so nobody lost access). Admin → Users: "Projects: …" + Edit per supervisor,
+  project ticks when adding one. Unassigned → 403 (`access.py`), the photo is not stored; a waiting
+  bill for such a project stays on the phone and sends once the project is assigned again. Office
+  and admin still see everything. **Phone app needs a new APK (2.5.4) for the admin's Edit and
+  the supervisor's "No projects assigned yet"** (not built yet).
+- **Step 2 (next, waiting for the user):** a supervisor can't change their own password; "Request
+  a new password" notifies the admin, who sets one and sends it by WhatsApp themselves; resetting
+  logs out the old login.
+- Step 3: easier login + rate limiting. Step 4: one "Try the demo" button → page choosing
+  Supervisor or Accountant.
 
-**Next:** the user is starting a **new topic** (2026-11-06). Before anything else: `git pull`,
-read CLAUDE.md, start the previews, and keep the "check the live login after a server change" rule.
+**Photos load through the API (2026-11-06):** `/uploads/<key>` used to redirect to a signed
+Supabase URL; some networks (the new laptop's) can't resolve `*.supabase.co`, so photos showed
+blank there. The API now streams the photo itself (`storage.open_photo`), with a 1-week private
+cache. Costs Render bandwidth (5 GB/month free; photos are ~200–400 KB).
+
+**Not done (the user's choice):** native "stagger" on My bills and the home screens.
+
+**Next:** check the live site after this push (photos on the laptop's network, demo logins), then
+step 2 of login security when the user says.
 
 ### Earlier notes (history, newest first)
 
@@ -424,6 +441,18 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-06 — Login security step 1 (projects per supervisor); photos through the API (new laptop)
+
+- **Project assignments** (backend, web, native), as in "Where we left off". 12 new tests
+  (`test_project_assignments.py`) incl. the migration's data step; upgrade/downgrade/upgrade checked.
+  Walked through locally on the website (admin, supervisor, office) and on the emulator; test
+  bill, alerts, reading and its photo in the live bucket deleted; Ramesh back on all 3 projects.
+- **Photos through the API:** found because the new laptop's network can't resolve
+  `*.supabase.co` (the user's phone could, on another network). 4 new tests
+  (`test_photo_serving.py`); a real 379 KB photo from the live bucket streamed through the new
+  route (read-only check). 241 backend tests pass.
+- Half-done: APK 2.5.4 not built; steps 2–4 of login security not started.
 
 ### 2026-11-05/06 — Live checks: keep-alive logs, Paid read-back, final pass (new laptop)
 

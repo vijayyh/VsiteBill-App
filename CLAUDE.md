@@ -89,6 +89,10 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   The live values are in the Render dashboard (vsitebill-api → Environment).
 - **Photo storage:** `backend/siteverify/storage.py` uses the S3-compatible bucket when the `S3_*`
   env vars are set, and falls back to local disk (`backend/uploads/`) when they aren't.
+  `/uploads/<key>` streams the photo through the API — never redirect to the bucket's URL: some
+  networks can't resolve `*.supabase.co`, and photos went blank there.
+- **Supervisors see only their assigned projects** (`backend/siteverify/access.py`); office and
+  admin see all. New project-scoped supervisor endpoints must check `can_use_project`.
 - **Production server settings** live in `backend/gunicorn.conf.py` (gthread, 8 threads, 120 s
   timeout), which gunicorn loads automatically. Gunicorn doesn't run on Windows; CI smoke-tests it.
 - **Photos are shrunk in the browser before upload** (`frontend/src/lib/compressImage.ts`), and

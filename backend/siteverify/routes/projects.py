@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, g, jsonify, request
 from sqlalchemy import func
 
+from ..access import NOT_ASSIGNED, assigned_project_ids, can_use_project
 from ..auth import login_required
 from ..extensions import db
 from ..models import Delivery, Project
@@ -19,8 +20,12 @@ def list_projects():
         .group_by(Delivery.project_id, Delivery.status)
         .all()
     }
+    # Supervisors get only the projects an admin assigned them.
+    visible = assigned_project_ids(g.current_user)
     result = []
     for p in Project.query.order_by(Project.code).all():
+        if visible is not None and p.id not in visible:
+            continue
         data = p.to_dict()
         data["pendingCount"] = counts.get((p.id, "PENDING"), 0)
         data["flaggedCount"] = counts.get((p.id, "REVIEW"), 0)
@@ -35,6 +40,8 @@ def get_project(project_id):
     project = db.session.get(Project, project_id)
     if project is None:
         return jsonify({"error": "Project not found"}), 404
+    if not can_use_project(g.current_user, project_id):
+        return jsonify({"error": NOT_ASSIGNED}), 403
     return jsonify({"project": project.to_dict()})
 
 
@@ -44,6 +51,8 @@ def list_deliveries(project_id):
     project = db.session.get(Project, project_id)
     if project is None:
         return jsonify({"error": "Project not found"}), 404
+    if not can_use_project(g.current_user, project_id):
+        return jsonify({"error": NOT_ASSIGNED}), 403
 
     query = Delivery.query.filter_by(project_id=project_id)
 

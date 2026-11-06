@@ -61,10 +61,19 @@ def read_photo(key: str) -> bytes:
         return f.read()
 
 
-def presigned_url(key: str, expires_in: int = 300) -> str:
-    """A short-lived signed URL for `key`, for the /uploads/<key> route to redirect to."""
-    return _client().generate_presigned_url(
-        "get_object",
-        Params={"Bucket": current_app.config["S3_BUCKET"], "Key": key},
-        ExpiresIn=expires_in,
-    )
+def open_photo(key: str):
+    """Opens a stored photo in the bucket for the /uploads/<key> route to pass on, as
+    (chunks, content type, size), or None if there is no such photo.
+
+    The app streams it through the API instead of sending the phone to the bucket's own
+    address: some networks block Supabase's domain (*.supabase.co), which left photos blank.
+    """
+    from botocore.exceptions import ClientError
+
+    try:
+        obj = _client().get_object(Bucket=current_app.config["S3_BUCKET"], Key=key)
+    except ClientError as err:
+        if err.response.get("Error", {}).get("Code") in ("NoSuchKey", "404"):
+            return None
+        raise
+    return obj["Body"].iter_chunks(64 * 1024), obj.get("ContentType") or "image/jpeg", obj.get("ContentLength")

@@ -4,7 +4,7 @@ from sqlalchemy import func
 from .. import drive
 from ..auth import generate_password, require_role
 from ..extensions import db
-from ..models import Delivery, PasswordResetRequest, Project, User, utcnow
+from ..models import Delivery, PasswordResetRequest, Project, ProjectAssignment, User, utcnow
 
 bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
@@ -54,10 +54,15 @@ def list_users():
         .group_by(Delivery.uploaded_by_id)
         .all()
     }
+    assigned = {}
+    for a in ProjectAssignment.query.all():
+        assigned.setdefault(a.user_id, []).append(a.project_id)
     result = []
     for user in User.query.order_by(User.role, User.name).all():
         data = user.to_admin_dict()
         data["projectsUploadedTo"], data["deliveryCount"] = stats.get(user.id, (0, 0))
+        if user.role == "supervisor":
+            data["projectIds"] = sorted(assigned.get(user.id, []))
         result.append(data)
     return jsonify({"users": result})
 
@@ -77,14 +82,60 @@ def create_user():
         return jsonify({"error": f"Role must be one of {', '.join(sorted(VALID_ROLES))}"}), 400
     if User.query.filter_by(phone=phone).first() is not None:
         return jsonify({"error": "A user with that phone number already exists"}), 409
+    project_ids, problem = _project_ids(data.get("projectIds"))
+    if problem:
+        return jsonify({"error": problem}), 400
 
     password = generate_password()
     user = User(name=name, initials=initials, phone=phone, role=role)
     user.set_password(password)
     db.session.add(user)
+    db.session.flush()
+    if role == "supervisor":
+        _set_projects(user, project_ids)
     db.session.commit()
 
-    return jsonify({"user": user.to_admin_dict(), "temporaryPassword": password}), 201
+    data = user.to_admin_dict()
+    if role == "supervisor":
+        data["projectIds"] = sorted(project_ids)
+    return jsonify({"user": data, "temporaryPassword": password}), 201
+
+
+def _project_ids(raw):
+    """(the project ids asked for, an error message): every id must be an existing project."""
+    if raw is None:
+        return [], None
+    if not isinstance(raw, list) or not all(isinstance(x, str) for x in raw):
+        return [], "projectIds must be a list of project ids"
+    ids = list(dict.fromkeys(raw))
+    known = {p.id for p in Project.query.filter(Project.id.in_(ids))} if ids else set()
+    missing = [x for x in ids if x not in known]
+    if missing:
+        return [], f"Unknown project: {', '.join(missing)}"
+    return ids, None
+
+
+def _set_projects(user, project_ids):
+    ProjectAssignment.query.filter_by(user_id=user.id).delete()
+    for project_id in project_ids:
+        db.session.add(ProjectAssignment(user_id=user.id, project_id=project_id))
+
+
+@bp.put("/users/<int:user_id>/projects")
+@require_role("admin")
+def set_user_projects(user_id):
+    """Sets the projects a supervisor works on (the whole list: projects left out are removed)."""
+    user = db.session.get(User, user_id)
+    if user is None:
+        return jsonify({"error": "User not found"}), 404
+    if user.role != "supervisor":
+        return jsonify({"error": "Only supervisors are assigned projects; the office and admins see them all"}), 400
+    project_ids, problem = _project_ids((request.get_json(silent=True) or {}).get("projectIds"))
+    if problem:
+        return jsonify({"error": problem}), 400
+    _set_projects(user, project_ids)
+    db.session.commit()
+    return jsonify({"projectIds": sorted(project_ids)})
 
 
 @bp.post("/users/<int:user_id>/reset-password")

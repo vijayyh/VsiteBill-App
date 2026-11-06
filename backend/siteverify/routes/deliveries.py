@@ -5,6 +5,7 @@ from sqlalchemy.orm import joinedload
 from werkzeug.utils import secure_filename
 
 from .. import bills, drive, notify, ocr, payment_sheet, storage
+from ..access import NOT_ASSIGNED, can_use_project
 from ..auth import login_required, require_role
 from ..extensions import db
 from ..models import BillChange, Delivery, OcrScan, Project
@@ -53,6 +54,10 @@ def create_delivery(project_id):
     project = db.session.get(Project, project_id)
     if project is None:
         return jsonify({"error": "Project not found"}), 404
+    # Before any photo is stored. The apps keep a refused bill on the phone (it isn't dropped), so a
+    # bill photographed before the admin changed this supervisor's projects sends once reassigned.
+    if not can_use_project(g.current_user, project_id):
+        return jsonify({"error": NOT_ASSIGNED}), 403
 
     # One "photo" part per page of the bill, in page order (apps that send one photo send one part).
     photos = [photo for photo in request.files.getlist("photo") if photo.filename]

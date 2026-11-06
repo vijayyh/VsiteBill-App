@@ -3,7 +3,7 @@ import { BillRow } from '../../components/BillRow'
 import { TabScreen } from '../../components/BottomNav'
 import { ProjectCard } from '../../components/ProjectCard'
 import { EmptyState, SectionTitle, StatTile } from '../../components/ui'
-import { IconAlertTriangle, IconBill, IconCheck, IconClock } from '../../components/icons'
+import { IconAlertTriangle, IconBill, IconCheck, IconClock, IconFolder } from '../../components/icons'
 import { useApiGet } from '../../lib/api'
 import { useQueuedUploads } from '../../lib/offlineQueue'
 import type { AdminDelivery, Project } from '../../lib/types'
@@ -33,6 +33,13 @@ export function SupervisorDashboard() {
         <SectionTitle title="Your projects" />
         {loading && <div className="text-sm text-ink-muted">Loading projects…</div>}
         {error && <div className="text-sm text-warning-text">{error}</div>}
+        {projectsData && projectsData.projects.length === 0 && (
+          <EmptyState
+            icon={IconFolder}
+            title="No projects assigned yet"
+            body="Ask your admin to add you to your site's project. Bills you've already sent stay in My bills."
+          />
+        )}
       </div>
       <div className="flex gap-3 overflow-x-auto px-5 scroll-px-5 pb-2 snap-x snap-mandatory [scrollbar-width:none]">
         {projectsData?.projects.map((project) => (

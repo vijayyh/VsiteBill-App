@@ -9,7 +9,7 @@ def second_supervisor(client, login):
     """Headers for a second supervisor, created by the admin."""
     res = client.post(
         "/api/admin/users",
-        json={"name": "Suresh Kale", "phone": "+91 98200 00077", "role": "supervisor"},
+        json={"name": "Suresh Kale", "phone": "+91 98200 00077", "role": "supervisor", "projectIds": ["kh-014"]},
         headers=login("admin"),
     )
     password = res.get_json()["temporaryPassword"]

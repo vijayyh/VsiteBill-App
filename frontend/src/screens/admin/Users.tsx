@@ -1,13 +1,105 @@
 import { useState } from 'react'
 import { AdminShell } from '../../components/AdminShell'
 import { api, ApiError, useApiGet } from '../../lib/api'
-import type { AdminUser } from '../../lib/types'
+import type { AdminUser, Project } from '../../lib/types'
 import { useSession, type Role } from '../../lib/session'
 
 const roleLabel: Record<Role, string> = {
   supervisor: 'Supervisor',
   accountant: 'Accountant',
   admin: 'Admin',
+}
+
+/** Ticks for picking projects: a rounded chip per project, ticked ones filled. */
+function ProjectChecks({ projects, value, onChange }: { projects: Project[]; value: string[]; onChange: (ids: string[]) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Projects">
+      {projects.map((p) => {
+        const on = value.includes(p.id)
+        return (
+          <button
+            key={p.id}
+            type="button"
+            role="checkbox"
+            aria-checked={on}
+            onClick={() => onChange(on ? value.filter((id) => id !== p.id) : [...value, p.id])}
+            className={`text-left rounded-[12px] px-3 py-2 text-[12px] font-semibold transition-colors ring-1 ${
+              on ? 'bg-accent text-white ring-accent' : 'bg-card/70 text-ink ring-line/[0.08]'
+            }`}
+          >
+            <span className="block text-[10.5px] font-bold opacity-80">{p.code}</span>
+            {p.name}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** A supervisor's projects (they see and send bills to these only), with Edit for the admin. */
+function SupervisorProjects({ user, projects, onSaved }: { user: AdminUser; projects: Project[]; onSaved: () => void }) {
+  const [editing, setEditing] = useState(false)
+  const [picked, setPicked] = useState<string[]>(user.projectIds ?? [])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const assigned = projects.filter((p) => user.projectIds?.includes(p.id))
+
+  async function save() {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.put(`/api/admin/users/${user.id}/projects`, { projectIds: picked })
+      setEditing(false)
+      onSaved()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not save the projects')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!editing) {
+    return (
+      <div className="mt-2.5 flex items-start justify-between gap-2">
+        <div className="text-[12px] min-w-0">
+          <span className="text-ink-muted">Projects: </span>
+          {assigned.length ? (
+            <span className="font-semibold">{assigned.map((p) => p.code).join(', ')}</span>
+          ) : (
+            <span className="font-semibold text-warning-text">none yet, so they can't send bills</span>
+          )}
+        </div>
+        <button
+          onClick={() => {
+            setPicked(user.projectIds ?? [])
+            setEditing(true)
+          }}
+          className="flex-shrink-0 text-[12px] font-bold text-accent-ink bg-info-bg rounded-full px-3 py-1.5"
+        >
+          Edit
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="mt-2.5 flex flex-col gap-2">
+      <div className="text-[11.5px] text-ink-muted">Which projects does {user.name} work on? They see and send bills to these only.</div>
+      <ProjectChecks projects={projects} value={picked} onChange={setPicked} />
+      {error && <div className="text-[12px] font-semibold text-warning-text">{error}</div>}
+      <div className="flex gap-2">
+        <button onClick={() => setEditing(false)} className="flex-grow py-2 rounded-full glass text-ink text-[12.5px] font-semibold">
+          Cancel
+        </button>
+        <button
+          onClick={() => void save()}
+          disabled={busy}
+          className="flex-grow py-2 rounded-full bg-accent text-white text-[12.5px] font-bold disabled:opacity-60"
+        >
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+    </div>
+  )
 }
 
 /** "Reset password" with a confirm tap, then the new temporary password to relay. */
@@ -72,6 +164,8 @@ function ResetPassword({ user }: { user: AdminUser }) {
 export function AdminUsers() {
   const { user: me } = useSession()
   const { data, refetch } = useApiGet<{ users: AdminUser[] }>('/api/admin/users')
+  const projects = useApiGet<{ projects: Project[] }>('/api/projects').data?.projects ?? []
+  const [newProjects, setNewProjects] = useState<string[]>([])
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('+91 ')
@@ -91,11 +185,13 @@ export function AdminUsers() {
         name,
         phone,
         role,
+        ...(role === 'supervisor' ? { projectIds: newProjects } : {}),
       })
       setCreated({ name: res.user.name, phone: res.user.phone, password: res.temporaryPassword })
       setName('')
       setPhone('+91 ')
       setRole('supervisor')
+      setNewProjects([])
       setShowForm(false)
       refetch()
     } catch (err) {
@@ -172,6 +268,14 @@ export function AdminUsers() {
             </select>
           </div>
 
+          {role === 'supervisor' && projects.length > 0 && (
+            <div>
+              <div className="text-[11.5px] font-semibold text-label mb-1">Projects</div>
+              <ProjectChecks projects={projects} value={newProjects} onChange={setNewProjects} />
+              <div className="text-[11px] text-ink-faint mt-1">They see and send bills to these only. You can change this later.</div>
+            </div>
+          )}
+
           {error && <div className="text-[12px] font-semibold text-warning-text">{error}</div>}
 
           <div className="flex gap-2">
@@ -214,6 +318,7 @@ export function AdminUsers() {
                 {roleLabel[u.role]}
               </div>
             </div>
+            {u.role === 'supervisor' && <SupervisorProjects user={u} projects={projects} onSaved={refetch} />}
             {/* Your own password is changed from Profile, which asks for the current one. */}
             {u.id !== me?.id && <ResetPassword user={u} />}
           </div>

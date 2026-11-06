@@ -7,13 +7,118 @@ import { PrimaryButton, SecondaryButton, Tap } from '../../../components/ui'
 import { api, ApiError, useApiGet } from '../../../lib/api'
 import { useSession, type Role } from '../../../lib/session'
 import { alpha, colors, edge, glass, navyGradient, radii, ring, shadowSoft, surface } from '../../../lib/theme'
-import type { AdminUser } from '../../../lib/types'
+import type { AdminUser, Project } from '../../../lib/types'
 
 // Same as the web app's admin Users tab (frontend/src/screens/admin/Users.tsx).
 const roleLabel: Record<Role, string> = {
   supervisor: 'Supervisor',
   accountant: 'Accountant',
   admin: 'Admin',
+}
+
+/** Ticks for picking projects: a rounded chip per project, ticked ones filled (web: ProjectChecks). */
+function ProjectChecks({ projects, value, onChange }: { projects: Project[]; value: string[]; onChange: (ids: string[]) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      {projects.map((p) => {
+        const on = value.includes(p.id)
+        return (
+          <Tap
+            key={p.id}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: on }}
+            onPress={() => onChange(on ? value.filter((id) => id !== p.id) : [...value, p.id])}
+            style={[styles.projectChip, on ? { backgroundColor: colors.accent, ...ring(1, colors.accent) } : null]}
+          >
+            <T size={10.5} weight={700} color={on ? colors.white : colors.inkMuted}>
+              {p.code}
+            </T>
+            <T size={12} weight={600} color={on ? colors.white : colors.ink}>
+              {p.name}
+            </T>
+          </Tap>
+        )
+      })}
+    </View>
+  )
+}
+
+/** A supervisor's projects (they see and send bills to these only), with Edit for the admin. */
+function SupervisorProjects({ user, projects, onSaved }: { user: AdminUser; projects: Project[]; onSaved: () => void }) {
+  const [editing, setEditing] = useState(false)
+  const [picked, setPicked] = useState<string[]>(user.projectIds ?? [])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const assigned = projects.filter((p) => user.projectIds?.includes(p.id))
+
+  async function save() {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.put(`/api/admin/users/${user.id}/projects`, { projectIds: picked })
+      setEditing(false)
+      onSaved()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not save the projects')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!editing) {
+    return (
+      <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+        <T size={12} color={colors.inkMuted} style={{ flex: 1 }}>
+          {'Projects: '}
+          {assigned.length ? (
+            <T size={12} weight={600} color={colors.ink}>
+              {assigned.map((p) => p.code).join(', ')}
+            </T>
+          ) : (
+            <T size={12} weight={600} color={colors.warningText}>
+              {"none yet, so they can't send bills"}
+            </T>
+          )}
+        </T>
+        <Tap
+          onPress={() => {
+            setPicked(user.projectIds ?? [])
+            setEditing(true)
+          }}
+          style={[styles.chip, { backgroundColor: colors.infoBg }]}
+        >
+          <T size={12} weight={700} color={colors.accentInk}>
+            Edit
+          </T>
+        </Tap>
+      </View>
+    )
+  }
+  return (
+    <View style={{ marginTop: 10, gap: 8 }}>
+      <T size={11.5} color={colors.inkMuted}>
+        Which projects does {user.name} work on? They see and send bills to these only.
+      </T>
+      <ProjectChecks projects={projects} value={picked} onChange={setPicked} />
+      {error ? (
+        <T size={12} weight={600} color={colors.warningText}>
+          {error}
+        </T>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <SecondaryButton onPress={() => setEditing(false)} style={{ flexGrow: 1, paddingVertical: 8 }}>
+          <T size={12.5} weight={600}>
+            Cancel
+          </T>
+        </SecondaryButton>
+        <PrimaryButton onPress={() => void save()} disabled={busy} style={{ flexGrow: 1, paddingVertical: 8 }}>
+          <T size={12.5} weight={700} color={colors.white}>
+            {busy ? 'Saving…' : 'Save'}
+          </T>
+        </PrimaryButton>
+      </View>
+    </View>
+  )
 }
 
 /** "Reset password" with a confirm tap, then the new temporary password to relay. */
@@ -92,6 +197,8 @@ function ResetPassword({ user }: { user: AdminUser }) {
 export default function AdminUsers() {
   const { user: me } = useSession()
   const { data, refetch, refresh, refreshing } = useApiGet<{ users: AdminUser[] }>('/api/admin/users')
+  const projects = useApiGet<{ projects: Project[] }>('/api/projects').data?.projects ?? []
+  const [newProjects, setNewProjects] = useState<string[]>([])
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('+91 ')
@@ -111,11 +218,17 @@ export default function AdminUsers() {
     setBusy(true)
     setError(null)
     try {
-      const res = await api.post<{ user: AdminUser; temporaryPassword: string }>('/api/admin/users', { name, phone, role })
+      const res = await api.post<{ user: AdminUser; temporaryPassword: string }>('/api/admin/users', {
+        name,
+        phone,
+        role,
+        ...(role === 'supervisor' ? { projectIds: newProjects } : {}),
+      })
       setCreated({ name: res.user.name, phone: res.user.phone, password: res.temporaryPassword })
       setName('')
       setPhone('+91 ')
       setRole('supervisor')
+      setNewProjects([])
       setShowForm(false)
       refetch()
     } catch (err) {
@@ -163,6 +276,17 @@ export default function AdminUsers() {
             onChange={setRole}
             options={(['supervisor', 'accountant', 'admin'] as const).map((r) => ({ value: r, label: roleLabel[r] }))}
           />
+          {role === 'supervisor' && projects.length > 0 ? (
+            <View style={{ gap: 6 }}>
+              <T size={11.5} weight={600} color={colors.label}>
+                Projects
+              </T>
+              <ProjectChecks projects={projects} value={newProjects} onChange={setNewProjects} />
+              <T size={11} color={colors.inkFaint}>
+                They see and send bills to these only. You can change this later.
+              </T>
+            </View>
+          ) : null}
           {error ? (
             <T size={12} weight={600} color={colors.warningText}>
               {error}
@@ -212,6 +336,7 @@ export default function AdminUsers() {
                 </T>
               </View>
             </View>
+            {u.role === 'supervisor' ? <SupervisorProjects user={u} projects={projects} onSaved={refetch} /> : null}
             {/* Your own password is changed from Profile, which asks for the current one. */}
             {u.id !== me?.id ? <ResetPassword user={u} /> : null}
           </View>
@@ -248,6 +373,7 @@ const styles = StyleSheet.create({
     ...ring(1, edge(1)),
   },
   chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  projectChip: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: surface(0.7), ...ring(1, edge(1)) },
   newPassword: {
     marginTop: 10,
     backgroundColor: alpha(colors.successBg, 0.9),

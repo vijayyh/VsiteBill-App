@@ -2,7 +2,7 @@ import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-nat
 import { BillRow } from '../../../components/bills'
 import { useTabBarSpace } from '../../../components/BottomNav'
 import { AppHeader } from '../../../components/headers'
-import { IconAlertTriangle, IconBill, IconCheck, IconClock } from '../../../components/icons'
+import { IconAlertTriangle, IconBill, IconCheck, IconClock, IconFolder } from '../../../components/icons'
 import { ProjectCard } from '../../../components/projects'
 import { Screen } from '../../../components/Screen'
 import { T } from '../../../components/T'
@@ -62,6 +62,13 @@ export default function SupervisorHome() {
             <T size={14} lh={20 / 14} color={colors.warningText}>
               {projects.error}
             </T>
+          ) : null}
+          {projects.data && projects.data.projects.length === 0 ? (
+            <EmptyState
+              icon={IconFolder}
+              title="No projects assigned yet"
+              body="Ask your admin to add you to your site's project. Bills you've already sent stay in My bills."
+            />
           ) : null}
         </View>
         <ScrollView

@@ -278,7 +278,11 @@ export async function flushQueue(): Promise<{ uploaded: number; remaining: numbe
         await removeQueued(item)
         uploaded += 1
       } catch (err) {
-        if (err instanceof ApiError && err.status !== 401) {
+        if (err instanceof ApiError && err.status === 403) {
+          // Not (or no longer) assigned to this bill's project: keep the bill on the phone, send the
+          // others, and try it again later (it sends once the admin assigns the project again).
+          continue
+        } else if (err instanceof ApiError && err.status !== 401) {
           await removeQueued(item)
         } else {
           // No signal, or the login expired (401): keep every bill and try again later (after the

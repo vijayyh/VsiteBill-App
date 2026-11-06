@@ -93,6 +93,22 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   networks can't resolve `*.supabase.co`, and photos went blank there.
 - **Supervisors see only their assigned projects** (`backend/siteverify/access.py`); office and
   admin see all. New project-scoped supervisor endpoints must check `can_use_project`.
+- **Logins and passwords** (login security, 2026-11-06):
+  - Look users up with `phones.find_user` (any phone format, last 10 digits; skips removed users),
+    never `User.query.filter_by(phone=…)`. Lists of users to alert or count use `User.active()`.
+  - A new password goes through `user.replace_password` (bumps `token_version`, which logs out
+    every older login). Supervisors can't change their own; they request one.
+  - `throttle.py`: 5 wrong passwords → 15-minute wait (`login_locks`); the two demo-button numbers
+    are exempt. Tests that need wrong logins use the admin number or a new user.
+  - **Readable password copies exist on purpose** (the owner asked, trade-offs explained):
+    `password_copy.py` encrypts with a key from `JWT_SECRET`; rotating `JWT_SECRET` makes them
+    unreadable until each person's next login. Never keep or show admins' passwords.
+  - Removing a user is soft (`removed_at`): login refused, bills kept, Restore undoes it.
+  - On Render the server refuses to start without a real `JWT_SECRET`.
+- **Testing as admin locally:** the local admin's password isn't known. Make a temporary admin
+  (or mint a token with `issue_token`) and delete it afterwards. SQLite reuses deleted ids, so a
+  saved login on the emulator can end up pointing at a different user: log in again if admin
+  screens suddenly answer 403.
 - **Production server settings** live in `backend/gunicorn.conf.py` (gthread, 8 threads, 120 s
   timeout), which gunicorn loads automatically. Gunicorn doesn't run on Windows; CI smoke-tests it.
 - **Checking a release APK's text:** the bundle is Hermes bytecode; strings with non-ASCII characters
@@ -116,7 +132,7 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   the browser shows them 5h30m off.
 - The `.claude/launch.json` backend path is the Windows venv (`backend/.venv/Scripts/python.exe`).
   On macOS/Linux it is `backend/.venv/bin/python`.
-- **After any server change, test a real login on the live site** (a demo-role button), not just
+- **After any server change, test a real login on the live site** ("Try the demo"), not just
   `/api/health`. On 2026-11-05 logins were down ~45 min while health checks still answered.
 - **Never start threads (or open network connections) in gunicorn's master process** (`when_ready`,
   module level of `gunicorn.conf.py`). A worker forked mid-HTTPS-call inherits a held OpenSSL lock

@@ -47,12 +47,20 @@ animated Welcome screen whenever nobody is logged in (tap the picture to skip to
 
 | Role | Can do |
 |---|---|
-| Site supervisor | Pick a project → take/choose a photo → enter bill details → send (offline-capable). Sees all of their own bills (never other supervisors'), and gets an alert when one is flagged or matched. Can't edit or review bills. |
+| Site supervisor | Sees only the projects an admin assigned them. Pick a project → take/choose a photo → enter bill details → send (offline-capable). Sees all of their own bills (never other supervisors'), and gets an alert when one is flagged or matched. Can't edit or review bills, and can't change their own password (Profile → "Request a new password" asks the admin). |
 | Office / accountant | Dashboard with Pending / Flagged / Matched-this-month counts. Per-project gallery (All / Pending / Flagged / Matched). Review a bill (two tabs: Bill and Payment), edit details, flag or match it, save it to Drive, approve a matched bill for payment on the Payment tab (it becomes a row in the payment sheet), set its payment priority and due date, work through the Payments queue (Review → Payments), and see its history (what the supervisor changed from the photo reading, and every later edit). Open the Drive archive and each project's folder, view-only. |
-| Admin | Overview stats, create users, reset any user's password (or answer a forgot-password request), create projects and edit their name/colour, connect Google Drive (and pick a Shared Drive) and the payment sheet, view all bills and open any of them (same review screen as the office, with its history). |
+| Admin | Overview stats; Users: create users (supervisors with their projects), search by name or phone, see demo accounts apart, set a new password (typed or made up) or answer a password request, see a supervisor's or accountant's current password, remove a user (and restore them); create projects and edit their name/colour, connect Google Drive (and pick a Shared Drive) and the payment sheet, view all bills and open any of them (same review screen as the office, with its history). |
 
-Login is by phone number + password. There's no SMS or email: "Forgot password" files a request
-that an admin resolves by setting a temporary password.
+Login is by phone number (any format: matched on the last 10 digits) + password; the device
+remembers the last number typed. 5 wrong passwords for one number → a 15-minute wait. There's no SMS
+or email: "Forgot password" (or a supervisor's "Request a new password") files a request that an
+admin answers by setting a password and sending it on WhatsApp. Any new password logs out every
+older login of that user. The login screen's "Try the demo" opens a page with two shared demo logins
+(Site Supervisor, Office / Accountant).
+
+Passwords are checked against a one-way hash. On the owner's request, supervisors' and accountants'
+passwords are also kept as an encrypted copy (key derived from `JWT_SECRET`) so an admin can read
+them; admins' passwords never are. A removed user can't log in but their bills and history stay.
 
 ## Bill lifecycle
 
@@ -75,16 +83,17 @@ the bill don't change that row).
 │ (static files on     │   JWT bearer   │ Flask + gunicorn  │ ──► Supabase Storage
 │  vsitebill-app)      │                │                   │       (bill photos, S3 API)
 │ IndexedDB upload     │ ◄── photo ──── │ /uploads/<file>   │ ──► Google Drive API
-│ queue + service      │  302 → signed  │  → signed URL     │       (bill archive)
-│ worker (offline)     │  Supabase URL  └───────────────────┘
-└──────────────────────┘
+│ queue + service      │  bytes, after  │  streams it from  │       (bill archive)
+│ worker (offline)     │  login check   │  storage          │
+└──────────────────────┘                └───────────────────┘
 ```
 
 - The **frontend** is a single-page app compiled to static files (no server process in production).
 - The **backend** is a stateless JSON API: auth is a signed JWT, not a server session, so any number
   of instances could run.
-- **Photos** are never served through public links: `/uploads/<file>` checks login, then redirects
-  to a signed Supabase URL that expires after 5 minutes.
+- **Photos** are never served through public links: `/uploads/<file>` checks login, then streams
+  the photo from storage itself (it used to redirect to Supabase, but some networks can't reach
+  Supabase's domain), with a 1-week private cache.
 
 ## Tech stack
 
@@ -103,7 +112,9 @@ the bill don't change that row).
 
 | Table | Holds |
 |---|---|
-| `users` | name, initials, phone (login), password hash, role (`supervisor`/`accountant`/`admin`) |
+| `users` | name, initials, phone (login), password hash, role (`supervisor`/`accountant`/`admin`), token version (a new password ends older logins), encrypted password copy (supervisors/accountants), removed-at |
+| `project_assignments` | which projects each supervisor may see and send bills to |
+| `login_locks` | wrong-password count per phone number and the 15-minute wait after 5 |
 | `projects` | id (`kh-014`), code (`KH-PRJ-014`), name, colour; Drive folder id + next bill number |
 | `deliveries` | one bill: project, uploader, vendor, bill no. and date, PO no., taxable amount, CGST/SGST/IGST, total, ordered qty, note, status, photo filename, upload time, Drive file id/link/sync time, payment priority and due date (empty = Unassigned / bill date + 30 days). `item` and `delivered` are a summary of its items (names joined, quantities added up) |
 | `delivery_items` | the goods on a bill, one row per line of its table (one for a single-item bill): description, quantity, unit, rate, amount, in printed order |
@@ -122,7 +133,7 @@ Schema changes go through Flask-Migrate (`backend/migrations/`); see the README.
 
 | Prefix | Endpoints |
 |---|---|
-| `/api/auth` | `POST /login`, `GET /me`, `POST /change-password`, `POST /forgot-password` |
+| `/api/auth` | `POST /login`, `GET /me`, `POST /change-password` (not supervisors), `POST /forgot-password`, `POST /request-password` (logged in) |
 | `/api/projects` | list (with pending/flagged/matched counts), get one, list a project's bills |
 | `/api` | `GET /deliveries` (across projects; supervisors get only their own), `POST /projects/<id>/deliveries` (upload), `GET /deliveries/<id>` (supervisors: own only), `PATCH /deliveries/<id>` (also payment priority and due date), `GET /deliveries/<id>/changes` (the bill's history) and `POST /deliveries/<id>/save-to-drive` (accountant + admin) |
 | `/api/notifications` | list, unread count, mark one / all read |
@@ -131,8 +142,8 @@ Schema changes go through Flask-Migrate (`backend/migrations/`); see the README.
 | `/api/deliveries/<id>/payment` | `GET` (the vendor's remembered bank details), `POST` (approve a matched bill for payment: adds its sheet row; accountant + admin) |
 | `/api/payments` | `GET` the payment queue in paying order, with paid status read back from the sheet (`?refresh=1` forces a read; accountant + admin) |
 | `/api/office` | `GET /stats` (pending, flagged, matched this month), `GET /drive` (read-only Drive links; accountant + admin) |
-| `/api/admin` | overview, all bills, users (create, reset password), password-reset requests, projects (create, edit), Drive (status, connect, callback, disconnect, shared drives) |
-| `/uploads/<file>` | login-protected photo access (redirects to a signed storage URL) |
+| `/api/admin` | overview, all bills, users (create, projects, reset password, view password, remove `DELETE`, restore), password-reset requests, projects (create, edit), Drive (status, connect, callback, disconnect, shared drives) |
+| `/uploads/<file>` | login-protected photo access (streams the photo from storage) |
 | `/api/health` | uptime check used by Render and the opening splash |
 | `/api/keepalive` | runs `SELECT 1`; called every 10 min by the API itself (`siteverify/keepalive.py`) so the free Render service and Supabase don't sleep |
 
@@ -180,6 +191,10 @@ backend/
     config.py               all settings, read from env vars / backend/.env
     models.py               database tables
     auth.py                 JWT issue/verify, login_required / require_role
+    access.py               which projects a supervisor may use
+    phones.py               phone numbers in any format → the account
+    throttle.py             the wait after too many wrong passwords
+    password_copy.py        the encrypted readable copy of passwords for the admin
     storage.py              photo storage (Supabase S3 or local disk)
     drive.py                Google Drive OAuth + uploads
     ocr.py                  reading bill photos (OCR): Google Vision provider + the bill parser
@@ -193,7 +208,7 @@ frontend/
     App.tsx                 routes per role
     lib/                    api client, session, offline queue, types, status labels, date formatting
     components/             shared UI (headers, status badge, authenticated image, photo viewer, …)
-    screens/                Login, ForgotPassword, supervisor/, accountant/, admin/
+    screens/                Login, Demo, ForgotPassword, supervisor/, accountant/, admin/
 android/                    Android app (Trusted Web Activity of the live site); see android/README.md
 native-app/                 native mobile app (React Native + Expo), same screens and the same API;
                             beta, not yet on phones; see native-app/README.md

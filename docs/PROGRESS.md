@@ -7,116 +7,76 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-06 (new laptop, later). Read this block first; the dated notes under "Earlier notes"
+_Last updated: end of 2026-11-06 (new laptop). Read this block first; the dated notes under "Earlier notes"
 are history._
 
-### Current state (2026-11-06)
+### Current state (end of 2026-11-06)
 
-**Everything is on `main`, pushed, deployed and checked on the live site.** CI green; the live
-website and API run the latest code. Last checked 2026-11-05/06 on the live site: Welcome (tap to
-skip), Office and Site Supervisor demo logins, Office home with real data, Review → Payments,
-Profile → Appearance, `/api/health` and `/api/keepalive` (~0.1 s, server awake).
+**Everything is on `main`, pushed, deployed and checked on the live site** (last push 56be37a:
+CI green, Render deployed, migration `a15450605f18` ran, live demo login works). Nothing is
+half-done. The admin-only screens were not opened on live by Claude (needs the user's own admin
+login), only locally and on the emulator.
 
 | Piece | Where / version |
 |---|---|
 | Website | Render static site `VsiteBill-App` (auto-deploys after CI; check it did) |
 | API | Render web service `vsitebill-api`, free plan, kept awake by the keep-alive |
-| Database | Supabase **VsiteBilll-DB** (Singapore), free |
-| Photos | Supabase Storage bucket (S3 API), free |
-| Phone app | **2.5.7** (code 112), built 2026-11-06: `native-app/SiteVerify-Beta-2.5.7.apk` on the new laptop (not in git); to be installed on the phone |
+| Database | Supabase **VsiteBilll-DB** (Singapore), free; latest migration `a15450605f18` |
+| Photos | Supabase Storage bucket (S3 API), free; **served through the API** (see below) |
+| Phone app | **2.5.7** (code 112): `native-app/SiteVerify-Beta-2.5.7.apk` on the new laptop (not in git). The user's phone still had 2.5.3 when last asked; 2.5.4–2.5.6 were built the same day and are superseded |
 | Payment sheet | Google Sheet **SiteVerify_Demo_Register** (Sheet1), connected on the live site |
+| Admins | The user is adding real admins **Vijay Hanumandla** and **Pujan Jain** (Users → Add user → Admin). The starter admin "Vijay" (+91 98200 00009) has the public demo password unless changed: once the real admins work, Reset its password (or Remove it) from a real admin account |
 
-**Built and live (2026-11-03 → 11-05), all in both apps unless noted:**
-1. **Payments** (office Review → Bills | Payments): queue of bills approved for payment, sorted by
-   priority (Critical/High/Medium/Low/Unassigned) then earliest due date; tabs Pending / Due soon
-   (≤ 7 days) / Past due / Completed. Due date = bill date + 30 days unless the office sets one.
-   **Paid is read back from the sheet's Status** (+ Pay Receipts as the reference), at most once a
-   minute; **verified on the live sheet 2026-11-05** (PAY-0003 → Completed, then back to Pending).
-   The sheet also gets Priority / Due Date / Days Left / Urgency columns (Q:T on the demo register).
-2. **Themes:** Profile → Appearance → Theme (Light / Dark / Same as phone) and Colour (Navy default,
-   Petrol, Evergreen, Graphite, Terracotta), compact rounded menus, saved per device. Contrast
-   ≥ 4.5:1 in every pairing. Cleaner look: clay stat tiles, taller tabs, one Notice style, login
-   with Show/Hide password.
-3. **Motion:** animated Welcome picture (after the splash, follows the colour theme, tap it to skip
-   to login), shown **every time the app opens logged out**; screens fade in (web), lists stagger,
-   the tab pill glides, buttons press in. Off with the phone's "reduce motion".
-4. **Crash safety:** a crashed screen shows "Something went wrong" (Try again / Go to home)
-   instead of a blank page or frozen app.
-5. **Keep-alive (server only):** the API pings its own `/api/keepalive` every 10 minutes (Render
-   would sleep after 15; the `SELECT 1` keeps Supabase active). **Confirmed in Render's logs**:
-   started 10:17:30 on 2026-11-05, pings 200 every 10 min.
-6. Earlier this month: multi-page bills, Android back fixes, expired-login handling (waiting bills
-   kept), Vision billing fixed + 990 readings/month cap.
+**Done on 2026-11-06 (all in website + phone app unless noted; every step tested on the website,
+the emulator and then live):**
+1. **Photos through the API** (server only): `/uploads/<key>` streams the photo (`storage.open_photo`)
+   instead of redirecting to Supabase, whose domain some networks (the new laptop's) can't resolve.
+   1-week private cache. Uses Render bandwidth (5 GB/month free; photos ~200–400 KB).
+2. **Projects per supervisor** (login security step 1): supervisors see and send bills only to
+   projects an admin assigns (Users → Projects: Edit; ticks when adding). Unassigned → 403, photo
+   not stored; a waiting bill for an unassigned project stays on the phone until re-assigned.
+3. **Password requests** (step 2): supervisors can't change their own password; Profile → "Request
+   a new password" alerts the admins; the admin sets one and sends it on WhatsApp outside the app.
+   **Any new password logs out every older login** (`users.token_version`).
+4. **Easier login + lockout** (step 3): phone number in any format (matched on last 10 digits,
+   `phones.py`), last typed number remembered on the device, **5 wrong passwords → 15-minute wait**
+   (`throttle.py`, `login_locks`; demo-button numbers exempt). Server refuses to start on Render
+   without a real `JWT_SECRET` (Render has one; checked).
+5. **Try the demo** (step 4): one button on the login screen → `/demo` page with Site Supervisor and
+   Office / Accountant cards.
+6. **Admin tools:** type the new password (or "Make one up") when resetting or answering a request;
+   Users split into "Your team" / "Demo accounts" (DEMO badge, `seed.DEMO_ACCOUNTS`) with a search by
+   name or phone; **Show** a supervisor's or accountant's current password (encrypted copy,
+   `password_copy.py`; admins' never kept; older passwords appear after the person's next login);
+   **Remove user** (soft, `removed_at`: logged out, can't log in, bills kept) and **Restore**.
+7. Phone Overview tiles were one per row on narrow phones: fixed (2×2).
 
-**Outage to remember (2026-11-05, ~09:35–10:20):** the first keep-alive started its thread in
-gunicorn's *master*; the worker forked mid-HTTPS-ping inherited a held OpenSSL lock, so password
-checks (logins) hung → "Could not reach the server" / CORS error, while health checks still
-answered. Fixed in 8e4c260 (`post_worker_init`). **Never start threads in the gunicorn master;
-after any server change, test a real (demo-button) login on the live site, not just health.**
+**Earlier this month (still true):** Payments queue with Paid read back from the sheet; light/dark
++ 5 colour themes; motion and the Welcome shown every time logged out; crash card; keep-alive (API
+pings itself every 10 min, started in gunicorn's worker, never the master).
 
-**Limits to respect (the user wants to stay on free plans):**
-- Render: 750 free instance hours/month per **workspace**, shared by all free web services. The
-  always-awake API uses ≤ 744. **`resumepro-backend` (another free web service in the same
-  workspace) must be moved to another workspace or removed** (the user said they will), and no
-  other free web service may be added here, or every free service is paused until month end.
-  Billing page: 5.28 h used on 2026-11-05; no card on file (no charges, pauses instead).
-- Others as in open item 0 (Supabase storage is the first to fill; Vision 990 readings/month).
+**Outage to remember (2026-11-05):** a thread in gunicorn's master hung live logins for ~45 min.
+**Never start threads in the gunicorn master; after any server change, test a real demo login on
+the live site, not just `/api/health`.**
 
-**Login security, in steps (started 2026-11-06, one step at a time, full test after each):**
-- **Step 1 — done:** supervisors see and send bills only to the projects an admin assigns them
-  (table `project_assignments`; migration `71ddbd6e2ee9` gave every existing supervisor every
-  existing project, so nobody lost access). Admin → Users: "Projects: …" + Edit per supervisor,
-  project ticks when adding one. Unassigned → 403 (`access.py`), the photo is not stored; a waiting
-  bill for such a project stays on the phone and sends once the project is assigned again. Office
-  and admin still see everything. **Phone app needs a new APK (2.5.4) for the admin's Edit and
-  the supervisor's "No projects assigned yet"** (not built yet).
-- **Step 2 — done (2026-11-06):** supervisors can't change their own password (API 403); Profile →
-  "Request a new password" (`POST /api/auth/request-password`) alerts the admin (bell + Overview
-  "asked for a new password"); the admin taps Set new password and sends it on WhatsApp outside the
-  app. **Any new password (admin reset, request resolved, own change) logs out every older login**
-  (`users.token_version`, migration `a3c51f0e9b27`, `ver` in the token; tokens without `ver` count
-  as 0 so nobody was logged out by the deploy). Office/admin changing their own password keep this
-  login (new token returned). Logged-out notice now says "expired or password was changed".
-  Note: if the admin resolves a request for the demo supervisor on live, the demo button stops
-  working until the admin sets the demo password back.
-- **Step 3 — done (2026-11-06):** the phone number works however it's typed ("+91 98200 00001",
-  "9820000001", "+919820000001"…; matched on the last 10 digits, `phones.py`; admin-added numbers
-  stored as "+91 XXXXX XXXXX", duplicates spotted in any form). **5 wrong passwords for one number →
-  15-minute wait** (429, `throttle.py`, table `login_locks`, migration `5ee4517393c5`; unknown
-  numbers count the same; the two demo-button numbers are never locked). The login screen remembers
-  the last typed number on the device (never the password), "With or without +91" hint, Enter/Go
-  logs in. **The live server refuses to start if `JWT_SECRET` is missing or the dev default**
-  (`RENDER` set) — checked: Render has `JWT_SECRET`.
-- **Step 4 — done (2026-11-06):** the login screen has one "Try the demo" button ("New here?")
-  instead of two demo-role buttons; it opens `/demo` (web `screens/Demo.tsx`, native
-  `app/demo.tsx`): two cards, Site Supervisor and Office / Accountant, each with a line on what the
-  role does, and a note that the demo is shared (no real bills). Demo logins don't overwrite the
-  remembered phone number.
+**Limits to respect (free plans only):**
+- Render: 750 free hours/month per **workspace**; the always-awake API uses ≤ 744. `resumepro-backend`
+  (another free web service in the same workspace) must be moved out or removed (the user said
+  they will). No other free web service may be added there.
+- Supabase storage fills first; Vision 990 readings/month cap.
 
-**Photos load through the API (2026-11-06):** `/uploads/<key>` used to redirect to a signed
-Supabase URL; some networks (the new laptop's) can't resolve `*.supabase.co`, so photos showed
-blank there. The API now streams the photo itself (`storage.open_photo`), with a 1-week private
-cache. Costs Render bandwidth (5 GB/month free; photos are ~200–400 KB).
+**Security notes:**
+- The GitHub repo is **public** and `backend/siteverify/seed.py` has the demo accounts' password.
+  The starter admin must not keep it (see the Admins row above). Making the repo private is an
+  option (check Render can still pull it).
+- Readable password copies exist on purpose (owner's request, trade-offs explained): they depend on
+  `JWT_SECRET`; rotating it makes the copies unreadable (shown as "not known yet") until next login.
 
-**Not done (the user's choice):** native "stagger" on My bills and the home screens.
-
-**Admin extras (2026-11-06, after step 4):** the admin can type the new password (or leave it empty
-for a made-up one) when resetting a user or answering a request (min 8 characters, same rule as
-your own; `NewPasswordForm` web + native). Users lists "Your team" and "Demo accounts" apart
-(`isDemo`/`demoNote` from `seed.DEMO_ACCOUNTS`, by last 10 digits) with a search by name or phone.
-Phone Overview tiles were one per row on narrow phones (48.5% + gap overflowed): now 2×2.
-**Then, on the owner's request (2026-11-06):** admins can **see supervisors' and accountants'
-current passwords** (Users → Password: Show). The login check still uses the hash; a readable copy
-is kept encrypted (`password_copy.py`, Fernet, key from `JWT_SECRET`; changing `JWT_SECRET` makes
-old copies unreadable until the next login/reset). Copies are made when a password is set/reset/
-changed and on each correct login (that's how passwords from before appear). Admins' passwords are
-never kept or shown. **Remove user** (soft: `users.removed_at`, migration `a15450605f18`; logged out
-via `token_version`, login refused, not counted or alerted, bills kept) with **Restore** under
-"Removed"; can't remove yourself; a removed user's number can't be reused.
-
-**Next:** login security is finished (steps 1–4). APK 2.5.5 (built, signed, checked) carries all four steps; the
-user installs it on the phone. APK 2.5.4
-(built, carries steps 1 and 2) to be installed on the phone.
+**Next (when the user is back):**
+1. Install `SiteVerify-Beta-2.5.7.apk` on the phone; check admin Users (Show password, Remove /
+   Restore, search, demo section) and the Overview tiles on the real phone.
+2. Add the real admins (Vijay Hanumandla, Pujan Jain); then lock away the starter admin.
+3. Optional ideas raised but not started: make the repo private; native "stagger" on My bills.
 
 ### Earlier notes (history, newest first)
 
@@ -473,6 +433,13 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-06 (end of day) — Docs brought up to date; stopping here (new laptop)
+
+- "Where we left off" rewritten as one current-state block; PROJECT_OVERVIEW (roles, login,
+  photos streamed, tables, endpoints, files) and CLAUDE.md gotchas (logins/passwords, testing as
+  admin) updated. Nothing half-done. Next: install APK 2.5.7, add the real admins, lock away the
+  starter admin.
 
 ### 2026-11-06 (late night) — Admin sees passwords; remove/restore users (new laptop)
 

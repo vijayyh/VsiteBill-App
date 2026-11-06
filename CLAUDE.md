@@ -65,8 +65,8 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
 ## Gotchas that have bitten before
 
 - **Work on `main`.** Merge any feature branch into `main` before the session ends.
-- **Checking the live site:** use the login page's demo-role buttons (Site Supervisor, Office /
-  Accountant). Claude must not type passwords into the live site; for the admin view, the user
+- **Checking the live site:** use the login page's "Try the demo" button → Site Supervisor or Office /
+  Accountant (`/demo`). Claude must not type passwords into the live site; for the admin view, the user
   logs in themselves in the browser pane.
 - **Render auto-deploy** after CI passes did not fire once (2026-10-10). After pushing to `main`,
   check the live site has the change (e.g. grep the website's JS bundle for new text); if not, the
@@ -95,6 +95,8 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   admin see all. New project-scoped supervisor endpoints must check `can_use_project`.
 - **Production server settings** live in `backend/gunicorn.conf.py` (gthread, 8 threads, 120 s
   timeout), which gunicorn loads automatically. Gunicorn doesn't run on Windows; CI smoke-tests it.
+- **Checking a release APK's text:** the bundle is Hermes bytecode; strings with non-ASCII characters
+  (’ …) are stored as UTF-16, so search for them in UTF-16 or pick plain-ASCII strings.
 - **Photos are shrunk in the browser before upload** (`frontend/src/lib/compressImage.ts`), and
   gallery thumbnails lazy-load (`AuthImage`). Keep both when touching the upload or gallery code.
 - **Service worker / offline / update banner can only be tested on a real build.** Use the

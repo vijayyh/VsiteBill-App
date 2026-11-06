@@ -23,7 +23,7 @@ Profile → Appearance, `/api/health` and `/api/keepalive` (~0.1 s, server awake
 | API | Render web service `vsitebill-api`, free plan, kept awake by the keep-alive |
 | Database | Supabase **VsiteBilll-DB** (Singapore), free |
 | Photos | Supabase Storage bucket (S3 API), free |
-| Phone app | **2.5.4** (code 109) built 2026-11-06: `native-app/SiteVerify-Beta-2.5.4.apk` on the new laptop (not in git); the user's phone has 2.5.3 until they install it |
+| Phone app | **2.5.5** (code 110), the final build of 2026-11-06 (login security steps 1–4): `native-app/SiteVerify-Beta-2.5.5.apk` on the new laptop (not in git); to be installed on the phone (2.5.4 was built earlier the same day) |
 | Payment sheet | Google Sheet **SiteVerify_Demo_Register** (Sheet1), connected on the live site |
 
 **Built and live (2026-11-03 → 11-05), all in both apps unless noted:**
@@ -100,7 +100,8 @@ cache. Costs Render bandwidth (5 GB/month free; photos are ~200–400 KB).
 
 **Not done (the user's choice):** native "stagger" on My bills and the home screens.
 
-**Next:** login security is finished (steps 1–4). Final APK 2.5.5 carries steps 3 and 4. APK 2.5.4
+**Next:** login security is finished (steps 1–4). APK 2.5.5 (built, signed, checked) carries all four steps; the
+user installs it on the phone. APK 2.5.4
 (built, carries steps 1 and 2) to be installed on the phone.
 
 ### Earlier notes (history, newest first)
@@ -465,6 +466,9 @@ Newest first. Each entry: what changed, what was verified, anything left half-do
   home; light and dark. Phone app (emulator): Welcome → Log in → Try the demo → Supervisor and
   Office open; hardware back returns to login; dark mode checked. Step 3 checked live first
   (supervisor demo login; office login with "9820000002").
+- Pushed (fdac020), live checked in the user's Chrome: login shows "Try the demo" → demo page →
+  Office and Supervisor both open their homes. APK 2.5.5 (code 110) built and signed; bundle
+  checked (demo page, phone hint, password request, live API; no local address).
 
 ### 2026-11-06 (evening) — Login security step 3: any phone format, wrong-password wait (new laptop)
 

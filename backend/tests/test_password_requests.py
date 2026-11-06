@@ -106,3 +106,38 @@ def test_logins_from_before_this_update_still_work(app, client):
             algorithm="HS256",
         )
     assert client.get("/api/projects", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+
+
+def test_admin_can_type_the_new_password_when_answering_a_request(client, login):
+    sup, admin = login("supervisor"), login("admin")
+    client.post("/api/auth/request-password", headers=sup)
+    request_id = client.get("/api/admin/password-resets", headers=admin).get_json()["requests"][0]["id"]
+
+    short = client.post(f"/api/admin/password-resets/{request_id}/resolve", json={"password": "abc"}, headers=admin)
+    assert short.status_code == 400
+    assert "8 characters" in short.get_json()["error"]
+    # A refused password changes nothing: the old one still works and the request stays open.
+    assert client.post("/api/auth/login", json={"phone": PHONES["supervisor"], "password": DEMO_PASSWORD}).status_code == 200
+
+    res = client.post(f"/api/admin/password-resets/{request_id}/resolve", json={"password": "  Site2026Ramesh "}, headers=admin)
+    assert res.status_code == 200
+    assert res.get_json()["temporaryPassword"] == "Site2026Ramesh"
+    assert client.post("/api/auth/login", json={"phone": PHONES["supervisor"], "password": "Site2026Ramesh"}).status_code == 200
+
+
+def test_admin_can_type_the_new_password_from_users(client, login):
+    admin = login("admin")
+    user_id = client.get("/api/auth/me", headers=login("accountant")).get_json()["user"]["id"]
+    assert client.post(f"/api/admin/users/{user_id}/reset-password", json={"password": "short"}, headers=admin).status_code == 400
+    res = client.post(f"/api/admin/users/{user_id}/reset-password", json={"password": "Office-2026!"}, headers=admin)
+    assert res.get_json()["temporaryPassword"] == "Office-2026!"
+    assert client.post("/api/auth/login", json={"phone": PHONES["accountant"], "password": "Office-2026!"}).status_code == 200
+
+
+def test_leaving_it_empty_still_generates_one(client, login):
+    admin = login("admin")
+    user_id = client.get("/api/auth/me", headers=login("accountant")).get_json()["user"]["id"]
+    res = client.post(f"/api/admin/users/{user_id}/reset-password", json={"password": "   "}, headers=admin)
+    generated = res.get_json()["temporaryPassword"]
+    assert len(generated) == 10
+    assert client.post("/api/auth/login", json={"phone": PHONES["accountant"], "password": generated}).status_code == 200

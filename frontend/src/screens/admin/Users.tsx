@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { AdminShell } from '../../components/AdminShell'
+import { SearchField } from '../../components/ui'
 import { api, ApiError, useApiGet } from '../../lib/api'
+import { NewPasswordForm } from './NewPasswordForm'
 import type { AdminUser, Project } from '../../lib/types'
 import { useSession, type Role } from '../../lib/session'
 
@@ -102,22 +104,24 @@ function SupervisorProjects({ user, projects, onSaved }: { user: AdminUser; proj
   )
 }
 
-/** "Reset password" with a confirm tap, then the new temporary password to relay. */
+/** "Reset password": the admin types the new password (or lets one be made up), then sees it to relay. */
 function ResetPassword({ user }: { user: AdminUser }) {
   const [step, setStep] = useState<'idle' | 'confirm' | 'busy' | 'done'>('idle')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  async function reset() {
+  async function reset(chosen: string) {
     setStep('busy')
     setError(null)
     try {
-      const res = await api.post<{ temporaryPassword: string }>(`/api/admin/users/${user.id}/reset-password`)
+      const res = await api.post<{ temporaryPassword: string }>(`/api/admin/users/${user.id}/reset-password`, {
+        password: chosen,
+      })
       setPassword(res.temporaryPassword)
       setStep('done')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not reset the password')
-      setStep('idle')
+      setStep('confirm')
     }
   }
 
@@ -135,28 +139,26 @@ function ResetPassword({ user }: { user: AdminUser }) {
     )
   }
 
+  if (step !== 'idle') {
+    return (
+      <NewPasswordForm
+        name={user.name}
+        busy={step === 'busy'}
+        error={error}
+        onCancel={() => {
+          setStep('idle')
+          setError(null)
+        }}
+        onSubmit={(chosen) => void reset(chosen)}
+      />
+    )
+  }
+
   return (
     <div className="mt-2.5 flex items-center gap-2">
-      {step === 'idle' ? (
-        <button onClick={() => setStep('confirm')} className="text-[12px] font-bold text-accent-ink bg-info-bg rounded-full px-3 py-1.5">
-          Reset password
-        </button>
-      ) : (
-        <>
-          <span className="text-[12px] text-ink-muted">Their current password will stop working.</span>
-          <button onClick={() => setStep('idle')} className="text-[12px] font-semibold text-ink-muted px-2 py-1.5">
-            Cancel
-          </button>
-          <button
-            onClick={reset}
-            disabled={step === 'busy'}
-            className="text-[12px] font-bold text-white bg-accent rounded-full px-3 py-1.5 disabled:opacity-60"
-          >
-            {step === 'busy' ? 'Resetting…' : 'Reset'}
-          </button>
-        </>
-      )}
-      {error && <span className="text-[12px] font-semibold text-warning-text">{error}</span>}
+      <button onClick={() => setStep('confirm')} className="text-[12px] font-bold text-accent-ink bg-info-bg rounded-full px-3 py-1.5">
+        Reset password
+      </button>
     </div>
   )
 }
@@ -175,6 +177,50 @@ export function AdminUsers() {
   const [created, setCreated] = useState<{ name: string; phone: string; password: string } | null>(null)
 
   const users = data?.users ?? []
+  // Search by name, or by phone number however it's typed (spaces, +91 or not).
+  const [query, setQuery] = useState('')
+  const words = query.trim().toLowerCase()
+  const digits = words.replace(/\D/g, '')
+  const matches = (u: AdminUser) =>
+    !words || u.name.toLowerCase().includes(words) || (digits.length >= 3 && u.phone.replace(/\D/g, '').includes(digits))
+  const shown = users.filter(matches)
+  const team = shown.filter((u) => !u.isDemo)
+  const demo = shown.filter((u) => u.isDemo)
+
+
+  const card = (u: AdminUser) => (
+    <div key={u.id} className="glass rounded-card p-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent-2 to-accent ring-2 ring-edge/80 flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0">
+                {u.initials}
+              </div>
+              <div className="flex-grow min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[13.5px] font-bold truncate">{u.name}</span>
+                  {u.isDemo && (
+                    <span className="text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5 bg-warning-bg text-warning-text flex-shrink-0">
+                      Demo
+                    </span>
+                  )}
+                </div>
+                {u.demoNote && <div className="text-[11px] text-ink-faint mt-px">{u.demoNote}</div>}
+                <div className="text-xs text-ink-muted mt-px">{u.phone}</div>
+                {u.role !== 'admin' && (
+                  <div className="text-[11px] text-ink-faint mt-px">
+                    {u.deliveryCount} bill{u.deliveryCount === 1 ? '' : 's'} across {u.projectsUploadedTo}{' '}
+                    project{u.projectsUploadedTo === 1 ? '' : 's'}
+                  </div>
+                )}
+              </div>
+              <div className="text-[10.5px] font-bold rounded-full px-2.5 py-1 bg-card/75 ring-1 ring-card text-ink-muted whitespace-nowrap">
+                {roleLabel[u.role]}
+              </div>
+            </div>
+            {u.role === 'supervisor' && <SupervisorProjects user={u} projects={projects} onSaved={refetch} />}
+            {/* Your own password is changed from Profile, which asks for the current one. */}
+            {u.id !== me?.id && <ResetPassword user={u} />}
+          </div>
+  )
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -297,33 +343,30 @@ export function AdminUsers() {
         </form>
       )}
 
-      <div className="stagger flex flex-col gap-2.5">
-        {users.map((u) => (
-          <div key={u.id} className="glass rounded-card p-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent-2 to-accent ring-2 ring-edge/80 flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0">
-                {u.initials}
-              </div>
-              <div className="flex-grow min-w-0">
-                <div className="text-[13.5px] font-bold truncate">{u.name}</div>
-                <div className="text-xs text-ink-muted mt-px">{u.phone}</div>
-                {u.role !== 'admin' && (
-                  <div className="text-[11px] text-ink-faint mt-px">
-                    {u.deliveryCount} bill{u.deliveryCount === 1 ? '' : 's'} across {u.projectsUploadedTo}{' '}
-                    project{u.projectsUploadedTo === 1 ? '' : 's'}
-                  </div>
-                )}
-              </div>
-              <div className="text-[10.5px] font-bold rounded-full px-2.5 py-1 bg-card/75 ring-1 ring-card text-ink-muted whitespace-nowrap">
-                {roleLabel[u.role]}
-              </div>
-            </div>
-            {u.role === 'supervisor' && <SupervisorProjects user={u} projects={projects} onSaved={refetch} />}
-            {/* Your own password is changed from Profile, which asks for the current one. */}
-            {u.id !== me?.id && <ResetPassword user={u} />}
-          </div>
-        ))}
+      <div className="mb-3">
+        <SearchField value={query} onChange={setQuery} placeholder="Search by name or phone number" />
       </div>
+
+      {query && team.length + demo.length === 0 && (
+        <div className="text-sm text-ink-muted">No one matches “{query}”.</div>
+      )}
+
+      {team.length > 0 && (
+        <>
+          <div className="text-xs font-bold text-ink-muted uppercase tracking-wide mb-2.5">Your team · {team.length}</div>
+          <div className="stagger flex flex-col gap-2.5 mb-5">{team.map(card)}</div>
+        </>
+      )}
+
+      {demo.length > 0 && (
+        <>
+          <div className="text-xs font-bold text-ink-muted uppercase tracking-wide">Demo accounts · {demo.length}</div>
+          <div className="text-[11.5px] text-ink-faint mt-1 mb-2.5 leading-snug">
+            Made at setup, not real people. The two demo logins are shared by everyone who taps “Try the demo”.
+          </div>
+          <div className="stagger flex flex-col gap-2.5">{demo.map(card)}</div>
+        </>
+      )}
     </AdminShell>
   )
 }

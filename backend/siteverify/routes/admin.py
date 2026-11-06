@@ -3,8 +3,10 @@ from sqlalchemy import func
 
 from .. import drive
 from ..auth import generate_password, require_role
+from .auth import MIN_PASSWORD_LENGTH
 from ..extensions import db
-from ..phones import find_user, tidy
+from ..phones import find_user, match_key, tidy
+from ..seed import DEMO_ACCOUNTS
 from ..models import Delivery, PasswordResetRequest, Project, ProjectAssignment, User, utcnow
 
 bp = Blueprint("admin", __name__, url_prefix="/api/admin")
@@ -64,6 +66,10 @@ def list_users():
         data["projectsUploadedTo"], data["deliveryCount"] = stats.get(user.id, (0, 0))
         if user.role == "supervisor":
             data["projectIds"] = sorted(assigned.get(user.id, []))
+        demo = DEMO_ACCOUNTS.get(match_key(user.phone))
+        data["isDemo"] = demo is not None
+        if demo:
+            data["demoNote"] = demo
         result.append(data)
     return jsonify({"users": result})
 
@@ -146,11 +152,26 @@ def reset_user_password(user_id):
     if user is None:
         return jsonify({"error": "User not found"}), 404
 
-    password = generate_password()
+    password, problem = _chosen_password()
+    if problem:
+        return jsonify({"error": problem}), 400
     user.replace_password(password)
     _close_requests(user)
     db.session.commit()
     return jsonify({"temporaryPassword": password})
+
+
+def _chosen_password():
+    """(the new password, an error): the one the admin typed, or a generated one if they left it
+    empty. Same rule as changing your own password: at least 8 characters."""
+    typed = ((request.get_json(silent=True) or {}).get("password") or "").strip()
+    if not typed:
+        return generate_password(), None
+    if len(typed) < MIN_PASSWORD_LENGTH:
+        return None, f"The new password must be at least {MIN_PASSWORD_LENGTH} characters"
+    if len(typed) > 128:
+        return None, "The new password is too long"
+    return typed, None
 
 
 def _close_requests(user: User) -> None:
@@ -181,7 +202,9 @@ def resolve_password_reset(request_id):
     if reset_request.status == "RESOLVED":
         return jsonify({"error": "Already resolved"}), 409
 
-    password = generate_password()
+    password, problem = _chosen_password()
+    if problem:
+        return jsonify({"error": problem}), 400
     reset_request.user.replace_password(password)
     _close_requests(reset_request.user)
     db.session.commit()

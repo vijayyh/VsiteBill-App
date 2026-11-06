@@ -18,7 +18,7 @@ Nothing in the backend or the website changed for it.
 | beta (default) | SiteVerify Beta | `in.sustaniq.siteverify.beta` | Installs **next to** the current app, for side-by-side testing |
 | production (`APP_VARIANT=production`) | SiteVerify | `in.sustaniq.siteverify` | Installs **over** the current Android app (same id, same signing key, higher versionCode 100) |
 
-Version `2.5.5`, versionCode `110` (the browser-based app is at 1.0.1, code 2).
+Version `2.5.6`, versionCode `111` (the browser-based app is at 1.0.1, code 2).
 
 ## What's where
 
@@ -112,6 +112,7 @@ Don't set `EXPO_PUBLIC_API_BASE` for a release build: it must use the live API.
 | 2.5.3 | 108 | beta | Light / dark / same-as-phone and five colour themes (Profile → Appearance); cleaner look; animated Welcome shown every time logged out (tap to skip); list and tab motion; crash recovery card (2026-11-05). arm64 only |
 | 2.5.4 | 109 | beta | Supervisors see only projects the admin assigns (admin Users → Edit); supervisors request a new password from Profile instead of changing it; a new password logs out older logins; photos load through the API (2026-11-06). arm64 only |
 | 2.5.5 | 110 | beta | Login: phone number in any format, remembered on the phone; a 15-minute wait after 5 wrong passwords; one "Try the demo" button opening a demo page (2026-11-06). arm64 only |
+| 2.5.6 | 111 | beta | Admin: type the new password (or let one be made up) when resetting or answering a request; Users split into "Your team" and "Demo accounts" with a search bar; Overview tiles 2×2 on narrow phones (2026-11-06). arm64 only |
 
 ## Signing
 

@@ -4,7 +4,8 @@ import { AdminShell } from '../../components/AdminShell'
 import { PaymentSheetAdmin } from '../../components/PaymentSheetAdmin'
 import { IconAlertTriangle, IconCheck } from '../../components/icons'
 import { btnPrimary } from '../../components/ui'
-import { api, useApiGet } from '../../lib/api'
+import { api, ApiError, useApiGet } from '../../lib/api'
+import { NewPasswordForm } from './NewPasswordForm'
 import type { AdminOverview, DriveStatus, PasswordResetRequest, SharedDrive } from '../../lib/types'
 
 export function AdminDashboard() {
@@ -18,6 +19,9 @@ export function AdminDashboard() {
     driveStatus?.connected ? '/api/admin/drive/shared-drives' : null,
   )
   const [resolving, setResolving] = useState<number | null>(null)
+  // The request whose new-password box is open, and the error from setting it.
+  const [answering, setAnswering] = useState<number | null>(null)
+  const [resolveError, setResolveError] = useState<string | null>(null)
   // Requests resolved on this screen, kept (with their new password) after they leave the
   // pending list, so the admin can still read the password out until they tap Done.
   const [resolved, setResolved] = useState<{ request: PasswordResetRequest; password: string }[]>([])
@@ -72,15 +76,20 @@ export function AdminDashboard() {
     }
   }
 
-  async function resolve(requestId: number) {
+  async function resolve(requestId: number, password: string) {
     setResolving(requestId)
+    setResolveError(null)
     try {
       const res = await api.post<{ temporaryPassword: string; request: PasswordResetRequest }>(
         `/api/admin/password-resets/${requestId}/resolve`,
+        { password },
       )
       setResolved((prev) => [...prev, { request: res.request, password: res.temporaryPassword }])
+      setAnswering(null)
       refetchOverview()
       refetchResets()
+    } catch (err) {
+      setResolveError(err instanceof ApiError ? err.message : 'Could not set the password. Try again.')
     } finally {
       setResolving(null)
     }
@@ -244,13 +253,23 @@ export function AdminDashboard() {
                       </button>
                     </div>
                   </div>
+                ) : answering === req.id ? (
+                  <NewPasswordForm
+                    name={req.user.name}
+                    busy={resolving === req.id}
+                    error={resolveError}
+                    onCancel={() => setAnswering(null)}
+                    onSubmit={(password) => void resolve(req.id, password)}
+                  />
                 ) : (
                   <button
-                    onClick={() => resolve(req.id)}
-                    disabled={resolving === req.id}
-                    className="mt-2.5 text-[12.5px] font-bold text-white bg-accent rounded-full px-4 py-2 shadow-soft disabled:opacity-60"
+                    onClick={() => {
+                      setAnswering(req.id)
+                      setResolveError(null)
+                    }}
+                    className="mt-2.5 text-[12.5px] font-bold text-white bg-accent rounded-full px-4 py-2 shadow-soft"
                   >
-                    {resolving === req.id ? 'Setting…' : 'Set new password'}
+                    Set new password
                   </button>
                 )}
               </div>

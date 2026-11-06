@@ -23,7 +23,7 @@ Profile → Appearance, `/api/health` and `/api/keepalive` (~0.1 s, server awake
 | API | Render web service `vsitebill-api`, free plan, kept awake by the keep-alive |
 | Database | Supabase **VsiteBilll-DB** (Singapore), free |
 | Photos | Supabase Storage bucket (S3 API), free |
-| Phone app | **2.5.5** (code 110), the final build of 2026-11-06 (login security steps 1–4): `native-app/SiteVerify-Beta-2.5.5.apk` on the new laptop (not in git); to be installed on the phone (2.5.4 was built earlier the same day) |
+| Phone app | **2.5.6** (code 111), built 2026-11-06: `native-app/SiteVerify-Beta-2.5.6.apk` on the new laptop (not in git); to be installed on the phone |
 | Payment sheet | Google Sheet **SiteVerify_Demo_Register** (Sheet1), connected on the live site |
 
 **Built and live (2026-11-03 → 11-05), all in both apps unless noted:**
@@ -99,6 +99,14 @@ blank there. The API now streams the photo itself (`storage.open_photo`), with a
 cache. Costs Render bandwidth (5 GB/month free; photos are ~200–400 KB).
 
 **Not done (the user's choice):** native "stagger" on My bills and the home screens.
+
+**Admin extras (2026-11-06, after step 4):** the admin can type the new password (or leave it empty
+for a made-up one) when resetting a user or answering a request (min 8 characters, same rule as
+your own; `NewPasswordForm` web + native). Users lists "Your team" and "Demo accounts" apart
+(`isDemo`/`demoNote` from `seed.DEMO_ACCOUNTS`, by last 10 digits) with a search by name or phone.
+Phone Overview tiles were one per row on narrow phones (48.5% + gap overflowed): now 2×2.
+Not done, by design: showing users' current passwords (only hashes are stored; explained to the
+user, who may want "last admin-set password until the user changes it" later).
 
 **Next:** login security is finished (steps 1–4). APK 2.5.5 (built, signed, checked) carries all four steps; the
 user installs it on the phone. APK 2.5.4
@@ -459,6 +467,14 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-06 (late) — Admin: typed passwords, demo accounts apart, user search; tile fix (new laptop)
+
+- As in "Where we left off". Tests: 4 new (typed password ×3, demo flags). Local check, website:
+  typed password on a request and from Users (short one greyed out), Make one up, search by name /
+  number / no match, light and dark. Phone app (emulator, also narrowed to 360 dp): tiles 2×2,
+  typed password on a request, Make one up from Users, sections, badges, search. Temporary local
+  users removed, demo passwords restored. APK 2.5.6 built.
 
 ### 2026-11-06 (night) — Login security step 4: Try the demo page (new laptop)
 

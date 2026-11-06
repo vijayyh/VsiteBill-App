@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { StyleSheet, TextInput, View } from 'react-native'
 import { AdminField, AdminShell } from '../../../components/AdminShell'
+import { NewPasswordForm } from '../../../components/NewPasswordForm'
 import { SelectField } from '../../../components/SelectField'
 import { T } from '../../../components/T'
-import { PrimaryButton, SecondaryButton, Tap } from '../../../components/ui'
+import { PrimaryButton, SearchField, SecondaryButton, Tap } from '../../../components/ui'
 import { api, ApiError, useApiGet } from '../../../lib/api'
 import { useSession, type Role } from '../../../lib/session'
 import { alpha, colors, edge, glass, navyGradient, radii, ring, shadowSoft, surface } from '../../../lib/theme'
@@ -127,16 +128,18 @@ function ResetPassword({ user }: { user: AdminUser }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  async function reset() {
+  async function reset(chosen: string) {
     setStep('busy')
     setError(null)
     try {
-      const res = await api.post<{ temporaryPassword: string }>(`/api/admin/users/${user.id}/reset-password`)
+      const res = await api.post<{ temporaryPassword: string }>(`/api/admin/users/${user.id}/reset-password`, {
+        password: chosen,
+      })
       setPassword(res.temporaryPassword)
       setStep('done')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not reset the password')
-      setStep('idle')
+      setStep('confirm')
     }
   }
 
@@ -160,36 +163,28 @@ function ResetPassword({ user }: { user: AdminUser }) {
     )
   }
 
+  if (step !== 'idle') {
+    return (
+      <NewPasswordForm
+        name={user.name}
+        busy={step === 'busy'}
+        error={error}
+        onCancel={() => {
+          setStep('idle')
+          setError(null)
+        }}
+        onSubmit={(chosen) => void reset(chosen)}
+      />
+    )
+  }
+
   return (
     <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-      {step === 'idle' ? (
-        <Tap onPress={() => setStep('confirm')} style={[styles.chip, { backgroundColor: colors.infoBg }]}>
-          <T size={12} weight={700} color={colors.accentInk}>
-            Reset password
-          </T>
-        </Tap>
-      ) : (
-        <>
-          <T size={12} color={colors.inkMuted}>
-            Their current password will stop working.
-          </T>
-          <Tap onPress={() => setStep('idle')} style={{ paddingHorizontal: 8, paddingVertical: 6 }}>
-            <T size={12} weight={600} color={colors.inkMuted}>
-              Cancel
-            </T>
-          </Tap>
-          <Tap onPress={() => void reset()} disabled={step === 'busy'} style={[styles.chip, { backgroundColor: colors.accent }, step === 'busy' && { opacity: 0.6 }]}>
-            <T size={12} weight={700} color={colors.white}>
-              {step === 'busy' ? 'Resetting…' : 'Reset'}
-            </T>
-          </Tap>
-        </>
-      )}
-      {error ? (
-        <T size={12} weight={600} color={colors.warningText}>
-          {error}
+      <Tap onPress={() => setStep('confirm')} style={[styles.chip, { backgroundColor: colors.infoBg }]}>
+        <T size={12} weight={700} color={colors.accentInk}>
+          Reset password
         </T>
-      ) : null}
+      </Tap>
     </View>
   )
 }
@@ -210,6 +205,64 @@ export default function AdminUsers() {
   const phoneRef = useRef<TextInput>(null)
 
   const users = data?.users ?? []
+  // Search by name, or by phone number however it's typed (spaces, +91 or not). Web: Users.tsx.
+  const [query, setQuery] = useState('')
+  const words = query.trim().toLowerCase()
+  const digits = words.replace(/\D/g, '')
+  const matches = (u: AdminUser) =>
+    !words || u.name.toLowerCase().includes(words) || (digits.length >= 3 && u.phone.replace(/\D/g, '').includes(digits))
+  const shown = users.filter(matches)
+  const team = shown.filter((u) => !u.isDemo)
+  const demo = shown.filter((u) => u.isDemo)
+
+  const card = (u: AdminUser) => (
+    <View key={u.id} style={[glass, styles.user]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={styles.avatar}>
+                <T size={12} weight={700} color={colors.white}>
+                  {u.initials}
+                </T>
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                  <T size={13.5} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
+                    {u.name}
+                  </T>
+                  {u.isDemo ? (
+                    <View style={styles.demoBadge}>
+                      <T size={10} weight={700} color={colors.warningText} style={{ letterSpacing: 0.4 }}>
+                        DEMO
+                      </T>
+                    </View>
+                  ) : null}
+                </View>
+                {u.demoNote ? (
+                  <T size={11} color={colors.inkFaint} style={{ marginTop: 1 }}>
+                    {u.demoNote}
+                  </T>
+                ) : null}
+                <T size={12} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 1 }}>
+                  {u.phone}
+                </T>
+                {u.role !== 'admin' ? (
+                  <T size={11} color={colors.inkFaint} style={{ marginTop: 1 }}>
+                    {u.deliveryCount} bill{u.deliveryCount === 1 ? '' : 's'} across {u.projectsUploadedTo} project
+                    {u.projectsUploadedTo === 1 ? '' : 's'}
+                  </T>
+                ) : null}
+              </View>
+              <View style={styles.role}>
+                <T size={10.5} weight={700} color={colors.inkMuted}>
+                  {roleLabel[u.role]}
+                </T>
+              </View>
+            </View>
+            {u.role === 'supervisor' ? <SupervisorProjects user={u} projects={projects} onSaved={refetch} /> : null}
+            {/* Your own password is changed from Profile, which asks for the current one. */}
+            {u.id !== me?.id ? <ResetPassword user={u} /> : null}
+          </View>
+  )
+
 
   async function submit() {
     // The web form's `required` fields: an empty one is focused instead of submitting.
@@ -307,46 +360,43 @@ export default function AdminUsers() {
         </View>
       )}
 
-      <View style={{ gap: 10 }}>
-        {users.map((u) => (
-          <View key={u.id} style={[glass, styles.user]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={styles.avatar}>
-                <T size={12} weight={700} color={colors.white}>
-                  {u.initials}
-                </T>
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <T size={13.5} weight={700} numberOfLines={1}>
-                  {u.name}
-                </T>
-                <T size={12} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 1 }}>
-                  {u.phone}
-                </T>
-                {u.role !== 'admin' ? (
-                  <T size={11} color={colors.inkFaint} style={{ marginTop: 1 }}>
-                    {u.deliveryCount} bill{u.deliveryCount === 1 ? '' : 's'} across {u.projectsUploadedTo} project
-                    {u.projectsUploadedTo === 1 ? '' : 's'}
-                  </T>
-                ) : null}
-              </View>
-              <View style={styles.role}>
-                <T size={10.5} weight={700} color={colors.inkMuted}>
-                  {roleLabel[u.role]}
-                </T>
-              </View>
-            </View>
-            {u.role === 'supervisor' ? <SupervisorProjects user={u} projects={projects} onSaved={refetch} /> : null}
-            {/* Your own password is changed from Profile, which asks for the current one. */}
-            {u.id !== me?.id ? <ResetPassword user={u} /> : null}
-          </View>
-        ))}
+      <View style={{ marginBottom: 12 }}>
+        <SearchField value={query} onChange={setQuery} placeholder="Search by name or phone number" />
       </View>
+
+      {query && team.length + demo.length === 0 ? (
+        <T size={14} color={colors.inkMuted}>
+          No one matches “{query}”.
+        </T>
+      ) : null}
+
+      {team.length > 0 ? (
+        <View style={{ marginBottom: 20 }}>
+          <T size={12} weight={700} color={colors.inkMuted} style={styles.section}>
+            {`Your team · ${team.length}`}
+          </T>
+          <View style={{ gap: 10 }}>{team.map(card)}</View>
+        </View>
+      ) : null}
+
+      {demo.length > 0 ? (
+        <View>
+          <T size={12} weight={700} color={colors.inkMuted} style={[styles.section, { marginBottom: 4 }]}>
+            {`Demo accounts · ${demo.length}`}
+          </T>
+          <T size={11.5} lh={1.4} color={colors.inkFaint} style={{ marginBottom: 10 }}>
+            Made at setup, not real people. The two demo logins are shared by everyone who taps “Try the demo”.
+          </T>
+          <View style={{ gap: 10 }}>{demo.map(card)}</View>
+        </View>
+      ) : null}
     </AdminShell>
   )
 }
 
 const styles = StyleSheet.create({
+  section: { textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 10 },
+  demoBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: colors.warningBg, flexShrink: 0 },
   created: {
     backgroundColor: alpha(colors.successBg, 0.9),
     ...ring(1, colors.successBorder),

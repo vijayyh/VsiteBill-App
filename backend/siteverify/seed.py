@@ -5,6 +5,14 @@ from .models import Project, ProjectAssignment, User
 
 DEMO_PASSWORD = "demo1234"
 
+# The accounts made here, by the last 10 digits of their number: shared demo logins and the starter
+# admin, not real people. The admin's Users screen lists them apart.
+DEMO_ACCOUNTS = {
+    "9820000001": "Try the demo: Site Supervisor",
+    "9820000002": "Try the demo: Office / Accountant",
+    "9820000009": "Starter admin made at setup",
+}
+
 
 def seed_if_empty():
     """Creates the two demo accounts and the starter project list on first run.

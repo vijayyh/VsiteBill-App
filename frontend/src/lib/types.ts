@@ -158,6 +158,9 @@ export interface AdminUser {
   deliveryCount: number
   /** Supervisors only: the projects an admin assigned them (they see and send bills to these). */
   projectIds?: string[]
+  /** A demo login or the starter admin made at setup (not a real person), and what it is. */
+  isDemo?: boolean
+  demoNote?: string
 }
 
 export interface AdminOverview {

@@ -120,3 +120,13 @@ def test_locally_the_dev_secret_is_fine(monkeypatch, tmp_path):
 
 def test_throttle_constants():
     assert throttle.MAX_TRIES == 5 and throttle.LOCK_MINUTES == 15
+
+
+def test_users_list_marks_the_demo_accounts(client, login):
+    admin = login("admin")
+    client.post("/api/admin/users", json={"name": "Real Person", "phone": "9876500000", "role": "accountant"}, headers=admin)
+    users = {u["name"]: u for u in client.get("/api/admin/users", headers=admin).get_json()["users"]}
+    assert users["Real Person"]["isDemo"] is False and "demoNote" not in users["Real Person"]
+    assert users["Ramesh Patil"]["isDemo"] is True
+    assert users["Ramesh Patil"]["demoNote"] == "Try the demo: Site Supervisor"
+    assert users["Vijay"]["demoNote"] == "Starter admin made at setup"

@@ -3,12 +3,13 @@ import * as WebBrowser from 'expo-web-browser'
 import { useRef, useState } from 'react'
 import { Linking, ScrollView, StyleSheet, View } from 'react-native'
 import { AdminShell } from '../../../components/AdminShell'
+import { NewPasswordForm } from '../../../components/NewPasswordForm'
 import { PaymentSheetAdmin } from '../../../components/PaymentSheetAdmin'
 import { IconAlertTriangle, IconCheck } from '../../../components/icons'
 import { SelectField } from '../../../components/SelectField'
 import { T } from '../../../components/T'
 import { PrimaryButton, Tap } from '../../../components/ui'
-import { api, useApiGet } from '../../../lib/api'
+import { api, ApiError, useApiGet } from '../../../lib/api'
 import { alpha, clay, colors, glass, radii, shadowSoft, surface } from '../../../lib/theme'
 import type { AdminOverview, DriveStatus, PasswordResetRequest, SharedDrive } from '../../../lib/types'
 
@@ -43,6 +44,9 @@ export default function AdminOverviewScreen() {
   const drive = useApiGet<DriveStatus>('/api/admin/drive/status')
   const sharedDrives = useApiGet<{ sharedDrives: SharedDrive[] }>(drive.data?.connected ? '/api/admin/drive/shared-drives' : null)
   const [resolving, setResolving] = useState<number | null>(null)
+  // The request whose new-password box is open, and the error from setting it.
+  const [answering, setAnswering] = useState<number | null>(null)
+  const [resolveError, setResolveError] = useState<string | null>(null)
   // Requests resolved on this screen, kept (with their new password) after they leave the pending
   // list, so the admin can still read the password out until they tap Done.
   const [resolved, setResolved] = useState<{ request: PasswordResetRequest; password: string }[]>([])
@@ -90,15 +94,20 @@ export default function AdminOverviewScreen() {
     }
   }
 
-  async function resolve(requestId: number) {
+  async function resolve(requestId: number, password: string) {
     setResolving(requestId)
+    setResolveError(null)
     try {
-      const res = await api.post<{ temporaryPassword: string; request: PasswordResetRequest }>(`/api/admin/password-resets/${requestId}/resolve`)
+      const res = await api.post<{ temporaryPassword: string; request: PasswordResetRequest }>(
+        `/api/admin/password-resets/${requestId}/resolve`,
+        { password },
+      )
       setResolved((prev) => [...prev, { request: res.request, password: res.temporaryPassword }])
+      setAnswering(null)
       overview.refetch()
       resets.refetch()
-    } catch {
-      // Leave the button to try again.
+    } catch (err) {
+      setResolveError(err instanceof ApiError ? err.message : 'Could not set the password. Try again.')
     } finally {
       setResolving(null)
     }
@@ -264,14 +273,24 @@ export default function AdminOverviewScreen() {
                         </Tap>
                       </View>
                     </View>
+                  ) : answering === req.id ? (
+                    <NewPasswordForm
+                      name={req.user.name}
+                      busy={resolving === req.id}
+                      error={resolveError}
+                      onCancel={() => setAnswering(null)}
+                      onSubmit={(password) => void resolve(req.id, password)}
+                    />
                   ) : (
                     <PrimaryButton
-                      onPress={() => void resolve(req.id)}
-                      disabled={resolving === req.id}
+                      onPress={() => {
+                        setAnswering(req.id)
+                        setResolveError(null)
+                      }}
                       style={{ alignSelf: 'flex-start', marginTop: 10, paddingHorizontal: 16, paddingVertical: 8, boxShadow: shadowSoft }}
                     >
                       <T size={12.5} weight={700} color={colors.white}>
-                        {resolving === req.id ? 'Setting…' : 'Set new password'}
+                        Set new password
                       </T>
                     </PrimaryButton>
                   )}
@@ -289,7 +308,9 @@ const styles = StyleSheet.create({
   driveCard: { borderRadius: radii.card, padding: 16, marginBottom: 20 },
   okIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.successBg, alignItems: 'center', justifyContent: 'center' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
-  tile: { width: '48.5%', flexGrow: 1, borderRadius: radii.card, padding: 14 },
+  // Two per row on any phone width: a basis well under half leaves room for the 10 pt gap (48.5% + gap
+  // overflowed narrow phones, one tile per row), and flexGrow fills the rest evenly.
+  tile: { flexBasis: '40%', flexGrow: 1, borderRadius: radii.card, padding: 14 },
   warnTile: {
     backgroundColor: alpha(colors.warningBg, 0.85),
     boxShadow: shadowSoft,

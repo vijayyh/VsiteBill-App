@@ -7,7 +7,69 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-05 (new laptop: keep-awake pinger)_
+_Last updated: 2026-11-06 (new laptop). Read this block first; the dated notes under "Earlier notes"
+are history._
+
+### Current state (2026-11-06)
+
+**Everything is on `main`, pushed, deployed and checked on the live site.** CI green; the live
+website and API run the latest code. Last checked 2026-11-05/06 on the live site: Welcome (tap to
+skip), Office and Site Supervisor demo logins, Office home with real data, Review → Payments,
+Profile → Appearance, `/api/health` and `/api/keepalive` (~0.1 s, server awake).
+
+| Piece | Where / version |
+|---|---|
+| Website | Render static site `VsiteBill-App` (auto-deploys after CI; check it did) |
+| API | Render web service `vsitebill-api`, free plan, kept awake by the keep-alive |
+| Database | Supabase **VsiteBilll-DB** (Singapore), free |
+| Photos | Supabase Storage bucket (S3 API), free |
+| Phone app | **2.5.3** (code 108), installed on the user's phone; `native-app/SiteVerify-Beta-2.5.3.apk` on the new laptop (not in git) |
+| Payment sheet | Google Sheet **SiteVerify_Demo_Register** (Sheet1), connected on the live site |
+
+**Built and live (2026-11-03 → 11-05), all in both apps unless noted:**
+1. **Payments** (office Review → Bills | Payments): queue of bills approved for payment, sorted by
+   priority (Critical/High/Medium/Low/Unassigned) then earliest due date; tabs Pending / Due soon
+   (≤ 7 days) / Past due / Completed. Due date = bill date + 30 days unless the office sets one.
+   **Paid is read back from the sheet's Status** (+ Pay Receipts as the reference), at most once a
+   minute; **verified on the live sheet 2026-11-05** (PAY-0003 → Completed, then back to Pending).
+   The sheet also gets Priority / Due Date / Days Left / Urgency columns (Q:T on the demo register).
+2. **Themes:** Profile → Appearance → Theme (Light / Dark / Same as phone) and Colour (Navy default,
+   Petrol, Evergreen, Graphite, Terracotta), compact rounded menus, saved per device. Contrast
+   ≥ 4.5:1 in every pairing. Cleaner look: clay stat tiles, taller tabs, one Notice style, login
+   with Show/Hide password.
+3. **Motion:** animated Welcome picture (after the splash, follows the colour theme, tap it to skip
+   to login), shown **every time the app opens logged out**; screens fade in (web), lists stagger,
+   the tab pill glides, buttons press in. Off with the phone's "reduce motion".
+4. **Crash safety:** a crashed screen shows "Something went wrong" (Try again / Go to home)
+   instead of a blank page or frozen app.
+5. **Keep-alive (server only):** the API pings its own `/api/keepalive` every 10 minutes (Render
+   would sleep after 15; the `SELECT 1` keeps Supabase active). **Confirmed in Render's logs**:
+   started 10:17:30 on 2026-11-05, pings 200 every 10 min.
+6. Earlier this month: multi-page bills, Android back fixes, expired-login handling (waiting bills
+   kept), Vision billing fixed + 990 readings/month cap.
+
+**Outage to remember (2026-11-05, ~09:35–10:20):** the first keep-alive started its thread in
+gunicorn's *master*; the worker forked mid-HTTPS-ping inherited a held OpenSSL lock, so password
+checks (logins) hung → "Could not reach the server" / CORS error, while health checks still
+answered. Fixed in 8e4c260 (`post_worker_init`). **Never start threads in the gunicorn master;
+after any server change, test a real (demo-button) login on the live site, not just health.**
+
+**Limits to respect (the user wants to stay on free plans):**
+- Render: 750 free instance hours/month per **workspace**, shared by all free web services. The
+  always-awake API uses ≤ 744. **`resumepro-backend` (another free web service in the same
+  workspace) must be moved to another workspace or removed** (the user said they will), and no
+  other free web service may be added here, or every free service is paused until month end.
+  Billing page: 5.28 h used on 2026-11-05; no card on file (no charges, pauses instead).
+- Others as in open item 0 (Supabase storage is the first to fill; Vision 990 readings/month).
+
+**Deliberately not done (the user's choice):** login security (rate limiting, logging out other
+devices on password change, refusing a missing JWT secret) — "not for now" (2026-11-05). Native
+"stagger" on My bills and the home screens (only the 4 main lists have it).
+
+**Next:** the user is starting a **new topic** (2026-11-06). Before anything else: `git pull`,
+read CLAUDE.md, start the previews, and keep the "check the live login after a server change" rule.
+
+### Earlier notes (history, newest first)
 
 **2026-11-05 (new laptop): live logins broke for ~30 min and were fixed.** The first keep-alive
 started its pinger in gunicorn's master (`when_ready`): the worker was forked mid-HTTPS-ping and
@@ -278,11 +340,9 @@ production photo bucket; blank them in the environment when creating test bills.
    Drive), with folders for all 3 projects (checked 2026-10-03).
 4b. ~~After a deploy, people keep seeing the old version until they reload once more~~: fixed
    2026-10-03 with an "A new version of SiteVerify is ready — Update" banner (see session log).
-5. The `vsitebill-api` web service is on Render's **free plan**: it sleeps after 15 min idle, so the
-   first login/send/match after a quiet spell is slow. Undecided options: (a) a paid instance,
-   which never sleeps (the proper fix before real use); (b) a free uptime pinger hitting
-   `/api/health` every 5 min, which keeps it awake within the 750 free hours/month; (c) the app
-   pings the server as soon as it opens and shows "Starting up…" instead of a frozen button.
+5. ~~Free-plan sleep~~: done 2026-11-05 with the built-in keep-alive (`siteverify/keepalive.py`,
+   `/api/keepalive` every 10 min from gunicorn's `post_worker_init`). Watch Render's free hours:
+   only one free web service may live in this workspace (see "Current state").
 6. **OCR: live on the web app since 2026-10-10; native app 2.1.0 built 2026-10-11.** The
    original plan, kept for reference. Goal: when a supervisor photographs a bill, the
    vendor / item / quantity / PO fields fill themselves in. Plan:
@@ -364,6 +424,22 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-05/06 — Live checks: keep-alive logs, Paid read-back, final pass (new laptop)
+
+- **Render logs:** the fixed keep-alive started once at 10:17:30 (instance `lc6t`) and pinged
+  `/api/keepalive` → 200 at 10:17:31 and 10:27:31. The broken version (`jf4pd`) shows repeated
+  start lines (hung workers being replaced) and 503s from pinging before Render routed to it.
+- **Paid read-back on the real sheet (with the user's OK):** SiteVerify_Demo_Register row 6
+  (PAY-0003) Status → Paid, Pay Receipts → TEST-UTR → the live Payments showed it under Completed
+  ("Paid Today, 10:40 AM", "Ref TEST-UTR"). Both cells cleared again → back under Pending after
+  the app's once-a-minute read. Sheet and app as before.
+- **Render billing:** Hobby plan, no card; 5.28 / 750 free hours, 20 MB / 5 GB bandwidth, 6 / 500
+  build minutes. Workspace also has `resumepro-backend` (free web service) → the user will move or
+  remove it.
+- **Final live pass:** Welcome + tap to skip, Office and Supervisor demo logins, Office home (real
+  data), Payments, Profile; no errors. Phone app 2.5.3 installed by the user ("Same as phone" still
+  to be tried on the phone).
 
 ### 2026-11-04 (night) — Crash safety (new laptop)
 

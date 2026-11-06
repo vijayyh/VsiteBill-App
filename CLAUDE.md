@@ -110,3 +110,34 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   the browser shows them 5h30m off.
 - The `.claude/launch.json` backend path is the Windows venv (`backend/.venv/Scripts/python.exe`).
   On macOS/Linux it is `backend/.venv/bin/python`.
+- **After any server change, test a real login on the live site** (a demo-role button), not just
+  `/api/health`. On 2026-11-05 logins were down ~45 min while health checks still answered.
+- **Never start threads (or open network connections) in gunicorn's master process** (`when_ready`,
+  module level of `gunicorn.conf.py`). A worker forked mid-HTTPS-call inherits a held OpenSSL lock
+  and hangs on the next password check. Background work goes in `post_worker_init`.
+- **Keep-alive:** `backend/siteverify/keepalive.py` pings the API's own `/api/keepalive` every
+  10 min on Render (only where `RENDER_EXTERNAL_URL` is set; off with `KEEPALIVE=off`). It keeps
+  Render (15-min sleep) and Supabase awake. It uses ≤ 744 of Render's **750 free hours per
+  workspace**: no other free web service may run in this Render workspace. The user wants to stay
+  on free plans.
+- **Themes (light/dark + 5 colours) — colours are tokens, never hard-coded.**
+  - Web: tokens in `frontend/src/index.css` (`:root[data-theme="dark"]`, `:root[data-accent="…"]`),
+    set by `src/lib/theme.ts` and before first paint by a script in `index.html`. Use `accent` for
+    fills with white text, `accent-ink` for links and icons on the page, `card` / `edge` / `line`
+    / `solid` instead of white/black, `brand` for big brand surfaces (Welcome). `dark:` variants
+    exist for the few Tailwind palette colours.
+  - Native: `native-app/src/lib/theme.ts` builds `colors` once at start from the saved choice;
+    `lib/appearance.ts` saves and reloads the app. Use `colors.*`, `surface()`, `edge()`, `line()`,
+    `accentShade()`; never `'rgba(255,255,255,…)'` for surfaces.
+  - **Check every new or changed screen in light and dark**, and white text only on `accent` fills.
+  - The opening splash stays navy whatever the theme (it must match the Android native splash).
+- **Motion:** respect "reduce motion" (web: the global `prefers-reduced-motion` rule in index.css;
+  native: Reanimated follows it). Screen fades are opacity-only, because moving a screen drags its
+  fixed bottom bar. New list containers: add `stagger` (web) / `ItemIn` (native).
+- **Crash safety:** each web screen is wrapped in `CrashGuard` (App.tsx `ScreenFade`); native uses
+  `components/CrashCard.tsx` as Expo Router's `ErrorBoundary`. Don't remove them.
+- **Welcome** shows every time the app opens logged out (tap the picture to skip); logged-in users
+  skip it. There is no "seen once" flag any more.
+- **Payments:** "Paid" comes from the payment sheet's Status column (read at most once a minute);
+  the app never writes Status or Pay Receipts. Testing on the real sheet needs the user's OK and
+  must be undone afterwards.

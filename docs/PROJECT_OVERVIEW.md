@@ -30,15 +30,25 @@ SiteVerify replaces the paper chase:
    manager works from the sheet: rows are coloured by Status (yellow = new, brown = Pending, orange
    = On hold, green = Paid with the receipt attached, grey = Rejected) and they set Paid and attach
    the payment slip there. The app never writes Status or Pay Receipts.
+   The office's **Payments** queue (Review → Payments) lists the approved bills in paying order:
+   priority (Critical / High / Medium / Low / Unassigned, set by the office) then the earliest due
+   date (the bill date + 30 days unless the office sets one), in Pending / Due soon (≤ 7 days) /
+   Past due / Completed tabs. A bill is **Completed** when its Status in the sheet is Paid (read
+   back at most once a minute), with the Pay Receipts value as its reference. If the sheet has
+   Priority / Due Date / Days Left / Urgency headings, the app fills them in.
 5. The **admin** manages user accounts, projects, password resets, the Drive connection and the
    payment sheet, and can see every bill across all projects.
+
+Every user can pick the look in **Profile → Appearance**: Theme (Light / Dark / Same as phone) and
+Colour (Navy, Petrol, Evergreen, Graphite, Terracotta), saved on the device. The app opens on an
+animated Welcome screen whenever nobody is logged in (tap the picture to skip to the login page).
 
 ## Users and roles
 
 | Role | Can do |
 |---|---|
 | Site supervisor | Pick a project → take/choose a photo → enter bill details → send (offline-capable). Sees all of their own bills (never other supervisors'), and gets an alert when one is flagged or matched. Can't edit or review bills. |
-| Office / accountant | Dashboard with Pending / Flagged / Matched-this-month counts. Per-project gallery (All / Pending / Flagged / Matched). Review a bill (two tabs: Bill and Payment), edit details, flag or match it, save it to Drive, approve a matched bill for payment on the Payment tab (it becomes a row in the payment sheet), and see its history (what the supervisor changed from the photo reading, and every later edit). Open the Drive archive and each project's folder, view-only. |
+| Office / accountant | Dashboard with Pending / Flagged / Matched-this-month counts. Per-project gallery (All / Pending / Flagged / Matched). Review a bill (two tabs: Bill and Payment), edit details, flag or match it, save it to Drive, approve a matched bill for payment on the Payment tab (it becomes a row in the payment sheet), set its payment priority and due date, work through the Payments queue (Review → Payments), and see its history (what the supervisor changed from the photo reading, and every later edit). Open the Drive archive and each project's folder, view-only. |
 | Admin | Overview stats, create users, reset any user's password (or answer a forgot-password request), create projects and edit their name/colour, connect Google Drive (and pick a Shared Drive) and the payment sheet, view all bills and open any of them (same review screen as the office, with its history). |
 
 Login is by phone number + password. There's no SMS or email: "Forgot password" files a request
@@ -95,14 +105,14 @@ the bill don't change that row).
 |---|---|
 | `users` | name, initials, phone (login), password hash, role (`supervisor`/`accountant`/`admin`) |
 | `projects` | id (`kh-014`), code (`KH-PRJ-014`), name, colour; Drive folder id + next bill number |
-| `deliveries` | one bill: project, uploader, vendor, bill no. and date, PO no., taxable amount, CGST/SGST/IGST, total, ordered qty, note, status, photo filename, upload time, Drive file id/link/sync time. `item` and `delivered` are a summary of its items (names joined, quantities added up) |
+| `deliveries` | one bill: project, uploader, vendor, bill no. and date, PO no., taxable amount, CGST/SGST/IGST, total, ordered qty, note, status, photo filename, upload time, Drive file id/link/sync time, payment priority and due date (empty = Unassigned / bill date + 30 days). `item` and `delivered` are a summary of its items (names joined, quantities added up) |
 | `delivery_items` | the goods on a bill, one row per line of its table (one for a single-item bill): description, quantity, unit, rate, amount, in printed order |
 | `bill_changes` | each save of a bill, only ever added to: who, when, and each value from → to ("sent": what the supervisor changed from the photo reading; "edited": an office/admin save, including status and note) |
 | `ocr_scans` | each reading of a bill photo (all the text found, plus everything read off it and how sure it was), linked to the bill it became once sent, so OCR output can be compared with what the office confirmed |
 | `password_reset_requests` | "forgot password" requests and who resolved them |
 | `google_drive_account` | the single connected Google account (refresh token, the permissions it granted, root folder, chosen Shared Drive) |
 | `payment_sheet` | the connected payment sheet: spreadsheet id, tab, the heading row and where each column is, the next Pay ID number |
-| `payment_approvals` | a bill approved for payment (one per bill): Pay ID, category, bank details, bill amount, on hold / advance / TDS, its sheet row, who approved it and when |
+| `payment_approvals` | a bill approved for payment (one per bill): Pay ID, category, bank details, bill amount, on hold / advance / TDS, its sheet row, who approved it and when; and what the sheet says: its Status, when the app first saw it Paid, and the receipt/UTR as the payment reference |
 | `vendor_bank_details` | each vendor's bank details as last entered, to fill in the next approval |
 | `drive_oauth_state` | short-lived PKCE verifier between "Connect Drive" and Google's callback |
 
@@ -114,15 +124,17 @@ Schema changes go through Flask-Migrate (`backend/migrations/`); see the README.
 |---|---|
 | `/api/auth` | `POST /login`, `GET /me`, `POST /change-password`, `POST /forgot-password` |
 | `/api/projects` | list (with pending/flagged/matched counts), get one, list a project's bills |
-| `/api` | `GET /deliveries` (across projects; supervisors get only their own), `POST /projects/<id>/deliveries` (upload), `GET /deliveries/<id>` (supervisors: own only), `PATCH /deliveries/<id>`, `GET /deliveries/<id>/changes` (the bill's history) and `POST /deliveries/<id>/save-to-drive` (accountant + admin) |
+| `/api` | `GET /deliveries` (across projects; supervisors get only their own), `POST /projects/<id>/deliveries` (upload), `GET /deliveries/<id>` (supervisors: own only), `PATCH /deliveries/<id>` (also payment priority and due date), `GET /deliveries/<id>/changes` (the bill's history) and `POST /deliveries/<id>/save-to-drive` (accountant + admin) |
 | `/api/notifications` | list, unread count, mark one / all read |
 | `/api/ocr` | `GET /status` (is bill reading set up), `POST /bill` (read a bill photo: vendor, bill no. and date, PO number, the items table and the amounts, each with a confidence) |
 | `/api/payment-sheet` | `GET` (is it set up, where is it, the categories; accountant + admin), `POST` (connect by link: checks the headings, sets up colours and the Status dropdown; admin), `DELETE` (admin) |
 | `/api/deliveries/<id>/payment` | `GET` (the vendor's remembered bank details), `POST` (approve a matched bill for payment: adds its sheet row; accountant + admin) |
+| `/api/payments` | `GET` the payment queue in paying order, with paid status read back from the sheet (`?refresh=1` forces a read; accountant + admin) |
 | `/api/office` | `GET /stats` (pending, flagged, matched this month), `GET /drive` (read-only Drive links; accountant + admin) |
 | `/api/admin` | overview, all bills, users (create, reset password), password-reset requests, projects (create, edit), Drive (status, connect, callback, disconnect, shared drives) |
 | `/uploads/<file>` | login-protected photo access (redirects to a signed storage URL) |
-| `/api/health` | uptime check used by Render |
+| `/api/health` | uptime check used by Render and the opening splash |
+| `/api/keepalive` | runs `SELECT 1`; called every 10 min by the API itself (`siteverify/keepalive.py`) so the free Render service and Supabase don't sleep |
 
 ## Deployment
 
@@ -134,7 +146,9 @@ Schema changes go through Flask-Migrate (`backend/migrations/`); see the README.
 | Photos | Supabase project → Storage bucket `siteverify-bills` |
 | Google OAuth client | Google Cloud Console (Workspace domain `sustaniq.in`, consent screen "Internal") |
 
-Both Render services auto-deploy on every push to `main`. The Render services are **not**
+Both Render services auto-deploy on every push to `main` once CI passes. The API stays awake
+through its own keep-alive, which uses up to 744 of the workspace's 750 free instance hours a
+month, so no other free web service can share this Render workspace. The Render services are **not**
 Blueprint-synced: `render.yaml` documents the setup, but env vars and commands are changed in the
 Render dashboard.
 
@@ -149,6 +163,8 @@ Render dashboard.
 | `FRONTEND_URL` | where the Drive OAuth flow sends the admin back to |
 | `S3_ENDPOINT_URL`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET`, `S3_REGION` | photo storage. Unset locally, which means local disk |
 | `GOOGLE_VISION_API_KEY` | reading bill photos (OCR) with Google Cloud Vision. Unset means the bill form isn't filled in automatically |
+| `RENDER_EXTERNAL_URL` | set by Render itself; where it's set, the keep-alive pings it every 10 min |
+| `KEEPALIVE`, `KEEPALIVE_MINUTES` | optional: `KEEPALIVE=off` stops the keep-alive; the interval defaults to 10 |
 
 The frontend's only setting is `VITE_API_BASE`, the backend URL; locally it defaults to `:5000`.
 

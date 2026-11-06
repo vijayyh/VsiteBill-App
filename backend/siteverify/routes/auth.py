@@ -1,6 +1,7 @@
 from flask import Blueprint, g, jsonify, request
 
-from .. import notify
+from .. import notify, throttle
+from ..phones import find_user, match_key
 from ..auth import issue_token, login_required
 from ..extensions import db
 from ..models import PasswordResetRequest, User
@@ -13,12 +14,38 @@ def login():
     data = request.get_json(silent=True) or {}
     phone = (data.get("phone") or "").strip()
     password = data.get("password") or ""
+    key = match_key(phone)
 
-    user = User.query.filter_by(phone=phone).first()
+    wait = throttle.seconds_locked(key)
+    if wait:
+        return _locked(wait)
+
+    # Unknown numbers count too, so the answer never shows which numbers have accounts.
+    user = find_user(phone)
     if user is None or not user.check_password(password):
-        return jsonify({"error": "Incorrect phone number or password"}), 401
+        left = throttle.record_failure(key)
+        if left == 0:
+            return _locked(throttle.LOCK_MINUTES * 60)
+        message = "Incorrect phone number or password."
+        if left <= 2:
+            message += f" {left} {'try' if left == 1 else 'tries'} left, then a {throttle.LOCK_MINUTES}-minute wait."
+        return jsonify({"error": message}), 401
 
+    throttle.record_success(key)
     return jsonify({"token": issue_token(user), "user": user.to_dict()})
+
+
+def _locked(seconds: int):
+    minutes = max(1, (seconds + 59) // 60)
+    res = jsonify(
+        {
+            "error": f"Too many wrong passwords. Try again in {minutes} minute{'s' if minutes != 1 else ''}, "
+            "or use “Forgot password?”.",
+            "retryAfter": seconds,
+        }
+    )
+    res.headers["Retry-After"] = str(seconds)
+    return res, 429
 
 
 def _pending_request(user: User):
@@ -82,7 +109,7 @@ def forgot_password():
     phone = (data.get("phone") or "").strip()
     note = (data.get("note") or "").strip()[:300] or None
 
-    user = User.query.filter_by(phone=phone).first()
+    user = find_user(phone)
     if user is not None:
         if _pending_request(user) is None:
             db.session.add(PasswordResetRequest(user_id=user.id, note=note))

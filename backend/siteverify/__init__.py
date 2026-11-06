@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, Response, abort, jsonify, send_from_directory
 from markupsafe import escape
 from flask_cors import CORS
@@ -10,11 +12,22 @@ from .extensions import db, migrate
 from .seed import seed_if_empty
 
 
+DEFAULT_JWT_SECRET = "dev-secret-change-me"
+
+
+def _refuse_a_weak_secret(app: Flask) -> None:
+    """On the live server (Render sets RENDER), logins are signed with JWT_SECRET: without a real
+    one anybody could make a valid login, so the server refuses to start instead."""
+    if os.environ.get("RENDER") and app.config.get("JWT_SECRET", "") in ("", DEFAULT_JWT_SECRET):
+        raise RuntimeError("JWT_SECRET is not set on this server: set it in Render → Environment.")
+
+
 def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__)
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
+    _refuse_a_weak_secret(app)
 
     CORS(app, resources={r"/api/*": {"origins": "*"}, r"/uploads/*": {"origins": "*"}})
 

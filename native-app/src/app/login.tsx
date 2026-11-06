@@ -1,5 +1,6 @@
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
+import * as SecureStore from 'expo-secure-store'
 import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -9,6 +10,10 @@ import { IconClipboardCheck, IconTruck } from '../components/icons'
 import { Notice, PrimaryButton, Tap } from '../components/ui'
 import { DEMO_CREDENTIALS, useSession } from '../lib/session'
 import { accentShade, alpha, colors, fonts, glass, glassStrong } from '../lib/theme'
+
+// The last phone number typed on this phone, so next time only the password is needed (web:
+// LAST_PHONE_KEY in Login.tsx). Never the password itself.
+const LAST_PHONE_KEY = 'siteverify.lastPhone'
 
 function LoginField({
   label,
@@ -63,6 +68,14 @@ export default function Login() {
   const [slow, setSlow] = useState(false)
 
   useEffect(() => {
+    SecureStore.getItemAsync(LAST_PHONE_KEY)
+      .then((saved) => {
+        if (saved) setPhone((typed) => (typed.trim() === '+91' ? saved : typed))
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
     if (!busy) return
     const timer = setTimeout(() => setSlow(true), 5000)
     return () => {
@@ -71,11 +84,12 @@ export default function Login() {
     }
   }, [busy])
 
-  async function attemptLogin(phoneValue: string, passwordValue: string) {
+  async function attemptLogin(phoneValue: string, passwordValue: string, remember = true) {
     setError(null)
     setBusy(true)
     try {
       const user = await login(phoneValue, passwordValue)
+      if (remember) await SecureStore.setItemAsync(LAST_PHONE_KEY, phoneValue.trim()).catch(() => {})
       router.replace(`/${user.role}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
@@ -87,7 +101,7 @@ export default function Login() {
   function handleDemo(role: 'supervisor' | 'accountant') {
     const creds = DEMO_CREDENTIALS[role]
     setPhone(creds.phone)
-    void attemptLogin(creds.phone, creds.password)
+    void attemptLogin(creds.phone, creds.password, false)
   }
 
   return (
@@ -121,7 +135,12 @@ export default function Login() {
           ) : null}
 
           <View style={[glass, styles.form]}>
-            <LoginField label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
+            <View>
+              <LoginField label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
+              <T size={11} color={colors.inkFaint} style={{ marginTop: 6, marginLeft: 16 }}>
+                With or without +91 and spaces.
+              </T>
+            </View>
             <LoginField
               label="Password"
               value={password}

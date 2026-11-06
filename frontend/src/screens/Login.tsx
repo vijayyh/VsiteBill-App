@@ -4,10 +4,22 @@ import { DEMO_CREDENTIALS, useSession } from '../lib/session'
 import { IconClipboardCheck, IconTruck } from '../components/icons'
 import { Notice, btnPrimary } from '../components/ui'
 
+// The last phone number typed on this device, so next time only the password is needed.
+// Never the password itself.
+const LAST_PHONE_KEY = 'siteverify.lastPhone'
+
+function lastPhone() {
+  try {
+    return localStorage.getItem(LAST_PHONE_KEY) || '+91 '
+  } catch {
+    return '+91 '
+  }
+}
+
 export function Login() {
   const { login, expired } = useSession()
   const navigate = useNavigate()
-  const [phone, setPhone] = useState('+91 ')
+  const [phone, setPhone] = useState(lastPhone)
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -24,11 +36,18 @@ export function Login() {
     }
   }, [busy])
 
-  async function attemptLogin(phoneValue: string, passwordValue: string) {
+  async function attemptLogin(phoneValue: string, passwordValue: string, remember = true) {
     setError(null)
     setBusy(true)
     try {
       const user = await login(phoneValue, passwordValue)
+      if (remember) {
+        try {
+          localStorage.setItem(LAST_PHONE_KEY, phoneValue.trim())
+        } catch {
+          // storage blocked: they type it next time
+        }
+      }
       navigate(`/${user.role}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
@@ -45,7 +64,7 @@ export function Login() {
   function handleDemo(role: 'supervisor' | 'accountant') {
     const creds = DEMO_CREDENTIALS[role]
     setPhone(creds.phone)
-    attemptLogin(creds.phone, creds.password)
+    attemptLogin(creds.phone, creds.password, false)
   }
 
   const fieldClass =
@@ -85,6 +104,7 @@ export function Login() {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
           />
+          <div className="text-[11px] text-ink-faint mt-1.5 ml-4">With or without +91 and spaces.</div>
         </div>
         <div>
           <label className="text-[12.5px] font-semibold text-label mb-1.5 ml-4 block" htmlFor="pass">

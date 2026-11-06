@@ -323,6 +323,18 @@ class PasswordResetRequest(db.Model):
         }
 
 
+class LoginLock(db.Model):
+    """Wrong-password count for one phone number (its last 10 digits), and the wait after too many
+    (see throttle.py). The row goes when the number logs in correctly."""
+
+    __tablename__ = "login_locks"
+
+    key = db.Column(db.String(40), primary_key=True)
+    failures = db.Column(db.Integer, nullable=False, default=0)
+    locked_until = db.Column(db.DateTime, nullable=True)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+
 class Notification(db.Model):
     """An in-app alert for one user (shown on the Alerts tab, counted on the bell)."""
 

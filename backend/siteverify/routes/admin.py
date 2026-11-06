@@ -4,6 +4,7 @@ from sqlalchemy import func
 from .. import drive
 from ..auth import generate_password, require_role
 from ..extensions import db
+from ..phones import find_user, tidy
 from ..models import Delivery, PasswordResetRequest, Project, ProjectAssignment, User, utcnow
 
 bp = Blueprint("admin", __name__, url_prefix="/api/admin")
@@ -72,7 +73,7 @@ def list_users():
 def create_user():
     data = request.get_json(silent=True) or {}
     name = (data.get("name") or "").strip()
-    phone = (data.get("phone") or "").strip()
+    phone = tidy(data.get("phone") or "")
     role = data.get("role")
     initials = "".join(part[0].upper() for part in name.split()[:2]) or "?"
 
@@ -80,7 +81,7 @@ def create_user():
         return jsonify({"error": "Name and phone number are required"}), 400
     if role not in VALID_ROLES:
         return jsonify({"error": f"Role must be one of {', '.join(sorted(VALID_ROLES))}"}), 400
-    if User.query.filter_by(phone=phone).first() is not None:
+    if find_user(phone) is not None:
         return jsonify({"error": "A user with that phone number already exists"}), 409
     project_ids, problem = _project_ids(data.get("projectIds"))
     if problem:

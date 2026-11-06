@@ -79,8 +79,15 @@ after any server change, test a real (demo-button) login on the live site, not j
   login (new token returned). Logged-out notice now says "expired or password was changed".
   Note: if the admin resolves a request for the demo supervisor on live, the demo button stops
   working until the admin sets the demo password back.
-- Step 3: easier login + rate limiting. Step 4: one "Try the demo" button → page choosing
-  Supervisor or Accountant.
+- **Step 3 — done (2026-11-06):** the phone number works however it's typed ("+91 98200 00001",
+  "9820000001", "+919820000001"…; matched on the last 10 digits, `phones.py`; admin-added numbers
+  stored as "+91 XXXXX XXXXX", duplicates spotted in any form). **5 wrong passwords for one number →
+  15-minute wait** (429, `throttle.py`, table `login_locks`, migration `5ee4517393c5`; unknown
+  numbers count the same; the two demo-button numbers are never locked). The login screen remembers
+  the last typed number on the device (never the password), "With or without +91" hint, Enter/Go
+  logs in. **The live server refuses to start if `JWT_SECRET` is missing or the dev default**
+  (`RENDER` set) — checked: Render has `JWT_SECRET`.
+- Step 4: one "Try the demo" button → page choosing Supervisor or Accountant.
 
 **Photos load through the API (2026-11-06):** `/uploads/<key>` used to redirect to a signed
 Supabase URL; some networks (the new laptop's) can't resolve `*.supabase.co`, so photos showed
@@ -89,7 +96,7 @@ cache. Costs Render bandwidth (5 GB/month free; photos are ~200–400 KB).
 
 **Not done (the user's choice):** native "stagger" on My bills and the home screens.
 
-**Next:** step 3 of login security (easier login + rate limiting) when the user says. APK 2.5.4
+**Next:** step 4 (demo page), then the final APK. APK 2.5.4
 (built, carries steps 1 and 2) to be installed on the phone.
 
 ### Earlier notes (history, newest first)
@@ -447,6 +454,14 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-06 (evening) — Login security step 3: any phone format, wrong-password wait (new laptop)
+
+- As in "Where we left off". 20 new tests (`test_login_step3.py`). Local check, website: office
+  number typed "+91 9820000002" + Enter → in; number remembered after logout; 5 wrong passwords on
+  the admin number → "Too many wrong passwords. Try again in 15 minutes…"; demo button unaffected.
+  Phone app (emulator): hint shown, Go key logs in with the unspaced number, remembered after
+  logout. Local lock row removed.
 
 ### 2026-11-06 (later) — Login security step 2: password requests, logout on reset (new laptop)
 

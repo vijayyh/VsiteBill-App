@@ -49,14 +49,14 @@ export function Alerts() {
         subtitle={loading ? undefined : unread ? `${unread} unread` : 'You’re all caught up'}
         right={
           unread > 0 && (
-            <button onClick={markAllRead} className="glass rounded-full px-3.5 py-2 text-[12px] font-bold text-accent-ink">
+            <button onClick={markAllRead} className="glass rounded-full px-3.5 py-2 text-[13px] font-semibold text-accent-ink">
               Mark all read
             </button>
           )
         }
       />
       <div className="px-5 stagger flex flex-col gap-2.5">
-        {loading && <div className="text-sm text-ink-muted text-center mt-4">Loading alerts…</div>}
+        {loading && <div className="text-[15px] text-ink-muted text-center mt-4">Loading alerts…</div>}
         {!loading && items.length === 0 && (
           <EmptyState icon={IconBell} title="No alerts yet" body="When something needs your attention, it shows up here." />
         )}
@@ -74,13 +74,13 @@ export function Alerts() {
               </span>
               <div className="flex-grow min-w-0">
                 <div className="flex items-start gap-2">
-                  <div className={`flex-grow text-[13.5px] leading-snug ${item.read ? 'font-semibold' : 'font-bold'}`}>
+                  <div className={`flex-grow text-[14.5px] leading-snug ${item.read ? 'font-semibold' : 'font-semibold'}`}>
                     {item.title}
                   </div>
                   {!item.read && <span className="w-2 h-2 rounded-full bg-badge mt-1.5 flex-shrink-0" />}
                 </div>
-                {item.body && <div className="text-[12.5px] text-ink-muted mt-0.5 leading-snug">{item.body}</div>}
-                <div className="text-[11px] text-ink-faint mt-1">{formatDateTime(item.createdAt)}</div>
+                {item.body && <div className="text-[13.5px] text-ink-muted mt-0.5 leading-snug">{item.body}</div>}
+                <div className="text-[12px] text-ink-faint mt-1">{formatDateTime(item.createdAt)}</div>
               </div>
             </button>
           )

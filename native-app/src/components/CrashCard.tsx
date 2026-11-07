@@ -25,16 +25,16 @@ export function CrashCard({ error, retry }: ErrorBoundaryProps) {
         <View style={[clay, styles.icon]}>
           <IconAlertTriangle size={24} stroke={colors.warningText} />
         </View>
-        <T size={18} weight={700} style={{ marginTop: 16, textAlign: 'center' }}>
+        <T size={20} weight={600} style={{ marginTop: 16, textAlign: 'center' }}>
           Something went wrong
         </T>
-        <T size={13} lh={1.6} color={colors.inkMuted} style={{ marginTop: 6, textAlign: 'center' }}>
+        <T size={14} lh={1.6} color={colors.inkMuted} style={{ marginTop: 6, textAlign: 'center' }}>
           This screen hit a problem. Bills waiting for signal are safe on this phone. Try again, or go back to the home
           screen.
         </T>
         <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 20 }}>
           <PrimaryButton onPress={() => void retry()} style={{ paddingVertical: 12 }}>
-            <T size={14} weight={700} color={colors.white}>
+            <T size={15} weight={600} color={colors.white}>
               Try again
             </T>
           </PrimaryButton>
@@ -46,18 +46,18 @@ export function CrashCard({ error, retry }: ErrorBoundaryProps) {
             }}
             style={{ paddingVertical: 12 }}
           >
-            <T size={14} weight={600}>
+            <T size={15} weight={600}>
               Go to home
             </T>
           </SecondaryButton>
         </View>
         <Tap onPress={() => setDetails((v) => !v)} hitSlop={8} style={{ marginTop: 16 }}>
-          <T size={11.5} color={colors.inkFaint}>
+          <T size={12.5} color={colors.inkFaint}>
             {details ? 'Hide details' : 'Details for the office'}
           </T>
         </Tap>
         {details ? (
-          <T size={11.5} color={colors.inkMuted} style={{ marginTop: 8, alignSelf: 'stretch' }}>
+          <T size={12.5} color={colors.inkMuted} style={{ marginTop: 8, alignSelf: 'stretch' }}>
             {error.message || String(error)}
           </T>
         ) : null}

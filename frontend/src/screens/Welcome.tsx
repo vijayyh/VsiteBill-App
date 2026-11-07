@@ -80,7 +80,7 @@ export function Welcome() {
         </div>
         <div className="px-6 pb-7 pt-5 text-white wa-rise" style={{ animationDelay: '1700ms' }}>
           <div className="text-[30px] font-bold leading-[1.1]">Every bill,<br />checked on site.</div>
-          <div className="text-[14px] text-white/80 mt-3 leading-relaxed">
+          <div className="text-[15px] text-white/80 mt-3 leading-relaxed">
             Photograph delivery bills even without signal. The office matches them against purchase
             orders, and every bill is archived by project.
           </div>
@@ -89,14 +89,14 @@ export function Welcome() {
 
       <button
         onClick={() => navigate('/login')}
-        className="mt-5 w-full py-4 rounded-full bg-solid text-white text-[15px] font-bold wa-rise transition-transform duration-150 active:scale-[0.98]"
+        className="mt-5 w-full py-4 rounded-full bg-solid text-white text-[16px] font-semibold wa-rise transition-transform duration-150 active:scale-[0.98]"
         style={{ animationDelay: '1900ms' }}
       >
         Get started
       </button>
-      <div className="text-center text-[13px] text-ink-muted mt-3.5 wa-rise" style={{ animationDelay: '2000ms' }}>
+      <div className="text-center text-[14px] text-ink-muted mt-3.5 wa-rise" style={{ animationDelay: '2000ms' }}>
         Already have an account?{' '}
-        <Link to="/login" className="font-bold text-ink">
+        <Link to="/login" className="font-semibold text-ink">
           Log in
         </Link>
       </div>

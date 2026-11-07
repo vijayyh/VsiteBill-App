@@ -31,10 +31,10 @@ function ProjectChecks({ projects, value, onChange }: { projects: Project[]; val
             onPress={() => onChange(on ? value.filter((id) => id !== p.id) : [...value, p.id])}
             style={[styles.projectChip, on ? { backgroundColor: colors.accent, ...ring(1, colors.accent) } : null]}
           >
-            <T size={10.5} weight={700} color={on ? colors.white : colors.inkMuted}>
+            <T size={12} weight={600} color={on ? colors.white : colors.inkMuted}>
               {p.code}
             </T>
-            <T size={12} weight={600} color={on ? colors.white : colors.ink}>
+            <T size={13} weight={600} color={on ? colors.white : colors.ink}>
               {p.name}
             </T>
           </Tap>
@@ -69,14 +69,14 @@ function SupervisorProjects({ user, projects, onSaved }: { user: AdminUser; proj
   if (!editing) {
     return (
       <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-        <T size={12} color={colors.inkMuted} style={{ flex: 1 }}>
+        <T size={13} color={colors.inkMuted} style={{ flex: 1 }}>
           {'Projects: '}
           {assigned.length ? (
-            <T size={12} weight={600} color={colors.ink}>
+            <T size={13} weight={600} color={colors.ink}>
               {assigned.map((p) => p.code).join(', ')}
             </T>
           ) : (
-            <T size={12} weight={600} color={colors.warningText}>
+            <T size={13} weight={600} color={colors.warningText}>
               {"none yet, so they can't send bills"}
             </T>
           )}
@@ -88,7 +88,7 @@ function SupervisorProjects({ user, projects, onSaved }: { user: AdminUser; proj
           }}
           style={[styles.chip, { backgroundColor: colors.infoBg }]}
         >
-          <T size={12} weight={700} color={colors.accentInk}>
+          <T size={13} weight={600} color={colors.accentInk}>
             Edit
           </T>
         </Tap>
@@ -97,23 +97,23 @@ function SupervisorProjects({ user, projects, onSaved }: { user: AdminUser; proj
   }
   return (
     <View style={{ marginTop: 10, gap: 8 }}>
-      <T size={11.5} color={colors.inkMuted}>
+      <T size={12.5} color={colors.inkMuted}>
         Which projects does {user.name} work on? They see and send bills to these only.
       </T>
       <ProjectChecks projects={projects} value={picked} onChange={setPicked} />
       {error ? (
-        <T size={12} weight={600} color={colors.warningText}>
+        <T size={13} weight={600} color={colors.warningText}>
           {error}
         </T>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <SecondaryButton onPress={() => setEditing(false)} style={{ flexGrow: 1, paddingVertical: 8 }}>
-          <T size={12.5} weight={600}>
+          <T size={13.5} weight={600}>
             Cancel
           </T>
         </SecondaryButton>
         <PrimaryButton onPress={() => void save()} disabled={busy} style={{ flexGrow: 1, paddingVertical: 8 }}>
-          <T size={12.5} weight={700} color={colors.white}>
+          <T size={13.5} weight={600} color={colors.white}>
             {busy ? 'Saving…' : 'Save'}
           </T>
         </PrimaryButton>
@@ -144,33 +144,33 @@ function PasswordView({ user }: { user: AdminUser }) {
 
   return (
     <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <T size={12} color={colors.inkMuted}>
+      <T size={13} color={colors.inkMuted}>
         Password:
       </T>
       <View style={{ flex: 1, minWidth: 0 }}>
         {state === 'shown' ? (
           password ? (
-            <T size={12} weight={700} selectable numberOfLines={1} style={{ letterSpacing: 0.3 }}>
+            <T size={13} weight={600} selectable numberOfLines={1} style={{ letterSpacing: 0.3 }}>
               {password}
             </T>
           ) : (
-            <T size={11.5} color={colors.inkFaint}>
+            <T size={12.5} color={colors.inkFaint}>
               not known yet (shows after their next login, or set one below)
             </T>
           )
         ) : (
-          <T size={12} color={colors.inkFaint} style={{ letterSpacing: 2.4 }}>
+          <T size={13} color={colors.inkFaint} style={{ letterSpacing: 2.4 }}>
             ••••••••
           </T>
         )}
         {error ? (
-          <T size={11.5} weight={600} color={colors.warningText}>
+          <T size={12.5} weight={600} color={colors.warningText}>
             {error}
           </T>
         ) : null}
       </View>
       <Tap onPress={() => (state === 'shown' ? setState('hidden') : void show())} disabled={state === 'busy'} hitSlop={8}>
-        <T size={12} weight={700} color={colors.accentInk}>
+        <T size={13} weight={600} color={colors.accentInk}>
           {state === 'shown' ? 'Hide' : state === 'busy' ? '…' : 'Show'}
         </T>
       </Tap>
@@ -199,7 +199,7 @@ function RemoveUser({ user, onDone }: { user: AdminUser; onDone: () => void }) {
     return (
       <View style={{ marginTop: 8, flexDirection: 'row' }}>
         <Tap onPress={() => setStep('confirm')} style={[styles.chip, { backgroundColor: colors.dangerBg }]}>
-          <T size={12} weight={700} color={colors.danger}>
+          <T size={13} weight={600} color={colors.danger}>
             Remove user
           </T>
         </Tap>
@@ -208,23 +208,23 @@ function RemoveUser({ user, onDone }: { user: AdminUser; onDone: () => void }) {
   }
   return (
     <View style={styles.removeBox}>
-      <T size={12} lh={1.4}>
+      <T size={13} lh={1.4}>
         {`Remove ${user.name}? They're logged out on every phone and can't log in. Their bills stay, and you can restore them later`}
         {user.isDemo ? '. This is a demo account: the matching "Try the demo" button stops working.' : '.'}
       </T>
       {error ? (
-        <T size={12} weight={600} color={colors.warningText}>
+        <T size={13} weight={600} color={colors.warningText}>
           {error}
         </T>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <SecondaryButton onPress={() => setStep('idle')} style={{ flexGrow: 1, paddingVertical: 8 }}>
-          <T size={12.5} weight={600}>
+          <T size={13.5} weight={600}>
             Cancel
           </T>
         </SecondaryButton>
         <Tap onPress={() => void remove()} disabled={step === 'busy'} style={[styles.removeButton, step === 'busy' && { opacity: 0.6 }]}>
-          <T size={12.5} weight={700} color={colors.danger}>
+          <T size={13.5} weight={600} color={colors.danger}>
             {step === 'busy' ? 'Removing…' : 'Remove'}
           </T>
         </Tap>
@@ -254,29 +254,29 @@ function RemovedCard({ user, onDone }: { user: AdminUser; onDone: () => void }) 
     <View style={[glass, styles.user, { opacity: 0.85 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={[styles.avatar, { experimental_backgroundImage: undefined, backgroundColor: surface(0.7) }]}>
-          <T size={12} weight={700} color={colors.inkMuted}>
+          <T size={13} weight={600} color={colors.inkMuted}>
             {user.initials}
           </T>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={13.5} weight={700} numberOfLines={1}>
+          <T size={14.5} weight={600} numberOfLines={1}>
             {user.name}
           </T>
-          <T size={12} color={colors.inkMuted} style={{ marginTop: 1 }}>
+          <T size={13} color={colors.inkMuted} style={{ marginTop: 1 }}>
             {`${user.phone} · ${roleLabel[user.role]}`}
           </T>
-          <T size={11} color={colors.inkFaint} style={{ marginTop: 1 }}>
+          <T size={12} color={colors.inkFaint} style={{ marginTop: 1 }}>
             {`Removed ${user.removedAt ? new Date(user.removedAt).toLocaleDateString() : ''}`}
           </T>
         </View>
         <Tap onPress={() => void restore()} disabled={busy} style={[styles.chip, { backgroundColor: colors.infoBg }, busy && { opacity: 0.6 }]}>
-          <T size={12} weight={700} color={colors.accentInk}>
+          <T size={13} weight={600} color={colors.accentInk}>
             {busy ? 'Restoring…' : 'Restore'}
           </T>
         </Tap>
       </View>
       {error ? (
-        <T size={12} weight={600} color={colors.warningText} style={{ marginTop: 8 }}>
+        <T size={13} weight={600} color={colors.warningText} style={{ marginTop: 8 }}>
           {error}
         </T>
       ) : null}
@@ -307,15 +307,15 @@ function ResetPassword({ user }: { user: AdminUser }) {
   if (step === 'done') {
     return (
       <View style={styles.newPassword}>
-        <T size={11} weight={600} color={colors.successText}>
+        <T size={12} weight={600} color={colors.successText}>
           New password — send this to {user.name} on WhatsApp (their old password is now logged out):
         </T>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 2 }}>
-          <T size={15} weight={700} color={colors.successText} selectable style={{ letterSpacing: 0.375 }}>
+          <T size={16} weight={600} color={colors.successText} selectable style={{ letterSpacing: 0.375 }}>
             {password}
           </T>
           <Tap onPress={() => setStep('idle')} style={styles.done}>
-            <T size={12} weight={700} color={colors.successText}>
+            <T size={13} weight={600} color={colors.successText}>
               Done
             </T>
           </Tap>
@@ -342,7 +342,7 @@ function ResetPassword({ user }: { user: AdminUser }) {
   return (
     <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <Tap onPress={() => setStep('confirm')} style={[styles.chip, { backgroundColor: colors.infoBg }]}>
-        <T size={12} weight={700} color={colors.accentInk}>
+        <T size={13} weight={600} color={colors.accentInk}>
           Reset password
         </T>
       </Tap>
@@ -382,40 +382,40 @@ export default function AdminUsers() {
     <View key={u.id} style={[glass, styles.user]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={styles.avatar}>
-                <T size={12} weight={700} color={colors.white}>
+                <T size={13} weight={600} color={colors.white}>
                   {u.initials}
                 </T>
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                  <T size={13.5} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  <T size={14.5} weight={600} numberOfLines={1} style={{ flexShrink: 1 }}>
                     {u.name}
                   </T>
                   {u.isDemo ? (
                     <View style={styles.demoBadge}>
-                      <T size={10} weight={700} color={colors.warningText} style={{ letterSpacing: 0.4 }}>
+                      <T size={11} weight={600} color={colors.warningText} style={{ letterSpacing: 0.4 }}>
                         DEMO
                       </T>
                     </View>
                   ) : null}
                 </View>
                 {u.demoNote ? (
-                  <T size={11} color={colors.inkFaint} style={{ marginTop: 1 }}>
+                  <T size={12} color={colors.inkFaint} style={{ marginTop: 1 }}>
                     {u.demoNote}
                   </T>
                 ) : null}
-                <T size={12} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 1 }}>
+                <T size={13} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 1 }}>
                   {u.phone}
                 </T>
                 {u.role !== 'admin' ? (
-                  <T size={11} color={colors.inkFaint} style={{ marginTop: 1 }}>
+                  <T size={12} color={colors.inkFaint} style={{ marginTop: 1 }}>
                     {u.deliveryCount} bill{u.deliveryCount === 1 ? '' : 's'} across {u.projectsUploadedTo} project
                     {u.projectsUploadedTo === 1 ? '' : 's'}
                   </T>
                 ) : null}
               </View>
               <View style={styles.role}>
-                <T size={10.5} weight={700} color={colors.inkMuted}>
+                <T size={12} weight={600} color={colors.inkMuted}>
                   {roleLabel[u.role]}
                 </T>
               </View>
@@ -460,19 +460,19 @@ export default function AdminUsers() {
     <AdminShell title="Users" refreshing={refreshing} onRefresh={refresh}>
       {created ? (
         <View style={styles.created}>
-          <T size={13} weight={700} color={colors.successText}>
+          <T size={14} weight={600} color={colors.successText}>
             {created.name} was created
           </T>
-          <T size={12} lh={16 / 12} color={colors.successText} style={{ marginTop: 4 }}>
+          <T size={13} lh={16 / 12} color={colors.successText} style={{ marginTop: 4 }}>
             Phone: {created.phone}
           </T>
-          <T size={12} lh={16 / 12} color={colors.successText}>
+          <T size={13} lh={16 / 12} color={colors.successText}>
             Temporary password:{' '}
-            <T size={12} lh={16 / 12} weight={700} color={colors.successText} selectable style={{ letterSpacing: 0.3 }}>
+            <T size={13} lh={16 / 12} weight={600} color={colors.successText} selectable style={{ letterSpacing: 0.3 }}>
               {created.password}
             </T>
           </T>
-          <T size={11} color={colors.successText} style={{ marginTop: 6 }}>
+          <T size={12} color={colors.successText} style={{ marginTop: 6 }}>
             {"Relay these to them directly — this won't be shown again."}
           </T>
         </View>
@@ -480,7 +480,7 @@ export default function AdminUsers() {
 
       {!showForm ? (
         <SecondaryButton onPress={() => setShowForm(true)} style={{ paddingVertical: 12, marginBottom: 16 }}>
-          <T size={14} lh={20 / 14} weight={600}>
+          <T size={15} lh={20 / 14} weight={600}>
             + Add user
           </T>
         </SecondaryButton>
@@ -496,28 +496,28 @@ export default function AdminUsers() {
           />
           {role === 'supervisor' && projects.length > 0 ? (
             <View style={{ gap: 6 }}>
-              <T size={11.5} weight={600} color={colors.label}>
+              <T size={12.5} weight={600} color={colors.label}>
                 Projects
               </T>
               <ProjectChecks projects={projects} value={newProjects} onChange={setNewProjects} />
-              <T size={11} color={colors.inkFaint}>
+              <T size={12} color={colors.inkFaint}>
                 They see and send bills to these only. You can change this later.
               </T>
             </View>
           ) : null}
           {error ? (
-            <T size={12} weight={600} color={colors.warningText}>
+            <T size={13} weight={600} color={colors.warningText}>
               {error}
             </T>
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <SecondaryButton onPress={() => setShowForm(false)} style={{ flexGrow: 1, paddingVertical: 10 }}>
-              <T size={13} weight={600}>
+              <T size={14} weight={600}>
                 Cancel
               </T>
             </SecondaryButton>
             <PrimaryButton onPress={() => void submit()} disabled={busy} style={{ flexGrow: 1, paddingVertical: 10, boxShadow: shadowSoft }}>
-              <T size={13} weight={700} color={colors.white}>
+              <T size={14} weight={600} color={colors.white}>
                 {busy ? 'Creating…' : 'Create'}
               </T>
             </PrimaryButton>
@@ -530,14 +530,14 @@ export default function AdminUsers() {
       </View>
 
       {query && team.length + demo.length === 0 ? (
-        <T size={14} color={colors.inkMuted}>
+        <T size={15} color={colors.inkMuted}>
           No one matches “{query}”.
         </T>
       ) : null}
 
       {team.length > 0 ? (
         <View style={{ marginBottom: 20 }}>
-          <T size={12} weight={700} color={colors.inkMuted} style={styles.section}>
+          <T size={18} weight={600} lh={1.25} color={colors.inkMuted} style={styles.section}>
             {`Your team · ${team.length}`}
           </T>
           <View style={{ gap: 10 }}>{team.map(card)}</View>
@@ -546,10 +546,10 @@ export default function AdminUsers() {
 
       {demo.length > 0 ? (
         <View>
-          <T size={12} weight={700} color={colors.inkMuted} style={[styles.section, { marginBottom: 4 }]}>
+          <T size={18} weight={600} lh={1.25} color={colors.inkMuted} style={[styles.section, { marginBottom: 4 }]}>
             {`Demo accounts · ${demo.length}`}
           </T>
-          <T size={11.5} lh={1.4} color={colors.inkFaint} style={{ marginBottom: 10 }}>
+          <T size={12.5} lh={1.4} color={colors.inkFaint} style={{ marginBottom: 10 }}>
             Made at setup, not real people. The two demo logins are shared by everyone who taps “Try the demo”.
           </T>
           <View style={{ gap: 10 }}>{demo.map(card)}</View>
@@ -559,7 +559,7 @@ export default function AdminUsers() {
       {removed.length > 0 ? (
         <View style={{ marginTop: 20 }}>
           <Tap onPress={() => setShowRemoved((v) => !v)} accessibilityState={{ expanded: showRemoved || !!query }} hitSlop={6}>
-            <T size={12} weight={700} color={colors.inkMuted} style={styles.section}>
+            <T size={18} weight={600} lh={1.25} color={colors.inkMuted} style={styles.section}>
               {`Removed · ${removed.length} ${showRemoved || query ? '▾' : '▸'}`}
             </T>
           </Tap>
@@ -577,7 +577,7 @@ export default function AdminUsers() {
 }
 
 const styles = StyleSheet.create({
-  section: { textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 10 },
+  section: { marginBottom: 10 },
   demoBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: colors.warningBg, flexShrink: 0 },
   created: {
     backgroundColor: alpha(colors.successBg, 0.9),

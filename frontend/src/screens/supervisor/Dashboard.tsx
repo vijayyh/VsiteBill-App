@@ -31,8 +31,8 @@ export function SupervisorDashboard() {
 
       <div className="px-5 mt-6">
         <SectionTitle title="Your projects" />
-        {loading && <div className="text-sm text-ink-muted">Loading projects…</div>}
-        {error && <div className="text-sm text-warning-text">{error}</div>}
+        {loading && <div className="text-[15px] text-ink-muted">Loading projects…</div>}
+        {error && <div className="text-[15px] text-warning-text">{error}</div>}
         {projectsData && projectsData.projects.length === 0 && (
           <EmptyState
             icon={IconFolder}
@@ -51,11 +51,11 @@ export function SupervisorDashboard() {
             accent={project.accent}
             className="w-[78%] flex-shrink-0 snap-start"
             footer={
-              <div className="flex items-center justify-between text-[12px]">
+              <div className="flex items-center justify-between text-[13px]">
                 <span className="text-ink-muted">
                   <b className="text-ink">{countFor(project.id)}</b> bills from you
                 </span>
-                <span className="font-bold text-accent-ink">Open →</span>
+                <span className="font-semibold text-accent-ink">Open →</span>
               </div>
             }
           />

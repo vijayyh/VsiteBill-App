@@ -23,11 +23,11 @@ export function BillRow({ bill, to, showThumb = false, showUploader = false, fro
         </span>
       )}
       <div className={`flex-grow min-w-0 ${showThumb ? '' : 'pl-1'}`}>
-        <div className="text-[13.5px] font-bold truncate">{bill.vendor || 'Vendor not entered'}</div>
-        <div className="text-[11.5px] text-ink-muted truncate mt-px">
+        <div className="text-[14.5px] font-semibold truncate">{bill.vendor || 'Vendor not entered'}</div>
+        <div className="text-[12.5px] text-ink-muted truncate mt-px">
           {bill.project.code} · {bill.item || 'No item description'}
         </div>
-        <div className="flex items-center gap-1.5 text-[11px] text-ink-faint mt-0.5">
+        <div className="flex items-center gap-1.5 text-[12px] text-ink-faint mt-0.5">
           <span className="truncate">
             {showUploader && bill.uploadedBy ? `${bill.uploadedBy} · ` : ''}
             {formatDateTime(bill.uploadedAt)}
@@ -37,7 +37,7 @@ export function BillRow({ bill, to, showThumb = false, showUploader = false, fro
       </div>
       <div className="flex flex-col items-end gap-1 flex-shrink-0">
         <StatusBadge status={bill.status} />
-        <span className={`text-[11px] font-semibold ${mismatch ? 'text-warning-text' : 'text-ink-muted'}`}>
+        <span className={`text-[12px] font-semibold ${mismatch ? 'text-warning-text' : 'text-ink-muted'}`}>
           Qty {formatQty(bill.delivered)}
           {bill.ordered != null ? ` / ${formatQty(bill.ordered)}` : ''}
         </span>

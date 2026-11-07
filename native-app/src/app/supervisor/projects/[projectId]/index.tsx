@@ -36,7 +36,7 @@ function WaitingCard({ item }: { item: QueuedUpload }) {
       {/* Full-width status strip, so a long vendor name isn't squeezed by a wide badge. */}
       <View style={styles.strip}>
         <IconClock size={12} stroke={colors.warningText} strokeWidth={2.5} />
-        <T size={11.5} weight={700} color={colors.warningText}>
+        <T size={12.5} weight={600} color={colors.warningText}>
           Waiting for signal · sends by itself
         </T>
       </View>
@@ -158,7 +158,7 @@ export default function SupervisorProject() {
             <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
               <PrimaryButton onPress={() => router.push(`/supervisor/projects/${projectId}/upload`)} style={{ paddingVertical: 16 }}>
                 <IconCamera size={21} stroke={colors.white} />
-                <T size={15} weight={700} color={colors.white}>
+                <T size={16} weight={600} color={colors.white}>
                   Add a bill
                 </T>
               </PrimaryButton>
@@ -167,7 +167,7 @@ export default function SupervisorProject() {
               <FilterTabs tabs={tabs} value={tab} onChange={setTab} />
             </View>
             {deliveries.loading ? (
-              <T size={14} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
+              <T size={15} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
                 Loading bills…
               </T>
             ) : null}
@@ -185,7 +185,7 @@ export default function SupervisorProject() {
         )}
         ListFooterComponent={
           !isEmpty ? (
-            <T size={11.5} lh={1.625} color={colors.inkFaint} style={{ textAlign: 'center', marginTop: 8 }}>
+            <T size={12.5} lh={1.625} color={colors.inkFaint} style={{ textAlign: 'center', marginTop: 8 }}>
               The office team checks each bill against its purchase order.
             </T>
           ) : null

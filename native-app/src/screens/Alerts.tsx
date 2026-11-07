@@ -54,7 +54,7 @@ export default function Alerts() {
           right={
             unread > 0 ? (
               <Tap onPress={() => void markAllRead()} style={[glass, styles.markAll]}>
-                <T size={12} weight={700} color={colors.accentInk}>
+                <T size={13} weight={600} color={colors.accentInk}>
                   Mark all read
                 </T>
               </Tap>
@@ -63,7 +63,7 @@ export default function Alerts() {
         />
         <View style={{ paddingHorizontal: 20, gap: 10 }}>
           {loading ? (
-            <T size={14} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
+            <T size={15} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
               Loading alerts…
             </T>
           ) : null}
@@ -84,17 +84,17 @@ export default function Alerts() {
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-                    <T size={13.5} weight={item.read ? 600 : 700} lh={1.375} style={{ flex: 1 }}>
+                    <T size={14.5} weight={item.read ? 600 : 700} lh={1.375} style={{ flex: 1 }}>
                       {item.title}
                     </T>
                     {!item.read ? <View style={styles.dot} /> : null}
                   </View>
                   {item.body ? (
-                    <T size={12.5} lh={1.375} color={colors.inkMuted} style={{ marginTop: 2 }}>
+                    <T size={13.5} lh={1.375} color={colors.inkMuted} style={{ marginTop: 2 }}>
                       {item.body}
                     </T>
                   ) : null}
-                  <T size={11} color={colors.inkFaint} style={{ marginTop: 4 }}>
+                  <T size={12} color={colors.inkFaint} style={{ marginTop: 4 }}>
                     {formatDateTime(item.createdAt)}
                   </T>
                 </View>

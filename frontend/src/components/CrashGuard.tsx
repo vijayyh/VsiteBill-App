@@ -20,22 +20,22 @@ export function CrashCard({ error, onRetry }: { error: Error; onRetry: () => voi
         <span className="clay w-14 h-14 rounded-full flex items-center justify-center text-warning-text">
           <IconAlertTriangle size={24} stroke="currentColor" />
         </span>
-        <h1 className="text-[18px] font-bold mt-4">Something went wrong</h1>
-        <p className="text-[13px] text-ink-muted mt-1.5 leading-relaxed">
+        <h1 className="text-[20px] font-semibold mt-4">Something went wrong</h1>
+        <p className="text-[14px] text-ink-muted mt-1.5 leading-relaxed">
           This screen hit a problem. Bills waiting for signal are safe on this phone. Try again, or go back to the home
           screen.
         </p>
         <div className="flex flex-col gap-2 w-full mt-5">
-          <button type="button" onClick={onRetry} className={`${btnPrimary} w-full py-3 text-[14px]`}>
+          <button type="button" onClick={onRetry} className={`${btnPrimary} w-full py-3 text-[15px]`}>
             Try again
           </button>
-          <button type="button" onClick={() => window.location.assign('/')} className={`${btnSecondary} w-full py-3 text-[14px]`}>
+          <button type="button" onClick={() => window.location.assign('/')} className={`${btnSecondary} w-full py-3 text-[15px]`}>
             Go to home
           </button>
         </div>
         <details className="mt-4 w-full text-left">
-          <summary className="text-[11.5px] text-ink-faint cursor-pointer text-center">Details for the office</summary>
-          <p className="mt-2 text-[11.5px] text-ink-muted break-words font-mono">{error.message || String(error)}</p>
+          <summary className="text-[12.5px] text-ink-faint cursor-pointer text-center">Details for the office</summary>
+          <p className="mt-2 text-[12.5px] text-ink-muted break-words font-mono">{error.message || String(error)}</p>
         </details>
       </div>
     </div>

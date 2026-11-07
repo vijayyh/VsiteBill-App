@@ -16,7 +16,7 @@ export const AdminField = forwardRef<TextInput, { label: string } & TextInputPro
   const [focused, setFocused] = useState(false)
   return (
     <View>
-      <T size={11.5} weight={600} color={colors.label} style={{ marginBottom: 4 }}>
+      <T size={12.5} weight={600} color={colors.label} style={{ marginBottom: 4 }}>
         {label}
       </T>
       <View style={[glassStrong, styles.frame, focused && styles.focused]}>
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   frame: { borderRadius: 14 },
   focused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: alpha(colors.accentInk, 0.5) },
   // 13.5 px text on 1.5 line height plus 10 px top and bottom padding, as the web's input.
-  input: { paddingHorizontal: 14, paddingVertical: 10, minHeight: 20.25 + 20, fontFamily: fonts[400], fontSize: 13.5, color: colors.ink },
+  input: { paddingHorizontal: 14, paddingVertical: 10, minHeight: 20.25 + 20, fontFamily: fonts[400], fontSize: 14.5, color: colors.ink },
 })
 
 /** Frame for the admin tabs: big title with the alerts bell, content, bottom nav (web: AdminShell). */

@@ -48,7 +48,7 @@ export function AdminDeliveries() {
       </div>
 
       <div className="stagger flex flex-col gap-2.5 mt-3">
-        {loading && <div className="text-sm text-ink-muted text-center mt-4">Loading bills…</div>}
+        {loading && <div className="text-[15px] text-ink-muted text-center mt-4">Loading bills…</div>}
         {!loading && visible.length === 0 && (
           <EmptyState icon={IconBill} title={q ? 'No bills match your search' : 'No bills here yet'} />
         )}

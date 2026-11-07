@@ -36,10 +36,10 @@ export function UploadSuccess() {
           )}
         </div>
 
-        <div className="text-[24px] font-bold leading-tight">
+        <div className="text-[28px] font-bold leading-tight">
           {queued ? 'Saved on this phone' : 'Bill sent to the office'}
         </div>
-        <div className="text-[13.5px] text-ink-muted leading-relaxed mt-2 mb-6 max-w-[300px]">
+        <div className="text-[14.5px] text-ink-muted leading-relaxed mt-2 mb-6 max-w-[300px]">
           {queued
             ? `No signal right now. It will send to ${project?.code ?? 'the office'} by itself as soon as you're back online.`
             : 'The office team will check it against the purchase order. Nothing more needed from you.'}
@@ -58,10 +58,10 @@ export function UploadSuccess() {
             )}
           </span>
           <div className="min-w-0">
-            <div className="text-[13.5px] font-bold truncate">
+            <div className="text-[14.5px] font-semibold truncate">
               {project ? `${project.code} · ${project.name}` : '…'}
             </div>
-            <div className="text-[12px] text-ink-muted mt-0.5">
+            <div className="text-[13px] text-ink-muted mt-0.5">
               {queued
                 ? 'Waiting for signal · keep the app open or come back later'
                 : `Sent today, ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}
@@ -71,14 +71,14 @@ export function UploadSuccess() {
       </div>
 
       <div className="flex-shrink-0 px-5 pt-2 pb-8 flex flex-col gap-2.5">
-        <button type="button" onClick={backToProject} className={`${btnPrimary} w-full py-4 text-[15px]`}>
+        <button type="button" onClick={backToProject} className={`${btnPrimary} w-full py-4 text-[16px]`}>
           Back to project
         </button>
         <Link
           to={`/supervisor/projects/${projectId}/upload`}
           replace
           state={{ fromProject }}
-          className={`${btnSecondary} w-full py-3.5 text-[14px]`}
+          className={`${btnSecondary} w-full py-3.5 text-[15px]`}
         >
           <IconCamera size={18} stroke="var(--color-ink)" />
           Add another bill

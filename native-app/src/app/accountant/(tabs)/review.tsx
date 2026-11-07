@@ -87,7 +87,7 @@ function BillsQueue({ header, bottomSpace: space }: { header: React.ReactNode; b
               <FilterTabs tabs={tabs} value={filter} onChange={setFilter} />
             </View>
             {loading ? (
-              <T size={14} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
+              <T size={15} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
                 Loading bills…
               </T>
             ) : null}

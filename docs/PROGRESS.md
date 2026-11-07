@@ -10,7 +10,7 @@ The running record of what's been done and what's next, so work can continue on 
 _Last updated: end of 2026-11-06 (new laptop). Read this block first; the dated notes under "Earlier notes"
 are history._
 
-### Current state (end of 2026-11-06)
+### Current state (end of 2026-11-06; typography update 2026-11-07)
 
 **Everything is on `main`, pushed, deployed and checked on the live site** (last push 56be37a:
 CI green, Render deployed, migration `a15450605f18` ran, live demo login works). Nothing is
@@ -50,6 +50,10 @@ the emulator and then live):**
    `password_copy.py`; admins' never kept; older passwords appear after the person's next login);
    **Remove user** (soft, `removed_at`: logged out, can't log in, bills kept) and **Restore**.
 7. Phone Overview tiles were one per row on narrow phones: fixed (2×2).
+
+**2026-11-07: typography only** (website + phone app): Inter replaces IBM Plex Sans, and one type
+scale (see CLAUDE.md "Typography"). No layout, colour, spacing or behaviour changes. The phone app
+needs a new APK (2.5.8) to get it; not built yet.
 
 **Earlier this month (still true):** Payments queue with Paid read back from the sheet; light/dark
 + 5 colour themes; motion and the Welcome shown every time logged out; crash card; keep-alive (API
@@ -433,6 +437,19 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-07 — Typography: Inter and one type scale (new laptop)
+
+- The user's brief: typography only (font family, size, weight, line height, letter spacing),
+  nothing else. Inter on web and native; every text size one step up a fixed scale; 700 kept for
+  page titles and big numbers, other bold → 600; small-caps section labels → 18 px section
+  headings; review quantities 26/700; badges 13; bottom nav 12; counter bubbles unchanged.
+- Checked before/after on the website (light + dark: login, demo, supervisor home/add bill/alerts,
+  office home, bill review, project bills, review list, profile, admin overview/users/projects/bills)
+  and the emulator (dark: same roles). Fixed one regression: PO numbers cut off in bill cards
+  (web smaller size, native shrink-to-fit). Two local test bills used for the review screens were
+  deleted. Old IBM Plex packages removed. Lint/build/tsc/backend tests pass.
+- Phone app APK not rebuilt (2.5.7 still current); build 2.5.8 when the user asks.
 
 ### 2026-11-06 (end of day) — Docs brought up to date; stopping here (new laptop)
 

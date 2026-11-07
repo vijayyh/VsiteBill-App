@@ -60,20 +60,20 @@ export function Login() {
   }
 
   const fieldClass =
-    'w-full rounded-full glass-strong px-5 py-3.5 text-[14.5px] text-ink placeholder:text-ink-faint outline-solid outline-0 outline-transparent transition-[outline-color] focus:outline-2 focus:outline-accent/50'
+    'w-full rounded-full glass-strong px-5 py-3.5 text-[15px] text-ink placeholder:text-ink-faint outline-solid outline-0 outline-transparent transition-[outline-color] focus:outline-2 focus:outline-accent/50'
 
   return (
     <div className="flex-grow flex flex-col justify-center px-6 py-8 text-ink">
       <div className="flex items-center gap-2.5 mb-8">
         <img src="/favicon.svg" alt="" width={44} height={44} className="w-11 h-11 flex-shrink-0 drop-shadow-[0_6px_10px_color-mix(in_srgb,var(--color-accent)_28%,transparent)]" />
         <div>
-          <div className="text-[17px] font-bold leading-tight">SiteVerify</div>
-          <div className="text-xs text-ink-muted mt-0.5">KH &amp; Sustaniq sites</div>
+          <div className="text-[18px] font-semibold leading-tight">SiteVerify</div>
+          <div className="text-[13px] text-ink-muted mt-0.5">KH &amp; Sustaniq sites</div>
         </div>
       </div>
 
       <h1 className="text-[30px] font-bold leading-tight tracking-[-0.02em]">Welcome back</h1>
-      <div className="text-[14px] text-ink-muted mt-1.5 mb-7">Log in with the phone number your admin registered.</div>
+      <div className="text-[15px] text-ink-muted mt-1.5 mb-7">Log in with the phone number your admin registered.</div>
       {expired && !error && (
         <Notice tone="warning" className="-mt-3 mb-5">
           You’ve been logged out (your login expired or your password was changed). Please log in again. Bills waiting for signal are kept and send after you log in.
@@ -82,7 +82,7 @@ export function Login() {
 
       <form onSubmit={handleLogin} className="glass rounded-[24px] p-4 pt-5 flex flex-col gap-4 mb-[22px]">
         <div>
-          <label className="text-[12.5px] font-semibold text-label mb-1.5 ml-4 block" htmlFor="phone">
+          <label className="text-[13.5px] font-semibold text-label mb-1.5 ml-4 block" htmlFor="phone">
             Phone number
           </label>
           <input
@@ -94,10 +94,10 @@ export function Login() {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
           />
-          <div className="text-[11px] text-ink-faint mt-1.5 ml-4">With or without +91 and spaces.</div>
+          <div className="text-[12px] text-ink-faint mt-1.5 ml-4">With or without +91 and spaces.</div>
         </div>
         <div>
-          <label className="text-[12.5px] font-semibold text-label mb-1.5 ml-4 block" htmlFor="pass">
+          <label className="text-[13.5px] font-semibold text-label mb-1.5 ml-4 block" htmlFor="pass">
             Password
           </label>
           <div className="relative">
@@ -114,7 +114,7 @@ export function Login() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-pressed={showPassword}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full px-3 py-1.5 text-[12px] font-semibold text-ink-muted hover:text-ink hover:bg-card/50"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full px-3 py-1.5 text-[13px] font-semibold text-ink-muted hover:text-ink hover:bg-card/50"
             >
               {showPassword ? 'Hide' : 'Show'}
             </button>
@@ -123,19 +123,19 @@ export function Login() {
 
         {error && <Notice tone="danger" className="-mt-1">{error}</Notice>}
 
-        <Link to="/forgot-password" className="self-end text-[12.5px] font-semibold text-accent-ink -mt-2 mr-2">
+        <Link to="/forgot-password" className="self-end text-[13.5px] font-semibold text-accent-ink -mt-2 mr-2">
           Forgot password?
         </Link>
 
         <button
           type="submit"
           disabled={busy}
-          className={`${btnPrimary} w-full py-4 text-[15px] mt-1`}
+          className={`${btnPrimary} w-full py-4 text-[16px] mt-1`}
         >
           {busy ? 'Logging in…' : 'Log in'}
         </button>
         {slow && (
-          <div className="text-[12.5px] text-ink-muted text-center -mt-1 leading-snug" role="status">
+          <div className="text-[13.5px] text-ink-muted text-center -mt-1 leading-snug" role="status">
             The server is waking up. The first login of the day can take up to a minute.
           </div>
         )}
@@ -143,13 +143,13 @@ export function Login() {
 
       <div className="flex items-center gap-2.5 my-[18px]">
         <div className="flex-grow h-px bg-border-strong" />
-        <div className="text-[11px] text-ink-faint font-semibold tracking-wide">NEW HERE?</div>
+        <div className="text-[12px] text-ink-faint font-semibold tracking-wide">NEW HERE?</div>
         <div className="flex-grow h-px bg-border-strong" />
       </div>
 
       <Link
         to="/demo"
-        className="flex items-center justify-center gap-2 py-3.5 rounded-full glass text-[14px] font-semibold text-ink transition-transform duration-150 active:scale-[0.98]"
+        className="flex items-center justify-center gap-2 py-3.5 rounded-full glass text-[15px] font-semibold text-ink transition-transform duration-150 active:scale-[0.98]"
       >
         <IconPlay size={15} stroke="var(--color-accent-ink)" />
         Try the demo

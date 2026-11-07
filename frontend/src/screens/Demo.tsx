@@ -60,8 +60,8 @@ export function Demo() {
       </Link>
 
       <div className="flex-grow flex flex-col justify-center py-8">
-        <div className="text-[28px] font-bold leading-tight tracking-[-0.02em]">Try the demo</div>
-        <div className="text-[14px] text-ink-muted leading-relaxed mt-1.5 mb-6">
+        <div className="text-[30px] font-bold leading-tight tracking-[-0.02em]">Try the demo</div>
+        <div className="text-[15px] text-ink-muted leading-relaxed mt-1.5 mb-6">
           Pick a role to look around. The demo is shared with everyone trying it, so please don’t send
           real bills.
         </div>
@@ -78,8 +78,8 @@ export function Demo() {
                 <RoleIcon size={22} stroke="#FFFFFF" />
               </span>
               <span className="flex-grow min-w-0">
-                <span className="block text-[15.5px] font-bold">{busy === role ? 'Opening…' : title}</span>
-                <span className="block text-[12.5px] text-ink-muted leading-snug mt-0.5">{body}</span>
+                <span className="block text-[16px] font-semibold">{busy === role ? 'Opening…' : title}</span>
+                <span className="block text-[13.5px] text-ink-muted leading-snug mt-0.5">{body}</span>
               </span>
               <IconChevronRight size={18} stroke="var(--color-ink-faint)" />
             </button>
@@ -92,13 +92,13 @@ export function Demo() {
           </Notice>
         )}
         {slow && (
-          <div className="text-[12.5px] text-ink-muted text-center mt-4 leading-snug" role="status">
+          <div className="text-[13.5px] text-ink-muted text-center mt-4 leading-snug" role="status">
             The server is waking up. The first login of the day can take up to a minute.
           </div>
         )}
       </div>
 
-      <div className="text-[12px] text-ink-faint text-center">
+      <div className="text-[13px] text-ink-faint text-center">
         Have an account? <Link to="/login" className="font-semibold text-accent-ink">Log in</Link>
       </div>
     </div>

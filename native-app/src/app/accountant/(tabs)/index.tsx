@@ -27,7 +27,7 @@ function DriveArchiveCard({ drive }: { drive: OfficeDrive | null }) {
         <View style={[styles.driveIcon, { backgroundColor: surface(0.7) }]}>
           <IconCloud size={18} stroke={colors.inkFaint} />
         </View>
-        <T size={12.5} lh={1.375} color={colors.inkMuted} style={{ flex: 1 }}>
+        <T size={13.5} lh={1.375} color={colors.inkMuted} style={{ flex: 1 }}>
           Google Drive isn’t connected yet. An admin can connect it from the admin panel.
         </T>
       </Card>
@@ -40,22 +40,22 @@ function DriveArchiveCard({ drive }: { drive: OfficeDrive | null }) {
           <IconCloud size={18} stroke={colors.successText} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={13.5} weight={700}>
+          <T size={14.5} weight={600}>
             Bills archive in Google Drive
           </T>
-          <T size={11.5} color={colors.inkMuted} numberOfLines={1}>
+          <T size={12.5} color={colors.inkMuted} numberOfLines={1}>
             {drive.sharedDriveName ? `Shared Drive: ${drive.sharedDriveName}` : `My Drive of ${drive.email}`}
           </T>
         </View>
         {drive.rootFolderUrl ? (
           <PrimaryButton onPress={() => void Linking.openURL(drive.rootFolderUrl!)} style={{ paddingHorizontal: 14, paddingVertical: 8 }}>
-            <T size={12} weight={700} color={colors.white}>
+            <T size={13} weight={600} color={colors.white}>
               Open ↗
             </T>
           </PrimaryButton>
         ) : null}
       </View>
-      <T size={11} lh={1.375} color={colors.inkFaint} style={{ marginTop: 10 }}>
+      <T size={12} lh={1.375} color={colors.inkFaint} style={{ marginTop: 10 }}>
         View-only. If Google asks for access, ask an admin to add your Google account as a Viewer.
       </T>
     </Card>
@@ -106,16 +106,16 @@ export default function AccountantHome() {
               <IconClipboardCheck size={20} stroke={colors.white} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={15} weight={700} color={colors.white}>
+              <T size={16} weight={600} color={colors.white}>
                 {toReview ? `${toReview} bills need review` : 'All caught up'}
               </T>
-              <T size={12} color="rgba(255,255,255,0.75)">
+              <T size={13} color="rgba(255,255,255,0.75)">
                 {toReview ? 'Pending and flagged bills, across every project' : 'No pending or flagged bills right now'}
               </T>
             </View>
             {toReview > 0 ? (
               <Tap onPress={() => router.navigate('/accountant/review')} style={styles.calloutButton}>
-                <T size={12.5} weight={700} color={colors.accentInk}>
+                <T size={13.5} weight={600} color={colors.accentInk}>
                   Review
                 </T>
               </Tap>
@@ -130,12 +130,12 @@ export default function AccountantHome() {
         <View style={{ paddingHorizontal: 20, marginTop: 24 }}>
           <SectionTitle title="Projects" to="/accountant/projects" />
           {projects.loading ? (
-            <T size={14} lh={20 / 14} color={colors.inkMuted}>
+            <T size={15} lh={20 / 14} color={colors.inkMuted}>
               Loading projects…
             </T>
           ) : null}
           {projects.error ? (
-            <T size={14} lh={20 / 14} color={colors.warningText}>
+            <T size={15} lh={20 / 14} color={colors.warningText}>
               {projects.error}
             </T>
           ) : null}

@@ -96,7 +96,7 @@ export function ReviewDelivery() {
     return (
       <div className="flex flex-col flex-grow text-ink">
         <ScreenHeader backTo={backTo} title="Review bill" />
-        <div className="flex-grow flex items-center justify-center text-sm text-ink-muted">Loading…</div>
+        <div className="flex-grow flex items-center justify-center text-[15px] text-ink-muted">Loading…</div>
       </div>
     )
   }
@@ -228,13 +228,13 @@ export function ReviewDelivery() {
               </span>
             )}
             {delivery.photoUrl && (
-              <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/45 ring-1 ring-white/30 backdrop-blur text-white text-[12px] font-bold px-3 py-1.5">
+              <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/45 ring-1 ring-white/30 backdrop-blur text-white text-[13px] font-semibold px-3 py-1.5">
                 {billPages(delivery).length > 1 ? `${billPages(delivery).length} pages · tap to see them` : 'Tap to enlarge'}
               </span>
             )}
           </button>
           <div className="flex items-center justify-between gap-2 px-2.5 pt-2.5 pb-1.5">
-            <div className="text-[11.5px] text-ink-muted min-w-0 truncate">
+            <div className="text-[12.5px] text-ink-muted min-w-0 truncate">
               {delivery.uploadedBy ? `${delivery.uploadedBy} · ` : ''}
               {formatDateTime(delivery.uploadedAt)}
             </div>
@@ -244,7 +244,7 @@ export function ReviewDelivery() {
                   href={delivery.driveWebViewLink ?? undefined}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex-shrink-0 flex items-center gap-1 text-[12px] font-bold text-success-text bg-success-bg rounded-full px-2.5 py-1"
+                  className="flex-shrink-0 flex items-center gap-1 text-[13px] font-semibold text-success-text bg-success-bg rounded-full px-2.5 py-1"
                 >
                   <IconCheck size={13} stroke="var(--color-success-text)" strokeWidth={2.5} />
                   In Drive ↗
@@ -254,14 +254,14 @@ export function ReviewDelivery() {
                   type="button"
                   onClick={saveToDrive}
                   disabled={savingToDrive}
-                  className="flex-shrink-0 flex items-center gap-1 text-[12px] font-bold text-accent-ink bg-info-bg rounded-full px-2.5 py-1 disabled:opacity-60"
+                  className="flex-shrink-0 flex items-center gap-1 text-[13px] font-semibold text-accent-ink bg-info-bg rounded-full px-2.5 py-1 disabled:opacity-60"
                 >
                   <IconCloud size={13} stroke="var(--color-accent-ink)" />
                   {savingToDrive ? 'Saving…' : 'Save to Drive'}
                 </button>
               ))}
           </div>
-          {driveError && <div className="text-[12px] font-semibold text-warning-text px-2.5 pb-1.5">{driveError}</div>}
+          {driveError && <div className="text-[13px] font-semibold text-warning-text px-2.5 pb-1.5">{driveError}</div>}
         </Card>
 
         <Card className="p-4">
@@ -275,7 +275,7 @@ export function ReviewDelivery() {
                 <IconCheck size={14} stroke={tone.stroke} strokeWidth={2.6} />
               )}
             </span>
-            <div className={`text-[14px] font-bold ${tone.text}`}>
+            <div className={`text-[15px] font-semibold ${tone.text}`}>
               {!comparable
                 ? 'Enter both quantities to compare'
                 : hasDiscrepancy
@@ -285,18 +285,18 @@ export function ReviewDelivery() {
           </div>
           <div className="grid grid-cols-3 mt-3.5 rounded-[14px] bg-card/60 ring-1 ring-card divide-x divide-line/[0.06] text-center">
             <div className="py-2.5">
-              <div className="text-[11px] text-ink-muted">Ordered</div>
-              <div className="text-[20px] font-bold leading-tight mt-0.5">{orderedQty.trim() ? ordered : '—'}</div>
+              <div className="text-[12px] text-ink-muted">Ordered</div>
+              <div className="text-[26px] font-bold leading-[1.15] tabular-nums mt-0.5">{orderedQty.trim() ? ordered : '—'}</div>
             </div>
             <div className="py-2.5">
-              <div className="text-[11px] text-ink-muted">Delivered</div>
-              <div className="text-[20px] font-bold leading-tight mt-0.5">{deliveredTotal !== null ? delivered : '—'}</div>
+              <div className="text-[12px] text-ink-muted">Delivered</div>
+              <div className="text-[26px] font-bold leading-[1.15] tabular-nums mt-0.5">{deliveredTotal !== null ? delivered : '—'}</div>
             </div>
             <div className="py-2.5">
-              <div className={`text-[11px] ${tone.text}`}>
+              <div className={`text-[12px] ${tone.text}`}>
                 {!comparable ? 'Difference' : diff > 0 ? 'Short by' : diff < 0 ? 'Extra' : 'Difference'}
               </div>
-              <div className={`text-[20px] font-bold leading-tight mt-0.5 ${tone.text}`}>
+              <div className={`text-[26px] font-bold leading-[1.15] tabular-nums mt-0.5 ${tone.text}`}>
                 {comparable ? Math.abs(diff) : '—'}
               </div>
             </div>
@@ -374,7 +374,7 @@ export function ReviewDelivery() {
         />
 
         <div>
-          <label className="text-[12px] font-semibold text-label mb-1.5 ml-3 flex items-center gap-1.5" htmlFor="note">
+          <label className="text-[13px] font-semibold text-label mb-1.5 ml-3 flex items-center gap-1.5" htmlFor="note">
             Note (optional)
             <ReadMark mark={markFor('note', note, delivery.note ?? '')} />
           </label>
@@ -382,7 +382,7 @@ export function ReviewDelivery() {
             id="note"
             rows={2}
             placeholder="e.g. Short by 10 bags — vendor to send the remainder"
-            className="w-full rounded-[16px] glass-strong px-4 py-3 text-[13.5px] text-ink placeholder:text-ink-faint resize-none outline-solid outline-0 outline-transparent focus:outline-2 focus:outline-accent/40"
+            className="w-full rounded-[16px] glass-strong px-4 py-3 text-[14.5px] text-ink placeholder:text-ink-faint resize-none outline-solid outline-0 outline-transparent focus:outline-2 focus:outline-accent/40"
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
@@ -394,21 +394,21 @@ export function ReviewDelivery() {
       <div className="sticky bottom-0 z-10 px-3 pb-[calc(0.75rem+var(--safe-bottom))] pt-2" hidden={tab !== 'bill'}>
         <div className="glass-strong rounded-[24px] p-2.5 flex flex-col gap-2">
           {showErrors && missingFields.length > 0 && (
-            <div className="text-[12px] font-semibold text-warning-text text-center pt-1">
+            <div className="text-[13px] font-semibold text-warning-text text-center pt-1">
               Fill in {missingFields.join(', ')} before confirming a match.
             </div>
           )}
-          {saveError && <div className="text-[12px] font-semibold text-warning-text text-center pt-1">{saveError}</div>}
+          {saveError && <div className="text-[13px] font-semibold text-warning-text text-center pt-1">{saveError}</div>}
           <div className="flex gap-2">
             <button
               onClick={() => save('REVIEW')}
               disabled={saving}
-              className={`${btnSecondary} flex-1 py-3.5 text-[13.5px] text-warning-text`}
+              className={`${btnSecondary} flex-1 py-3.5 text-[14.5px] text-warning-text`}
             >
               <IconAlertTriangle size={15} stroke="var(--color-warning-text)" strokeWidth={2.4} />
               {delivery.status === 'REVIEW' ? 'Keep flagged' : 'Flag'}
             </button>
-            <button onClick={() => save('MATCHED')} disabled={saving} className={`${btnPrimary} flex-[1.4] py-3.5 text-[14px]`}>
+            <button onClick={() => save('MATCHED')} disabled={saving} className={`${btnPrimary} flex-[1.4] py-3.5 text-[15px]`}>
               <IconCheck size={16} stroke="#FFFFFF" strokeWidth={2.6} />
               {delivery.status === 'MATCHED' ? 'Save as matched' : 'Confirm match'}
             </button>

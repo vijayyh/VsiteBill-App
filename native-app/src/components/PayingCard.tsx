@@ -38,23 +38,23 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
       <Card style={{ padding: 16, gap: 16 }}>
         {payment?.paidAt ? (
           <View>
-            <T size={13} weight={700} color={colors.successText}>
+            <T size={14} weight={600} color={colors.successText}>
               Paid · seen in the payment sheet {formatDateTime(payment.paidAt)}
             </T>
             {payment.paymentReference ? (
-              <T size={12.5} weight={600} color={colors.inkMuted} style={{ marginTop: 2 }}>
+              <T size={13.5} weight={600} color={colors.inkMuted} style={{ marginTop: 2 }}>
                 Ref: {payment.paymentReference}
               </T>
             ) : null}
           </View>
         ) : payment?.sheetStatus ? (
-          <T size={12.5} color={colors.inkMuted}>
+          <T size={13.5} color={colors.inkMuted}>
             Payment sheet status: {payment.sheetStatus}
           </T>
         ) : null}
 
         <View>
-          <T size={12} weight={700} color={colors.label} style={{ marginBottom: 8 }}>
+          <T size={13} weight={600} color={colors.label} style={{ marginBottom: 8 }}>
             Payment priority
           </T>
           <View accessibilityRole="radiogroup" style={styles.options}>
@@ -71,7 +71,7 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
                   style={[styles.option, active ? { backgroundColor: meta.bg, ...ring(1, meta.fg) } : null]}
                 >
                   <View style={[styles.dot, { backgroundColor: meta.dot }]} />
-                  <T size={12.5} weight={700} color={active ? meta.fg : colors.inkMuted}>
+                  <T size={13.5} weight={600} color={active ? meta.fg : colors.inkMuted}>
                     {meta.label}
                   </T>
                 </Tap>
@@ -83,7 +83,7 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
         <View>
           <DateField
             label={
-              <T size={12} weight={700} color={colors.label}>
+              <T size={13} weight={600} color={colors.label}>
                 Due date
               </T>
             }
@@ -91,7 +91,7 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
             onChange={(value) => value && void save({ dueDate: value })}
           />
           <View style={styles.dueFoot}>
-            <T size={11.5} lh={1.4} color={colors.inkFaint} style={{ flex: 1 }}>
+            <T size={12.5} lh={1.4} color={colors.inkFaint} style={{ flex: 1 }}>
               {delivery.dueDateDefault
                 ? `Default: the bill date (${formatDay(delivery.billDate)}) + 30 days. Change it if the bill says otherwise.`
                 : delivery.dueDate
@@ -100,7 +100,7 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
             </T>
             {!delivery.dueDateDefault && delivery.billDate ? (
               <Tap disabled={saving} onPress={() => void save({ dueDate: null })} hitSlop={8}>
-                <T size={12} weight={600} color={colors.accentInk}>
+                <T size={13} weight={600} color={colors.accentInk}>
                   Use default
                 </T>
               </Tap>
@@ -108,7 +108,7 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
           </View>
         </View>
         {error ? (
-          <T size={12.5} weight={600} color={colors.warningText}>
+          <T size={13.5} weight={600} color={colors.warningText}>
             {error}
           </T>
         ) : null}

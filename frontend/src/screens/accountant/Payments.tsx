@@ -70,13 +70,13 @@ export function PaymentsQueue() {
           <Notice tone="info">The payment sheet isn't connected, so payments can't be checked yet.</Notice>
         )}
         {tab === 'PENDING' && unpaid.length > 0 && (
-          <div className="text-[11.5px] text-ink-faint px-1">
+          <div className="text-[12.5px] text-ink-faint px-1">
             In paying order: priority first, then the earliest due date. A bill with no due date of its own is due{' '}
             {data?.creditDays ?? 30} days after its bill date.
           </div>
         )}
-        {loading && !data && <div className="text-sm text-ink-muted text-center mt-4">Loading payments…</div>}
-        {error && !data && <div className="text-sm text-warning-text text-center mt-4">{error}</div>}
+        {loading && !data && <div className="text-[15px] text-ink-muted text-center mt-4">Loading payments…</div>}
+        {error && !data && <div className="text-[15px] text-warning-text text-center mt-4">{error}</div>}
         {data && visible.length === 0 && (
           <EmptyState
             icon={tab === 'COMPLETED' ? IconCheck : IconClipboardCheck}
@@ -95,7 +95,7 @@ export function PaymentsQueue() {
 export function PriorityBadge({ priority }: { priority: PaymentPriority | null | undefined }) {
   const meta = PRIORITY_META[priority ?? 'none']
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold rounded-full pl-2 pr-2.5 py-[3px] whitespace-nowrap ${meta.text} ${meta.bg}`}>
+    <span className={`inline-flex items-center gap-1.5 text-[12px] font-semibold rounded-full pl-2 pr-2.5 py-[3px] whitespace-nowrap ${meta.text} ${meta.bg}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
       {meta.label}
     </span>
@@ -132,19 +132,19 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-[13.5px] font-bold truncate">{entry.vendor || 'Vendor not entered'}</div>
-            <div className="text-[11.5px] text-ink-muted truncate mt-px">
+            <div className="text-[14.5px] font-semibold truncate">{entry.vendor || 'Vendor not entered'}</div>
+            <div className="text-[12.5px] text-ink-muted truncate mt-px">
               {entry.invoiceNumber ? `Bill ${entry.invoiceNumber} · ` : ''}
               {entry.project.code} · {entry.project.name}
             </div>
           </div>
           <div className="text-right flex-shrink-0">
-            <div className="text-[14px] font-bold">{formatRupees(entry.amount)}</div>
-            <div className="text-[11px] text-ink-faint">{entry.payId}</div>
+            <div className="text-[15px] font-semibold">{formatRupees(entry.amount)}</div>
+            <div className="text-[12px] text-ink-faint">{entry.payId}</div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-2.5 text-[11.5px]">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-2.5 text-[12.5px]">
           <div>
             <span className="text-ink-faint">Bill date </span>
             <span className="font-semibold">{formatDay(entry.billDate)}</span>
@@ -174,18 +174,18 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
       <div className="flex items-center justify-between gap-2 mt-2.5">
         <div className="flex items-center gap-1.5 flex-wrap">
           {entry.paid ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold rounded-full px-2.5 py-[3px] text-success-text bg-success-bg">
+            <span className="inline-flex items-center gap-1 text-[12px] font-semibold rounded-full px-2.5 py-[3px] text-success-text bg-success-bg">
               <IconCheck size={11} stroke="var(--color-success-text)" strokeWidth={3} /> Completed
             </span>
           ) : entry.rejected ? (
-            <span className="text-[11px] font-bold rounded-full px-2.5 py-[3px] text-ink-muted bg-card/80">Rejected</span>
+            <span className="text-[12px] font-semibold rounded-full px-2.5 py-[3px] text-ink-muted bg-card/80">Rejected</span>
           ) : (
             urgency && (
-              <span className={`text-[11px] font-bold rounded-full px-2.5 py-[3px] ${urgency.text} ${urgency.bg}`}>{urgency.label}</span>
+              <span className={`text-[12px] font-semibold rounded-full px-2.5 py-[3px] ${urgency.text} ${urgency.bg}`}>{urgency.label}</span>
             )
           )}
           {!entry.paid && !entry.rejected && (
-            <span className={`text-[11.5px] font-semibold ${overdue ? 'text-red-700 dark:text-red-300' : 'text-ink-muted'}`}>{daysText(entry)}</span>
+            <span className={`text-[12.5px] font-semibold ${overdue ? 'text-red-700 dark:text-red-300' : 'text-ink-muted'}`}>{daysText(entry)}</span>
           )}
         </div>
         {entry.paid ? (
@@ -198,7 +198,7 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
               disabled={saving}
               onChange={(e) => void setPriority(e.target.value)}
               aria-label={`Payment priority for ${entry.vendor}`}
-              className={`text-[12px] font-bold rounded-full ring-1 ring-line/[0.06] pl-2.5 pr-1 py-1 ${PRIORITY_META[entry.paymentPriority ?? 'none'].text} ${PRIORITY_META[entry.paymentPriority ?? 'none'].bg}`}
+              className={`text-[13px] font-semibold rounded-full ring-1 ring-line/[0.06] pl-2.5 pr-1 py-1 ${PRIORITY_META[entry.paymentPriority ?? 'none'].text} ${PRIORITY_META[entry.paymentPriority ?? 'none'].bg}`}
             >
               <option value="">Unassigned</option>
               {PRIORITIES.map((p) => (
@@ -210,7 +210,7 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
           </label>
         )}
       </div>
-      {problem && <div className="text-[12px] font-semibold text-warning-text mt-1.5">{problem}</div>}
+      {problem && <div className="text-[13px] font-semibold text-warning-text mt-1.5">{problem}</div>}
     </div>
   )
 }

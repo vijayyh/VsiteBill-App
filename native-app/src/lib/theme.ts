@@ -211,12 +211,12 @@ export const navyGradient = `linear-gradient(to bottom right, ${colors.accentLig
 
 /** IBM Plex Sans, as on the web. React Native needs one font family per weight. */
 export const fonts = {
-  400: 'IBMPlexSans_400Regular',
-  500: 'IBMPlexSans_500Medium',
-  600: 'IBMPlexSans_600SemiBold',
-  700: 'IBMPlexSans_700Bold',
+  400: 'Inter_400Regular',
+  500: 'Inter_500Medium',
+  600: 'Inter_600SemiBold',
+  700: 'Inter_700Bold',
   /** Notes are shown in italic on the web; load the real italic face rather than a slanted fake. */
-  italic: 'IBMPlexSans_400Regular_Italic',
+  italic: 'Inter_400Regular_Italic',
 } as const
 export type Weight = 400 | 500 | 600 | 700
 

@@ -97,12 +97,12 @@ export function AdminDashboard() {
 
   return (
     <AdminShell title="Overview">
-      <div className="text-xs font-bold text-ink-muted uppercase tracking-wide mb-2.5">Google Drive</div>
+      <div className="text-[18px] font-semibold text-ink-muted leading-[1.25] mb-2.5">Google Drive</div>
       <div className="glass rounded-card p-4 mb-5">
-        {driveError && <div className="text-[12px] font-semibold text-warning-text mb-2">{driveError}</div>}
+        {driveError && <div className="text-[13px] font-semibold text-warning-text mb-2">{driveError}</div>}
 
         {!driveStatus?.configured && (
-          <div className="text-[13px] text-ink-muted">
+          <div className="text-[14px] text-ink-muted">
             Not set up yet — Google API credentials need to be added on the server first.
           </div>
         )}
@@ -113,16 +113,16 @@ export function AdminDashboard() {
               <IconCheck size={16} stroke="var(--color-success-text)" strokeWidth={2.5} />
             </div>
             <div className="flex-grow">
-              <div className="text-[13.5px] font-bold">Connected as {driveStatus.account.email}</div>
-              <div className="text-xs text-ink-muted mt-0.5">
+              <div className="text-[14.5px] font-semibold">Connected as {driveStatus.account.email}</div>
+              <div className="text-[13px] text-ink-muted mt-0.5">
                 Connected by {driveStatus.account.connectedBy}
               </div>
 
-              <label className="text-[11px] font-semibold text-label mt-2.5 mb-1 block">
+              <label className="text-[12px] font-semibold text-label mt-2.5 mb-1 block">
                 Save bill photos to
               </label>
               <select
-                className="w-full rounded-[14px] glass-strong px-3 py-2.5 text-[12.5px] outline-none"
+                className="w-full rounded-[14px] glass-strong px-3 py-2.5 text-[13.5px] outline-none"
                 value={driveStatus.account.sharedDriveId ?? ''}
                 disabled={settingDrive}
                 onChange={(e) => chooseSharedDrive(e.target.value)}
@@ -141,17 +141,17 @@ export function AdminDashboard() {
                     href={driveStatus.account.rootFolderUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-2.5 inline-block text-[12.5px] font-semibold text-accent-ink"
+                    className="mt-2.5 inline-block text-[13.5px] font-semibold text-accent-ink"
                   >
                     Open Drive folder ↗
                   </a>
-                  <div className="text-[11px] text-ink-faint mt-1.5 leading-snug">
+                  <div className="text-[12px] text-ink-faint mt-1.5 leading-snug">
                     Accountants see this archive view-only in their app. To let them open it, add their
                     Google accounts as <b>Viewer</b> in Google Drive.
                   </div>
                 </>
               ) : (
-                <div className="mt-2.5 text-xs text-ink-muted">
+                <div className="mt-2.5 text-[13px] text-ink-muted">
                   The Drive folder will appear here once it's created.
                 </div>
               )}
@@ -159,7 +159,7 @@ export function AdminDashboard() {
               <div>
                 <button
                   onClick={disconnectDrive}
-                  className="mt-2.5 text-[12px] font-semibold text-warning-text"
+                  className="mt-2.5 text-[13px] font-semibold text-warning-text"
                 >
                   Disconnect
                 </button>
@@ -170,14 +170,14 @@ export function AdminDashboard() {
 
         {driveStatus?.configured && !driveStatus.connected && (
           <div>
-            <div className="text-[13px] text-ink-muted mb-2.5">
+            <div className="text-[14px] text-ink-muted mb-2.5">
               Connect a Google account so accountants can save bill photos straight to Drive, organized by
               project.
             </div>
             <button
               onClick={connectDrive}
               disabled={connecting}
-              className={`${btnPrimary} text-[12.5px] px-4 py-2`}
+              className={`${btnPrimary} text-[13.5px] px-4 py-2`}
             >
               {connecting ? 'Connecting…' : 'Connect Google Drive'}
             </button>
@@ -189,37 +189,37 @@ export function AdminDashboard() {
 
       <div className="grid grid-cols-2 gap-2.5 mb-5">
         <Link to="/admin/users" className="clay rounded-card p-3.5 text-left transition-transform duration-150 active:scale-[0.98]">
-          <div className="text-[26px] font-bold leading-none tracking-[-0.02em] tabular-nums">
+          <div className="text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums">
             {(overview?.userCounts.supervisor ?? 0) + (overview?.userCounts.accountant ?? 0)}
           </div>
-          <div className="text-[11.5px] font-medium text-ink-muted mt-2 leading-tight">
+          <div className="text-[12.5px] font-medium text-ink-muted mt-2 leading-tight">
             Users ({overview?.userCounts.supervisor ?? 0} supervisor, {overview?.userCounts.accountant ?? 0}{' '}
             accountant)
           </div>
         </Link>
         <Link to="/admin/projects" className="clay rounded-card p-3.5 text-left transition-transform duration-150 active:scale-[0.98]">
-          <div className="text-[26px] font-bold leading-none tracking-[-0.02em] tabular-nums">{overview?.projectCount ?? '–'}</div>
-          <div className="text-[11.5px] font-medium text-ink-muted mt-2 leading-tight">Projects</div>
+          <div className="text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums">{overview?.projectCount ?? '–'}</div>
+          <div className="text-[12.5px] font-medium text-ink-muted mt-2 leading-tight">Projects</div>
         </Link>
         <Link to="/admin/deliveries" className="clay rounded-card p-3.5 text-left transition-transform duration-150 active:scale-[0.98]">
-          <div className="text-[26px] font-bold leading-none tracking-[-0.02em] tabular-nums">{overview?.deliveryCount ?? '–'}</div>
-          <div className="text-[11.5px] font-medium text-ink-muted mt-2 leading-tight">Bills logged</div>
+          <div className="text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums">{overview?.deliveryCount ?? '–'}</div>
+          <div className="text-[12.5px] font-medium text-ink-muted mt-2 leading-tight">Bills logged</div>
         </Link>
         <button
           onClick={() => document.getElementById('notifications')?.scrollIntoView({ behavior: 'smooth' })}
           className="bg-warning-bg/85 ring-1 ring-warning-border rounded-card p-3.5 text-left shadow-soft transition-transform duration-150 active:scale-[0.98]"
         >
-          <div className="text-[26px] font-bold leading-none tracking-[-0.02em] tabular-nums text-warning-text">{overview?.pendingPasswordResets ?? 0}</div>
-          <div className="text-[11.5px] font-medium text-warning-text mt-2 leading-tight">Password resets pending</div>
+          <div className="text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums text-warning-text">{overview?.pendingPasswordResets ?? 0}</div>
+          <div className="text-[12.5px] font-medium text-warning-text mt-2 leading-tight">Password resets pending</div>
         </button>
       </div>
 
-      <div id="notifications" className="text-xs font-bold text-ink-muted uppercase tracking-wide mb-2.5">
+      <div id="notifications" className="text-[18px] font-semibold text-ink-muted leading-[1.25] mb-2.5">
         Notifications
       </div>
 
       {pending.length === 0 && (
-        <div className="text-sm text-ink-muted">No pending requests — you're all caught up.</div>
+        <div className="text-[15px] text-ink-muted">No pending requests — you're all caught up.</div>
       )}
 
       <div className="stagger flex flex-col gap-2.5">
@@ -228,26 +228,26 @@ export function AdminDashboard() {
             <div className="flex items-start gap-2.5">
               <IconAlertTriangle size={16} stroke="var(--color-warning-text)" strokeWidth={2.5} />
               <div className="flex-grow">
-                <div className="text-[13.5px] font-bold">
+                <div className="text-[14.5px] font-semibold">
                   {req.user.name} asked for a new password
                 </div>
-                <div className="text-xs text-ink-muted mt-0.5">
+                <div className="text-[13px] text-ink-muted mt-0.5">
                   {req.user.phone} &middot; {req.user.role}
                 </div>
-                {req.note && <div className="text-xs text-ink-muted mt-1 italic">"{req.note}"</div>}
+                {req.note && <div className="text-[13px] text-ink-muted mt-1 italic">"{req.note}"</div>}
 
                 {passwordFor(req.id) ? (
                   <div className="mt-2.5 bg-success-bg border border-success-border rounded-lg px-3 py-2">
-                    <div className="text-[11px] text-success-text font-semibold">
+                    <div className="text-[12px] text-success-text font-semibold">
                       New password — send this to {req.user.name} on WhatsApp:
                     </div>
                     <div className="flex items-center justify-between gap-2 mt-0.5">
-                      <div className="text-[15px] font-bold text-success-text tracking-wide select-all">
+                      <div className="text-[16px] font-semibold text-success-text tracking-wide select-all">
                         {passwordFor(req.id)}
                       </div>
                       <button
                         onClick={() => setResolved((prev) => prev.filter((r) => r.request.id !== req.id))}
-                        className="text-[12px] font-bold text-success-text bg-card/70 rounded-full px-3 py-1"
+                        className="text-[13px] font-semibold text-success-text bg-card/70 rounded-full px-3 py-1"
                       >
                         Done
                       </button>
@@ -267,7 +267,7 @@ export function AdminDashboard() {
                       setAnswering(req.id)
                       setResolveError(null)
                     }}
-                    className="mt-2.5 text-[12.5px] font-bold text-white bg-accent rounded-full px-4 py-2 shadow-soft"
+                    className="mt-2.5 text-[13.5px] font-semibold text-white bg-accent rounded-full px-4 py-2 shadow-soft"
                   >
                     Set new password
                   </button>

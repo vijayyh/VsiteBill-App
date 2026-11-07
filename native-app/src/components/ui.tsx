@@ -53,11 +53,11 @@ export function PageTitle({ title, subtitle, right }: { title: string; subtitle?
   return (
     <View style={s.pageTitle}>
       <View style={{ flexShrink: 1 }}>
-        <T size={26} weight={700} lh={1.2} style={{ letterSpacing: -0.52 }}>
+        <T size={30} weight={700} lh={1.2} style={{ letterSpacing: -0.6 }}>
           {title}
         </T>
         {subtitle ? (
-          <T size={13} color={colors.inkMuted} lh={1.4} style={{ marginTop: 4 }}>
+          <T size={14} color={colors.inkMuted} lh={1.4} style={{ marginTop: 4 }}>
             {subtitle}
           </T>
         ) : null}
@@ -70,12 +70,12 @@ export function PageTitle({ title, subtitle, right }: { title: string; subtitle?
 export function SectionTitle({ title, to, linkLabel = 'See all' }: { title: string; to?: Href; linkLabel?: string }) {
   return (
     <View style={s.sectionTitle}>
-      <T size={16} weight={700} style={{ letterSpacing: -0.16 }}>
+      <T size={19} weight={600} lh={1.25} style={{ letterSpacing: -0.19 }}>
         {title}
       </T>
       {to ? (
         <Tap onPress={() => router.push(to)} hitSlop={8}>
-          <T size={12.5} weight={600} color={colors.accentInk}>
+          <T size={13.5} weight={600} color={colors.accentInk}>
             {linkLabel}
           </T>
         </Tap>
@@ -92,10 +92,10 @@ export function StatTile({ value, label, icon: IconC, tint }: { value: ReactNode
           <IconC size={15} stroke={tint.fg} strokeWidth={2.4} />
         </View>
       </View>
-      <T size={28} weight={700} lh={1} style={{ marginTop: 4, letterSpacing: -0.56, fontVariant: ['tabular-nums'] }}>
+      <T size={30} weight={700} lh={1} style={{ marginTop: 4, letterSpacing: -0.56, fontVariant: ['tabular-nums'] }}>
         {value}
       </T>
-      <T size={11.5} weight={500} color={colors.inkMuted} lh={1.25} style={{ marginTop: 8 }}>
+      <T size={12.5} weight={500} color={colors.inkMuted} lh={1.25} style={{ marginTop: 8 }}>
         {label}
       </T>
     </View>
@@ -147,7 +147,7 @@ export function PageTabs<K extends string>({
             style={[s.pageTab, active && !pillWidth && s.pageTabActive]}
           >
             {tab.dot ? <View style={[s.dot, { backgroundColor: active ? colors.white : tab.dot }]} /> : null}
-            <T size={13.5} weight={700} lh={20 / 13.5} color={active ? colors.white : colors.inkMuted}>
+            <T size={14.5} weight={600} lh={20 / 13.5} color={active ? colors.white : colors.inkMuted}>
               {tab.label}
             </T>
           </Tap>
@@ -187,12 +187,12 @@ export function FilterTabs<K extends string>({
             style={[s.pill, active ? s.pillActive : s.pillIdle]}
           >
             {tab.dot ? <View style={[s.dot, { backgroundColor: active ? colors.white : tab.dot }]} /> : null}
-            <T size={13} weight={600} color={active ? colors.white : colors.inkMuted}>
+            <T size={14} weight={600} color={active ? colors.white : colors.inkMuted}>
               {tab.label}
             </T>
             {tab.count !== undefined ? (
               <View style={[s.pillCount, { backgroundColor: active ? 'rgba(255,255,255,0.2)' : surface(0.8) }]}>
-                <T size={11} weight={700} lh={18 / 11} color={active ? colors.white : colors.ink} style={{ textAlign: 'center' }}>
+                <T size={11} weight={600} lh={18 / 11} color={active ? colors.white : colors.ink} style={{ textAlign: 'center' }}>
                   {tab.count}
                 </T>
               </View>
@@ -218,7 +218,7 @@ export function SearchField({ value, onChange, placeholder }: { value: string; o
       />
       {value ? (
         <Tap onPress={() => onChange('')} hitSlop={8}>
-          <T size={12} weight={600} color={colors.inkMuted}>
+          <T size={13} weight={600} color={colors.inkMuted}>
             Clear
           </T>
         </Tap>
@@ -241,7 +241,7 @@ export function Field({
     <View style={[multiline && s.textareaGap, style as StyleProp<ViewStyle>]}>
       <View style={s.fieldLabel}>
         {typeof label === 'string' ? (
-          <T size={12} weight={600} color={colors.label}>
+          <T size={13} weight={600} color={colors.label}>
             {label}
           </T>
         ) : (
@@ -268,7 +268,7 @@ export function Field({
         />
       </View>
       {hint ? (
-        <T size={11.5} color={colors.inkMuted} style={{ marginTop: 4, marginLeft: 12 }}>
+        <T size={12.5} color={colors.inkMuted} style={{ marginTop: 4, marginLeft: 12 }}>
           {hint}
         </T>
       ) : null}
@@ -282,11 +282,11 @@ export function EmptyState({ icon: IconC, title, body }: { icon: Icon; title: st
       <View style={[clay, s.emptyIcon]}>
         <IconC size={23} stroke={colors.inkMuted} />
       </View>
-      <T size={15} weight={700} style={{ marginTop: 14, textAlign: 'center' }}>
+      <T size={16} weight={600} style={{ marginTop: 14, textAlign: 'center' }}>
         {title}
       </T>
       {body ? (
-        <T size={12.5} color={colors.inkMuted} lh={1.625} style={{ marginTop: 4, textAlign: 'center', maxWidth: 260 }}>
+        <T size={13.5} color={colors.inkMuted} lh={1.625} style={{ marginTop: 4, textAlign: 'center', maxWidth: 260 }}>
           {body}
         </T>
       ) : null}
@@ -340,7 +340,7 @@ export function Notice({ tone = 'info', children, style }: { tone?: keyof typeof
       <View style={{ marginTop: 1 }}>
         <IconC size={16} stroke={fg} strokeWidth={2.3} />
       </View>
-      <T size={13} weight={600} lh={1.375} color={fg} style={{ flex: 1 }}>
+      <T size={14} weight={600} lh={1.375} color={fg} style={{ flex: 1 }}>
         {children}
       </T>
     </View>
@@ -386,18 +386,18 @@ export const s = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3 },
   pillCount: { minWidth: 20, borderRadius: radii.full, paddingHorizontal: 6 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radii.full, paddingHorizontal: 16, height: 48 },
-  searchInput: { flex: 1, fontFamily: fonts[400], fontSize: 14, color: colors.ink, paddingVertical: 0 },
+  searchInput: { flex: 1, fontFamily: fonts[400], fontSize: 15, color: colors.ink, paddingVertical: 0 },
   fieldLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6, marginLeft: 12 },
   input: {
     backgroundColor: 'transparent',
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontFamily: fonts[400],
-    fontSize: 14.5,
+    fontSize: 15,
     color: colors.ink,
   },
   // The web's two-row textarea: 14 px text, two 1.5 line-height rows plus the 12 px top and bottom padding.
-  inputMultiline: { fontSize: 14, lineHeight: 21, minHeight: 2 * 21 + 24, textAlignVertical: 'top' },
+  inputMultiline: { fontSize: 15, lineHeight: 21, minHeight: 2 * 21 + 24, textAlignVertical: 'top' },
   // A browser leaves 6.4 px under a textarea (it sits on the text baseline); keep the same space.
   textareaGap: { marginBottom: 6.4 },
   inputFrame: { borderRadius: 16 },

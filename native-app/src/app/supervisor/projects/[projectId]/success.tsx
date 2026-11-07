@@ -60,10 +60,10 @@ export default function UploadSuccess() {
         <View style={[styles.bigIcon, { backgroundColor: tone.bg }]}>
           {queued ? <IconClock size={44} stroke={tone.fg} strokeWidth={2.4} /> : <IconCheck size={48} stroke={tone.fg} strokeWidth={2.6} />}
         </View>
-        <T size={24} weight={700} lh={1.25} style={{ textAlign: 'center' }}>
+        <T size={28} weight={700} lh={1.25} style={{ textAlign: 'center' }}>
           {queued ? 'Saved on this phone' : 'Bill sent to the office'}
         </T>
-        <T size={13.5} lh={1.625} color={colors.inkMuted} style={styles.lead}>
+        <T size={14.5} lh={1.625} color={colors.inkMuted} style={styles.lead}>
           {queued
             ? `No signal right now. It will send to ${project?.code ?? 'the office'} by itself as soon as you're back online.`
             : 'The office team will check it against the purchase order. Nothing more needed from you.'}
@@ -74,10 +74,10 @@ export default function UploadSuccess() {
             {queued ? <IconClock size={18} stroke={tone.fg} strokeWidth={2.4} /> : <IconCheck size={18} stroke={tone.fg} strokeWidth={2.6} />}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={13.5} weight={700} numberOfLines={1}>
+            <T size={14.5} weight={600} numberOfLines={1}>
               {project ? `${project.code} · ${project.name}` : '…'}
             </T>
-            <T size={12} color={colors.inkMuted} style={{ marginTop: 2 }}>
+            <T size={13} color={colors.inkMuted} style={{ marginTop: 2 }}>
               {queued
                 ? 'Waiting for signal · keep the app open or come back later'
                 : `Sent today, ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}
@@ -88,13 +88,13 @@ export default function UploadSuccess() {
 
       <View style={[styles.actions, { paddingBottom: 32 + insets.bottom }]}>
         <PrimaryButton onPress={toProject} style={{ paddingVertical: 16 }}>
-          <T size={15} weight={700} color={colors.white}>
+          <T size={16} weight={600} color={colors.white}>
             Back to project
           </T>
         </PrimaryButton>
         <SecondaryButton onPress={() => router.dismissTo(`${projectPath}/upload`)} style={{ paddingVertical: 14 }}>
           <IconCamera size={18} stroke={colors.ink} />
-          <T size={14} weight={600}>
+          <T size={15} weight={600}>
             Add another bill
           </T>
         </SecondaryButton>

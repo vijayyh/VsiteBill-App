@@ -38,15 +38,15 @@ export default function ForgotPassword() {
             <View style={styles.doneIcon}>
               <IconCheck size={48} stroke={colors.successText} strokeWidth={2.6} />
             </View>
-            <T size={24} weight={700} lh={1.25} style={{ textAlign: 'center' }}>
+            <T size={28} weight={700} lh={1.25} style={{ textAlign: 'center' }}>
               Request sent
             </T>
-            <T size={13.5} lh={1.625} color={colors.inkMuted} style={{ marginTop: 8, textAlign: 'center', maxWidth: 300 }}>
+            <T size={14.5} lh={1.625} color={colors.inkMuted} style={{ marginTop: 8, textAlign: 'center', maxWidth: 300 }}>
               If that phone number has an account, an admin will reach out to set a new password for you.
             </T>
           </View>
           <PrimaryButton onPress={() => router.replace('/login')} style={{ paddingVertical: 16 }}>
-            <T size={15} weight={700} color={colors.white}>
+            <T size={16} weight={600} color={colors.white}>
               Back to log in
             </T>
           </PrimaryButton>
@@ -67,10 +67,10 @@ export default function ForgotPassword() {
             <View style={styles.lock}>
               <IconLock size={24} stroke={colors.white} />
             </View>
-            <T size={28} weight={700} lh={1.25} style={{ marginTop: 20 }}>
+            <T size={30} weight={700} lh={1.25} style={{ marginTop: 20 }}>
               Forgot your password?
             </T>
-            <T size={14} lh={1.625} color={colors.inkMuted} style={{ marginTop: 6, marginBottom: 28 }}>
+            <T size={15} lh={1.625} color={colors.inkMuted} style={{ marginTop: 6, marginBottom: 28 }}>
               Accounts here are set up by an admin. Enter your phone number and an admin will set you a new password.
             </T>
 
@@ -85,14 +85,14 @@ export default function ForgotPassword() {
                 onChangeText={setNote}
               />
               <PrimaryButton onPress={() => void submit()} disabled={busy} style={{ paddingVertical: 16, marginTop: 4 }}>
-                <T size={15} weight={700} color={colors.white}>
+                <T size={16} weight={600} color={colors.white}>
                   {busy ? 'Sending…' : 'Send request'}
                 </T>
               </PrimaryButton>
             </View>
 
             <Card style={{ marginTop: 20, paddingHorizontal: 16, paddingVertical: 12 }}>
-              <T size={12} lh={1.625} color={colors.inkMuted}>
+              <T size={13} lh={1.625} color={colors.inkMuted}>
                 No SMS or email is sent. Once an admin sets a temporary password, log in with it and change it from your
                 Profile.
               </T>

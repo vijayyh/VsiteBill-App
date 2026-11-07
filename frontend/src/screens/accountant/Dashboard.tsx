@@ -23,7 +23,7 @@ function DriveArchiveCard({ drive }: { drive: OfficeDrive | null }) {
         <span className="w-10 h-10 rounded-full bg-card/70 ring-1 ring-card flex items-center justify-center flex-shrink-0">
           <IconCloud size={18} stroke="var(--color-ink-faint)" />
         </span>
-        <div className="text-[12.5px] text-ink-muted leading-snug">
+        <div className="text-[13.5px] text-ink-muted leading-snug">
           Google Drive isn’t connected yet. An admin can connect it from the admin panel.
         </div>
       </Card>
@@ -36,18 +36,18 @@ function DriveArchiveCard({ drive }: { drive: OfficeDrive | null }) {
           <IconCloud size={18} stroke="var(--color-success-text)" />
         </span>
         <div className="flex-grow min-w-0">
-          <div className="text-[13.5px] font-bold">Bills archive in Google Drive</div>
-          <div className="text-[11.5px] text-ink-muted truncate">
+          <div className="text-[14.5px] font-semibold">Bills archive in Google Drive</div>
+          <div className="text-[12.5px] text-ink-muted truncate">
             {drive.sharedDriveName ? `Shared Drive: ${drive.sharedDriveName}` : `My Drive of ${drive.email}`}
           </div>
         </div>
         {drive.rootFolderUrl && (
-          <a href={drive.rootFolderUrl} target="_blank" rel="noreferrer" className={`${btnPrimary} px-3.5 py-2 text-[12px]`}>
+          <a href={drive.rootFolderUrl} target="_blank" rel="noreferrer" className={`${btnPrimary} px-3.5 py-2 text-[13px]`}>
             Open ↗
           </a>
         )}
       </div>
-      <div className="text-[11px] text-ink-faint mt-2.5 leading-snug">
+      <div className="text-[12px] text-ink-faint mt-2.5 leading-snug">
         View-only. If Google asks for access, ask an admin to add your Google account as a Viewer.
       </div>
     </Card>
@@ -79,13 +79,13 @@ export function AccountantDashboard() {
             <IconClipboardCheck size={20} stroke="#FFFFFF" />
           </span>
           <div className="flex-grow min-w-0">
-            <div className="text-[15px] font-bold">{toReview ? `${toReview} bills need review` : 'All caught up'}</div>
-            <div className="text-[12px] text-white/75">
+            <div className="text-[16px] font-semibold">{toReview ? `${toReview} bills need review` : 'All caught up'}</div>
+            <div className="text-[13px] text-white/75">
               {toReview ? 'Pending and flagged bills, across every project' : 'No pending or flagged bills right now'}
             </div>
           </div>
           {toReview > 0 && (
-            <Link to="/accountant/review" className="flex-shrink-0 rounded-full bg-white text-accent text-[12.5px] font-bold px-3.5 py-2">
+            <Link to="/accountant/review" className="flex-shrink-0 rounded-full bg-white text-accent text-[13.5px] font-semibold px-3.5 py-2">
               Review
             </Link>
           )}
@@ -98,8 +98,8 @@ export function AccountantDashboard() {
 
       <div className="px-5 mt-6">
         <SectionTitle title="Projects" to="/accountant/projects" />
-        {loading && <div className="text-sm text-ink-muted">Loading projects…</div>}
-        {error && <div className="text-sm text-warning-text">{error}</div>}
+        {loading && <div className="text-[15px] text-ink-muted">Loading projects…</div>}
+        {error && <div className="text-[15px] text-warning-text">{error}</div>}
       </div>
       <div className="flex gap-3 overflow-x-auto px-5 scroll-px-5 pb-2 snap-x snap-mandatory [scrollbar-width:none]">
         {projectsData?.projects.map((project) => (

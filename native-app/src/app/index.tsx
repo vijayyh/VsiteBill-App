@@ -32,7 +32,7 @@ export default function Welcome() {
             <T size={30} weight={700} lh={1.1} color={colors.white}>
               Every bill,{'\n'}checked on site.
             </T>
-            <T size={14} lh={1.625} color="rgba(255,255,255,0.8)" style={{ marginTop: 12 }}>
+            <T size={15} lh={1.625} color="rgba(255,255,255,0.8)" style={{ marginTop: 12 }}>
               Photograph delivery bills even without signal. The office matches them against purchase orders, and every
               bill is archived by project.
             </T>
@@ -47,13 +47,13 @@ export default function Welcome() {
           }}
           style={styles.cta}
         >
-          <T size={15} weight={700} color={colors.white}>
+          <T size={16} weight={600} color={colors.white}>
             Get started
           </T>
         </Tap>
         </Animated.View>
         <Animated.View key={`foot-${play}`} entering={play ? FadeIn.delay(2000).duration(500) : undefined} style={[styles.footer, !play && styles.hidden]}>
-          <T size={13} color={colors.inkMuted}>
+          <T size={14} color={colors.inkMuted}>
             Already have an account?{' '}
           </T>
           <Tap
@@ -62,7 +62,7 @@ export default function Welcome() {
             }}
             hitSlop={8}
           >
-            <T size={13} weight={700}>
+            <T size={14} weight={600}>
               Log in
             </T>
           </Tap>

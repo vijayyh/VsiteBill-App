@@ -265,14 +265,14 @@ export function DeliveryDetails() {
                 />
               )}
               {pages.length > 1 ? (
-                <span className="absolute top-2.5 left-2.5 rounded-full bg-black/45 ring-1 ring-white/30 backdrop-blur text-white text-[12px] font-bold px-3 py-1.5">
+                <span className="absolute top-2.5 left-2.5 rounded-full bg-black/45 ring-1 ring-white/30 backdrop-blur text-white text-[13px] font-semibold px-3 py-1.5">
                   Page {shownPage + 1} of {pages.length}
                 </span>
               ) : (
                 <button
                   type="button"
                   onClick={() => navigate(`/supervisor/projects/${projectId}/upload`, { state: { fromProject }, replace: true })}
-                  className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 rounded-full bg-black/45 ring-1 ring-white/30 backdrop-blur text-white text-[12px] font-bold px-3 py-1.5"
+                  className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 rounded-full bg-black/45 ring-1 ring-white/30 backdrop-blur text-white text-[13px] font-semibold px-3 py-1.5"
                 >
                   <IconCamera size={14} stroke="#FFFFFF" />
                   Retake
@@ -294,7 +294,7 @@ export function DeliveryDetails() {
                     }`}
                   >
                     <img src={url} alt="" className="w-full h-full object-cover" />
-                    <span className="absolute bottom-0.5 left-0.5 min-w-4 rounded-full bg-black/55 text-white text-[10px] font-bold leading-4 px-1">
+                    <span className="absolute bottom-0.5 left-0.5 min-w-4 rounded-full bg-black/55 text-white text-[11px] font-semibold leading-4 px-1">
                       {i + 1}
                     </span>
                   </button>
@@ -312,7 +312,7 @@ export function DeliveryDetails() {
               ))}
               {pages.length < MAX_PAGES && (
                 <div className="flex-shrink-0 flex items-center gap-1.5 pt-1.5 pl-1">
-                  <span className="text-[11.5px] font-semibold text-ink-muted whitespace-nowrap">Add page</span>
+                  <span className="text-[12.5px] font-semibold text-ink-muted whitespace-nowrap">Add page</span>
                   <button
                     type="button"
                     onClick={() => addCameraInput.current?.click()}
@@ -336,7 +336,7 @@ export function DeliveryDetails() {
             </div>
           </div>
 
-          <div className="text-[12.5px] text-ink-muted leading-relaxed px-1" aria-live="polite">
+          <div className="text-[13.5px] text-ink-muted leading-relaxed px-1" aria-live="polite">
             {reading === 'reading'
               ? pages.length > 1
                 ? `Reading all ${pages.length} pages… You can start typing meanwhile.`
@@ -348,7 +348,7 @@ export function DeliveryDetails() {
                 : 'Copy these from the bill. The office team will check them against the purchase order.'}
           </div>
           {failedPages.length > 0 && reading !== 'reading' && (
-            <div className="text-[12.5px] font-semibold text-warning-text leading-relaxed px-1" role="status">
+            <div className="text-[13.5px] font-semibold text-warning-text leading-relaxed px-1" role="status">
               {failedPages.length === 1 ? `Page ${failedPages[0]} couldn't be read` : `Pages ${failedPages.join(', ')} couldn't be read`}
               : type in what's on {failedPages.length === 1 ? 'it' : 'them'}.
             </div>
@@ -406,13 +406,13 @@ export function DeliveryDetails() {
 
       <div className="sticky bottom-0 z-10 px-3 pb-[calc(0.75rem+var(--safe-bottom))] pt-2">
         <div className="glass-strong rounded-[24px] p-2.5 flex flex-col gap-2">
-          {error && <div className="text-[12.5px] font-semibold text-warning-text text-center pt-1">{error}</div>}
+          {error && <div className="text-[13.5px] font-semibold text-warning-text text-center pt-1">{error}</div>}
           {showErrors && missingFields.length > 0 && (
-            <div className="text-[12.5px] font-semibold text-warning-text text-center pt-1">
+            <div className="text-[13.5px] font-semibold text-warning-text text-center pt-1">
               Fill in {missingFields.join(', ')} before sending.
             </div>
           )}
-          <button onClick={handleSubmit} disabled={uploading} className={`${btnPrimary} w-full py-4 text-[15px]`}>
+          <button onClick={handleSubmit} disabled={uploading} className={`${btnPrimary} w-full py-4 text-[16px]`}>
             {uploading ? 'Sending…' : 'Send to office'}
           </button>
         </div>

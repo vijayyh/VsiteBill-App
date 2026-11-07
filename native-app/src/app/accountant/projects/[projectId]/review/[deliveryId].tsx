@@ -92,7 +92,7 @@ export default function ReviewDelivery() {
     return (
       <Screen>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <T size={14} lh={20 / 14} color={colors.inkMuted}>
+          <T size={15} lh={20 / 14} color={colors.inkMuted}>
             Loading…
           </T>
         </View>
@@ -225,7 +225,7 @@ export default function ReviewDelivery() {
                         </FrostBackdrop>
                         <View style={styles.enlarge}>
                           <Frost blur={8} tint="rgba(0, 0, 0, 0.45)" style={{ borderRadius: 999 }} />
-                          <T size={12} weight={700} color={colors.white}>
+                          <T size={13} weight={600} color={colors.white}>
                             {billPages(delivery).length > 1 ? `${billPages(delivery).length} pages · tap to see them` : 'Tap to enlarge'}
                           </T>
                         </View>
@@ -237,7 +237,7 @@ export default function ReviewDelivery() {
                     )}
                   </Tap>
                   <View style={styles.photoMeta}>
-                    <T size={11.5} color={colors.inkMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
+                    <T size={12.5} color={colors.inkMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
                       {delivery.uploadedBy ? `${delivery.uploadedBy} · ` : ''}
                       {formatDateTime(delivery.uploadedAt)}
                     </T>
@@ -248,14 +248,14 @@ export default function ReviewDelivery() {
                           style={[styles.chip, { backgroundColor: colors.successBg }]}
                         >
                           <IconCheck size={13} stroke={colors.successText} strokeWidth={2.5} />
-                          <T size={12} weight={700} color={colors.successText}>
+                          <T size={13} weight={600} color={colors.successText}>
                             In Drive ↗
                           </T>
                         </Tap>
                       ) : (
                         <Tap onPress={() => void saveToDrive()} disabled={savingToDrive} style={[styles.chip, { backgroundColor: colors.infoBg }, savingToDrive && { opacity: 0.6 }]}>
                           <IconCloud size={13} stroke={colors.accentInk} />
-                          <T size={12} weight={700} color={colors.accentInk}>
+                          <T size={13} weight={600} color={colors.accentInk}>
                             {savingToDrive ? 'Saving…' : 'Save to Drive'}
                           </T>
                         </Tap>
@@ -263,7 +263,7 @@ export default function ReviewDelivery() {
                     ) : null}
                   </View>
                   {driveError ? (
-                    <T size={12} weight={600} color={colors.warningText} style={{ paddingHorizontal: 10, paddingBottom: 6 }}>
+                    <T size={13} weight={600} color={colors.warningText} style={{ paddingHorizontal: 10, paddingBottom: 6 }}>
                       {driveError}
                     </T>
                   ) : null}
@@ -280,7 +280,7 @@ export default function ReviewDelivery() {
                         <IconCheck size={14} stroke={tone.text} strokeWidth={2.6} />
                       )}
                     </View>
-                    <T size={14} weight={700} color={tone.text}>
+                    <T size={15} weight={600} color={tone.text}>
                       {!comparable ? 'Enter both quantities to compare' : hasDiscrepancy ? 'Quantity mismatch' : 'Quantities match'}
                     </T>
                   </View>
@@ -295,10 +295,10 @@ export default function ReviewDelivery() {
                       },
                     ].map((cell, i) => (
                       <View key={cell.label + i} style={[styles.compareCell, i > 0 && styles.compareDivider]}>
-                        <T size={11} color={i === 2 ? tone.text : colors.inkMuted} style={{ textAlign: 'center' }}>
+                        <T size={12} color={i === 2 ? tone.text : colors.inkMuted} style={{ textAlign: 'center' }}>
                           {cell.label}
                         </T>
-                        <T size={20} weight={700} lh={1.25} color={cell.color} style={{ marginTop: 2, textAlign: 'center' }}>
+                        <T size={26} weight={700} lh={1.15} color={cell.color} style={{ marginTop: 2, textAlign: 'center', fontVariant: ['tabular-nums'] }}>
                           {cell.value}
                         </T>
                       </View>
@@ -360,7 +360,7 @@ export default function ReviewDelivery() {
                 {/* The 6.4 px under it is the space a browser leaves under a textarea. */}
                 <View style={{ marginBottom: 6.4 }}>
                   <View style={styles.noteLabel}>
-                    <T size={12} weight={600} color={colors.label}>
+                    <T size={13} weight={600} color={colors.label}>
                       Note (optional)
                     </T>
                     <ReadMark mark={markFor('note', note, delivery.note ?? '')} />
@@ -390,25 +390,25 @@ export default function ReviewDelivery() {
           {tab === 'bill' ? (
             <ActionBar onHeight={setBarHeight}>
               {showErrors && missingFields.length > 0 ? (
-                <T size={12} weight={600} color={colors.warningText} style={{ textAlign: 'center', paddingTop: 4 }}>
+                <T size={13} weight={600} color={colors.warningText} style={{ textAlign: 'center', paddingTop: 4 }}>
                   Fill in {missingFields.join(', ')} before confirming a match.
                 </T>
               ) : null}
               {saveError ? (
-                <T size={12} weight={600} color={colors.warningText} style={{ textAlign: 'center', paddingTop: 4 }}>
+                <T size={13} weight={600} color={colors.warningText} style={{ textAlign: 'center', paddingTop: 4 }}>
                   {saveError}
                 </T>
               ) : null}
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <SecondaryButton onPress={() => void save('REVIEW')} disabled={saving} style={{ flex: 1, paddingVertical: 14 }}>
                   <IconAlertTriangle size={15} stroke={colors.warningText} strokeWidth={2.4} />
-                  <T size={13.5} weight={600} color={colors.warningText}>
+                  <T size={14.5} weight={600} color={colors.warningText}>
                     {delivery.status === 'REVIEW' ? 'Keep flagged' : 'Flag'}
                   </T>
                 </SecondaryButton>
                 <PrimaryButton onPress={() => void save('MATCHED')} disabled={saving} style={{ flex: 1.4, paddingVertical: 14 }}>
                   <IconCheck size={16} stroke={colors.white} strokeWidth={2.6} />
-                  <T size={14} weight={700} color={colors.white}>
+                  <T size={15} weight={600} color={colors.white}>
                     {delivery.status === 'MATCHED' ? 'Save as matched' : 'Confirm match'}
                   </T>
                 </PrimaryButton>
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
     lineHeight: 20.25,
     textAlignVertical: 'top',
     fontFamily: fonts[400],
-    fontSize: 13.5,
+    fontSize: 14.5,
     color: colors.ink,
   },
   noteFrame: { borderRadius: 16 },

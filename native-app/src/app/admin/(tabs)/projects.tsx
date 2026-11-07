@@ -26,7 +26,7 @@ function AccentPicker({ value, onChange }: { value: ProjectAccent; onChange: (ac
           style={[glass, styles.swatch]}
         >
           <View style={[styles.swatchDot, { backgroundColor: ACCENT_COLOR[opt.value] }]} />
-          <T size={12} lh={16 / 12} weight={600}>
+          <T size={13} lh={16 / 12} weight={600}>
             {opt.label}
           </T>
         </Tap>
@@ -68,10 +68,10 @@ function ProjectRow({ project, onSaved }: { project: Project; onSaved: () => voi
           <IconTruck size={16} stroke={colors.white} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={13.5} weight={700} numberOfLines={1}>
+          <T size={14.5} weight={600} numberOfLines={1}>
             {project.code}
           </T>
-          <T size={12} lh={16 / 12} color={colors.inkMuted} numberOfLines={1} style={{ marginTop: 1 }}>
+          <T size={13} lh={16 / 12} color={colors.inkMuted} numberOfLines={1} style={{ marginTop: 1 }}>
             {project.name}
           </T>
         </View>
@@ -85,7 +85,7 @@ function ProjectRow({ project, onSaved }: { project: Project; onSaved: () => voi
             }}
             style={styles.edit}
           >
-            <T size={12} weight={700} color={colors.accentInk}>
+            <T size={13} weight={600} color={colors.accentInk}>
               Edit
             </T>
           </Tap>
@@ -96,24 +96,24 @@ function ProjectRow({ project, onSaved }: { project: Project; onSaved: () => voi
         <View style={{ marginTop: 12, gap: 12 }}>
           <AdminField label="Site / project name" value={name} onChangeText={setName} />
           <View>
-            <T size={11.5} weight={600} color={colors.label} style={{ marginBottom: 6 }}>
+            <T size={12.5} weight={600} color={colors.label} style={{ marginBottom: 6 }}>
               Colour
             </T>
             <AccentPicker value={accent} onChange={setAccent} />
           </View>
           {error ? (
-            <T size={12} weight={600} color={colors.warningText}>
+            <T size={13} weight={600} color={colors.warningText}>
               {error}
             </T>
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <SecondaryButton onPress={() => setEditing(false)} style={{ flexGrow: 1, paddingVertical: 10 }}>
-              <T size={13} weight={600}>
+              <T size={14} weight={600}>
                 Cancel
               </T>
             </SecondaryButton>
             <PrimaryButton onPress={() => void save()} disabled={busy} style={{ flexGrow: 1, paddingVertical: 10, boxShadow: shadowSoft }}>
-              <T size={13} weight={700} color={colors.white}>
+              <T size={14} weight={600} color={colors.white}>
                 {busy ? 'Saving…' : 'Save'}
               </T>
             </PrimaryButton>
@@ -159,7 +159,7 @@ export default function AdminProjects() {
     <AdminShell title="Projects" refreshing={refreshing} onRefresh={refresh}>
       {!showForm ? (
         <SecondaryButton onPress={() => setShowForm(true)} style={{ paddingVertical: 12, marginBottom: 16 }}>
-          <T size={14} lh={20 / 14} weight={600}>
+          <T size={15} lh={20 / 14} weight={600}>
             + Add project
           </T>
         </SecondaryButton>
@@ -168,24 +168,24 @@ export default function AdminProjects() {
           <AdminField ref={codeRef} label="Project code" placeholder="e.g. KH-PRJ-030" autoCapitalize="characters" value={code} onChangeText={setCode} />
           <AdminField ref={nameRef} label="Site / project name" placeholder="e.g. Vasai Bridge Works" value={name} onChangeText={setName} />
           <View>
-            <T size={11.5} weight={600} color={colors.label} style={{ marginBottom: 6 }}>
+            <T size={12.5} weight={600} color={colors.label} style={{ marginBottom: 6 }}>
               Colour
             </T>
             <AccentPicker value={accent} onChange={setAccent} />
           </View>
           {error ? (
-            <T size={12} weight={600} color={colors.warningText}>
+            <T size={13} weight={600} color={colors.warningText}>
               {error}
             </T>
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <SecondaryButton onPress={() => setShowForm(false)} style={{ flexGrow: 1, paddingVertical: 10 }}>
-              <T size={13} weight={600}>
+              <T size={14} weight={600}>
                 Cancel
               </T>
             </SecondaryButton>
             <PrimaryButton onPress={() => void submit()} disabled={busy} style={{ flexGrow: 1, paddingVertical: 10, boxShadow: shadowSoft }}>
-              <T size={13} weight={700} color={colors.white}>
+              <T size={14} weight={600} color={colors.white}>
                 {busy ? 'Creating…' : 'Create'}
               </T>
             </PrimaryButton>

@@ -301,7 +301,7 @@ export default function DeliveryDetails() {
                       {pages.length > 1 ? (
                         <View style={styles.pageLabel}>
                           <Frost blur={8} tint="rgba(0, 0, 0, 0.45)" style={{ borderRadius: 999 }} />
-                          <T size={12} weight={700} color={colors.white}>
+                          <T size={13} weight={600} color={colors.white}>
                             Page {shownPage + 1} of {pages.length}
                           </T>
                         </View>
@@ -309,7 +309,7 @@ export default function DeliveryDetails() {
                         <Tap onPress={() => router.back()} style={styles.retake}>
                           <Frost blur={8} tint="rgba(0, 0, 0, 0.45)" style={{ borderRadius: 999 }} />
                           <IconCamera size={14} stroke={colors.white} />
-                          <T size={12} weight={700} color={colors.white}>
+                          <T size={13} weight={600} color={colors.white}>
                             Retake
                           </T>
                         </Tap>
@@ -328,7 +328,7 @@ export default function DeliveryDetails() {
                         >
                           <Image source={{ uri: page.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
                           <View style={styles.pageNumber}>
-                            <T size={10} weight={700} color={colors.white}>
+                            <T size={11} weight={600} color={colors.white}>
                               {i + 1}
                             </T>
                           </View>
@@ -342,7 +342,7 @@ export default function DeliveryDetails() {
                     ))}
                     {pages.length < MAX_PAGES ? (
                       <View style={styles.addPage}>
-                        <T size={11.5} weight={600} color={colors.inkMuted}>
+                        <T size={12.5} weight={600} color={colors.inkMuted}>
                           Add page
                         </T>
                         <Tap onPress={() => void addPageWithCamera()} accessibilityLabel="Add a page with the camera" style={styles.addPageButton}>
@@ -356,7 +356,7 @@ export default function DeliveryDetails() {
                   </ScrollView>
                 </Card>
 
-                <T size={12.5} lh={1.625} color={colors.inkMuted} style={{ paddingHorizontal: 4 }} accessibilityLiveRegion="polite">
+                <T size={13.5} lh={1.625} color={colors.inkMuted} style={{ paddingHorizontal: 4 }} accessibilityLiveRegion="polite">
                   {reading === 'reading'
                     ? pages.length > 1
                       ? `Reading all ${pages.length} pages… You can start typing meanwhile.`
@@ -368,13 +368,13 @@ export default function DeliveryDetails() {
                       : 'Copy these from the bill. The office team will check them against the purchase order.'}
                 </T>
                 {failedPages.length > 0 && reading !== 'reading' ? (
-                  <T size={12.5} weight={600} lh={1.625} color={colors.warningText} style={{ paddingHorizontal: 4 }}>
+                  <T size={13.5} weight={600} lh={1.625} color={colors.warningText} style={{ paddingHorizontal: 4 }}>
                     {failedPages.length === 1 ? `Page ${failedPages[0]} couldn't be read` : `Pages ${failedPages.join(', ')} couldn't be read`}
                     {`: type in what's on ${failedPages.length === 1 ? 'it' : 'them'}.`}
                   </T>
                 ) : null}
                 {problem ? (
-                  <T size={12.5} weight={600} color={colors.warningText} style={{ paddingHorizontal: 4 }}>
+                  <T size={13.5} weight={600} color={colors.warningText} style={{ paddingHorizontal: 4 }}>
                     {problem}
                   </T>
                 ) : null}
@@ -425,17 +425,17 @@ export default function DeliveryDetails() {
 
           <ActionBar onHeight={setBarHeight}>
             {error ? (
-              <T size={12.5} weight={600} color={colors.warningText} style={styles.barMessage}>
+              <T size={13.5} weight={600} color={colors.warningText} style={styles.barMessage}>
                 {error}
               </T>
             ) : null}
             {showErrors && missingFields.length > 0 ? (
-              <T size={12.5} weight={600} color={colors.warningText} style={styles.barMessage}>
+              <T size={13.5} weight={600} color={colors.warningText} style={styles.barMessage}>
                 Fill in {missingFields.join(', ')} before sending.
               </T>
             ) : null}
             <PrimaryButton onPress={() => void handleSubmit()} disabled={uploading} style={{ paddingVertical: 16 }}>
-              <T size={15} weight={700} color={colors.white}>
+              <T size={16} weight={600} color={colors.white}>
                 {uploading ? 'Sending…' : 'Send to office'}
               </T>
             </PrimaryButton>

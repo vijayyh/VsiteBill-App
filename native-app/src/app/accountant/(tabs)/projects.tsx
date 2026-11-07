@@ -24,12 +24,12 @@ export default function AccountantProjects() {
         <PageTitle title="Projects" subtitle="Open a project to see every bill, or its Drive folder" />
         <View style={{ paddingHorizontal: 20, gap: 12 }}>
           {loading ? (
-            <T size={14} lh={20 / 14} color={colors.inkMuted}>
+            <T size={15} lh={20 / 14} color={colors.inkMuted}>
               Loading projects…
             </T>
           ) : null}
           {error ? (
-            <T size={14} lh={20 / 14} color={colors.warningText}>
+            <T size={15} lh={20 / 14} color={colors.warningText}>
               {error}
             </T>
           ) : null}
@@ -51,7 +51,7 @@ export default function AccountantProjects() {
                   {folder ? (
                     <Tap onPress={() => void Linking.openURL(folder)} style={styles.drive}>
                       <Frost blur={8} tint="rgba(255, 255, 255, 0.2)" style={{ borderRadius: 999 }} />
-                      <T size={11.5} weight={700} color={colors.white}>
+                      <T size={12.5} weight={600} color={colors.white}>
                         Drive ↗
                       </T>
                     </Tap>

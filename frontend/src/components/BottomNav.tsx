@@ -63,12 +63,12 @@ function Tab({ item, unread }: { item: NavItem; unread: number }) {
           <span className="relative">
             <Icon size={21} stroke={isActive ? 'var(--color-accent-ink)' : 'var(--color-ink-faint)'} strokeWidth={isActive ? 2.2 : 2} />
             {item.badge && unread > 0 && (
-              <span className="absolute -top-1.5 -right-2 min-w-[17px] h-[17px] px-1 rounded-full bg-badge text-white text-[10px] font-bold leading-[17px] text-center ring-2 ring-card">
+              <span className="absolute -top-1.5 -right-2 min-w-[17px] h-[17px] px-1 rounded-full bg-badge text-white text-[10px] font-semibold leading-[17px] text-center ring-2 ring-card">
                 {unread > 9 ? '9+' : unread}
               </span>
             )}
           </span>
-          <span className={`text-[10.5px] ${isActive ? 'font-bold text-accent-ink' : 'font-medium text-ink-faint'}`}>
+          <span className={`text-[12px] ${isActive ? 'font-semibold text-accent-ink' : 'font-medium text-ink-faint'}`}>
             {item.label}
           </span>
         </>
@@ -90,7 +90,7 @@ function CenterButton({ item }: { item: NavItem }) {
           >
             <Icon size={24} stroke="#FFFFFF" />
           </span>
-          <span className="text-[10.5px] font-bold text-accent-ink mt-1">{item.label}</span>
+          <span className="text-[12px] font-semibold text-accent-ink mt-1">{item.label}</span>
         </>
       )}
     </NavLink>

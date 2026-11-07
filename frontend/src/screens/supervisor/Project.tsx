@@ -43,7 +43,7 @@ function WaitingCard({ item }: { item: QueuedUpload }) {
   return (
     <div className="glass rounded-card p-3 ring-1 ring-warning-border/60">
       {/* Full-width status strip, so a long vendor name isn't squeezed by a wide badge. */}
-      <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-warning-text bg-warning-bg rounded-full px-2.5 py-1 mb-2.5 w-fit">
+      <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-warning-text bg-warning-bg rounded-full px-2.5 py-1 mb-2.5 w-fit">
         <IconClock size={12} stroke="var(--color-warning-text)" strokeWidth={2.5} />
         Waiting for signal · sends by itself
       </div>
@@ -151,7 +151,7 @@ export function SupervisorProject() {
         <Link
           to={`/supervisor/projects/${projectId}/upload`}
           state={{ fromProject: true }}
-          className={`${btnPrimary} w-full py-4 text-[15px]`}
+          className={`${btnPrimary} w-full py-4 text-[16px]`}
         >
           <IconCamera size={21} stroke="#FFFFFF" />
           Add a bill
@@ -163,14 +163,14 @@ export function SupervisorProject() {
       </div>
 
       <div className="px-5 pt-3 pb-8 stagger flex flex-col gap-2.5">
-        {deliveriesLoading && <div className="text-sm text-ink-muted text-center mt-4">Loading bills…</div>}
+        {deliveriesLoading && <div className="text-[15px] text-ink-muted text-center mt-4">Loading bills…</div>}
         {!deliveriesLoading && isEmpty && <EmptyState icon={empty.icon} title={empty.title} body={empty.body} />}
         {showQueued && queued.map((item) => <WaitingCard key={item.id} item={item} />)}
         {visibleSent.map((delivery) => (
           <SentCard key={delivery.id} delivery={delivery} onViewPhoto={setViewerSrc} />
         ))}
         {!isEmpty && (
-          <div className="text-[11.5px] text-ink-faint text-center mt-2 leading-relaxed">
+          <div className="text-[12.5px] text-ink-faint text-center mt-2 leading-relaxed">
             The office team checks each bill against its purchase order.
           </div>
         )}

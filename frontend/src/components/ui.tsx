@@ -7,7 +7,7 @@ type Icon = ComponentType<{ size?: number; stroke?: string; strokeWidth?: number
 /** Keyboard focus: a clear ring for anyone tabbing through (invisible to taps). */
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
 
-export const btnPrimary = `inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-accent-2 to-accent text-white font-bold shadow-[0_10px_24px_-12px_color-mix(in_srgb,var(--color-accent)_75%,transparent),inset_0_1px_0_rgba(255,255,255,0.18)] transition-[transform,filter] duration-150 active:scale-[0.98] hover:brightness-110 disabled:opacity-60 disabled:active:scale-100 ${focusRing}`
+export const btnPrimary = `inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-accent-2 to-accent text-white font-semibold shadow-[0_10px_24px_-12px_color-mix(in_srgb,var(--color-accent)_75%,transparent),inset_0_1px_0_rgba(255,255,255,0.18)] transition-[transform,filter] duration-150 active:scale-[0.98] hover:brightness-110 disabled:opacity-60 disabled:active:scale-100 ${focusRing}`
 export const btnSecondary = `inline-flex items-center justify-center gap-2 rounded-full glass text-ink font-semibold transition-transform duration-150 active:scale-[0.98] disabled:opacity-60 ${focusRing}`
 
 /** Frosted-glass card. */
@@ -20,8 +20,8 @@ export function PageTitle({ title, subtitle, right }: { title: string; subtitle?
   return (
     <div className="flex items-end justify-between gap-3 px-5 pt-7 pb-3">
       <div className="min-w-0">
-        <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em]">{title}</h1>
-        {subtitle && <div className="text-[13px] text-ink-muted mt-1 leading-snug">{subtitle}</div>}
+        <h1 className="text-[30px] font-bold leading-[1.2] tracking-[-0.02em]">{title}</h1>
+        {subtitle && <div className="text-[14px] text-ink-muted mt-1 leading-snug">{subtitle}</div>}
       </div>
       {right}
     </div>
@@ -31,9 +31,9 @@ export function PageTitle({ title, subtitle, right }: { title: string; subtitle?
 export function SectionTitle({ title, to, linkLabel = 'See all' }: { title: string; to?: string; linkLabel?: string }) {
   return (
     <div className="flex items-center justify-between mb-3">
-      <h2 className="text-[16px] font-bold tracking-[-0.01em]">{title}</h2>
+      <h2 className="text-[19px] font-semibold leading-[1.25] tracking-[-0.01em]">{title}</h2>
       {to && (
-        <Link to={to} className={`text-[12.5px] font-semibold text-accent-ink rounded-full px-2 py-1 -mr-2 hover:bg-card/50 ${focusRing}`}>
+        <Link to={to} className={`text-[13.5px] font-semibold text-accent-ink rounded-full px-2 py-1 -mr-2 hover:bg-card/50 ${focusRing}`}>
           {linkLabel}
         </Link>
       )}
@@ -50,8 +50,8 @@ export function StatTile({ value, label, icon: Icon, tint }: { value: ReactNode;
           <Icon size={15} stroke="currentColor" strokeWidth={2.4} />
         </span>
       </div>
-      <div className="text-[28px] font-bold leading-none mt-1 tracking-[-0.02em] tabular-nums">{value}</div>
-      <div className="text-[11.5px] font-medium text-ink-muted mt-2 leading-tight">{label}</div>
+      <div className="text-[30px] font-bold leading-none mt-1 tracking-[-0.02em] tabular-nums">{value}</div>
+      <div className="text-[12.5px] font-medium text-ink-muted mt-2 leading-tight">{label}</div>
     </div>
   )
 }
@@ -178,10 +178,10 @@ export function SearchField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="flex-grow min-w-0 bg-transparent outline-none text-[14px] placeholder:text-ink-faint"
+        className="flex-grow min-w-0 bg-transparent outline-none text-[15px] placeholder:text-ink-faint"
       />
       {value && (
-        <button type="button" onClick={() => onChange('')} className="text-[12px] font-semibold text-ink-muted hover:text-ink">
+        <button type="button" onClick={() => onChange('')} className="text-[13px] font-semibold text-ink-muted hover:text-ink">
           Clear
         </button>
       )}
@@ -198,7 +198,7 @@ export function Field({
 }: { label: ReactNode; invalid?: boolean; hint?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div>
-      <label className="text-[12.5px] font-semibold text-label mb-1.5 ml-3 flex items-center gap-1.5" htmlFor={input.id}>
+      <label className="text-[13.5px] font-semibold text-label mb-1.5 ml-3 flex items-center gap-1.5" htmlFor={input.id}>
         {label}
       </label>
       <input
@@ -208,7 +208,7 @@ export function Field({
           invalid ? 'outline-2 outline-warning-text/70' : ''
         }`}
       />
-      {hint && <div className="text-[11.5px] text-ink-muted mt-1 ml-3">{hint}</div>}
+      {hint && <div className="text-[12.5px] text-ink-muted mt-1 ml-3">{hint}</div>}
     </div>
   )
 }
@@ -219,8 +219,8 @@ export function EmptyState({ icon: Icon, title, body }: { icon: Icon; title: str
       <span className="clay w-14 h-14 rounded-full flex items-center justify-center">
         <Icon size={23} stroke="var(--color-ink-muted)" />
       </span>
-      <div className="text-[15px] font-bold mt-3.5">{title}</div>
-      {body && <div className="text-[12.5px] text-ink-muted mt-1 leading-relaxed max-w-[270px]">{body}</div>}
+      <div className="text-[16px] font-semibold mt-3.5">{title}</div>
+      {body && <div className="text-[13.5px] text-ink-muted mt-1 leading-relaxed max-w-[270px]">{body}</div>}
     </Card>
   )
 }
@@ -246,7 +246,7 @@ export function Notice({
   return (
     <div
       role={tone === 'warning' || tone === 'danger' ? 'alert' : 'status'}
-      className={`flex items-start gap-2.5 rounded-[14px] ring-1 px-3.5 py-3 text-[13px] font-semibold leading-snug ${box} ${className}`}
+      className={`flex items-start gap-2.5 rounded-[14px] ring-1 px-3.5 py-3 text-[14px] font-semibold leading-snug ${box} ${className}`}
     >
       <span className="mt-px flex-shrink-0">
         <Icon size={16} stroke="currentColor" strokeWidth={2.3} />

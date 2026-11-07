@@ -32,8 +32,8 @@ export function ScreenHeader({
           <IconBack size={20} />
         </button>
         <div className="flex-grow min-w-0">
-          <div className="text-[15.5px] font-bold leading-tight truncate">{title}</div>
-          {subtitle && <div className="text-[11.5px] text-ink-muted truncate">{subtitle}</div>}
+          <div className="text-[16px] font-semibold leading-tight truncate">{title}</div>
+          {subtitle && <div className="text-[12.5px] text-ink-muted truncate">{subtitle}</div>}
         </div>
         {action && <div className="flex-shrink-0 pr-1.5">{action}</div>}
       </div>

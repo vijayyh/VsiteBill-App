@@ -23,12 +23,12 @@ export default function AddBill() {
         <PageTitle title="Add a bill" subtitle="Which project is this delivery for?" />
         <View style={{ paddingHorizontal: 20, gap: 12 }}>
           {loading ? (
-            <T size={14} lh={20 / 14} color={colors.inkMuted}>
+            <T size={15} lh={20 / 14} color={colors.inkMuted}>
               Loading projects…
             </T>
           ) : null}
           {error ? (
-            <T size={14} lh={20 / 14} color={colors.warningText}>
+            <T size={15} lh={20 / 14} color={colors.warningText}>
               {error}
             </T>
           ) : null}
@@ -48,10 +48,10 @@ export default function AddBill() {
               accent={project.accent}
               footer={
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <T size={12.5} color={colors.inkMuted}>
+                  <T size={13.5} color={colors.inkMuted}>
                     Photograph the bill for this site
                   </T>
-                  <T size={12.5} weight={700} color={colors.accentInk}>
+                  <T size={13.5} weight={600} color={colors.accentInk}>
                     Choose →
                   </T>
                 </View>

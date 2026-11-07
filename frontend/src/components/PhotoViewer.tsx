@@ -6,7 +6,7 @@ import { IconChevronRight, IconClose } from './icons'
 export function PagesBadge({ count }: { count: number }) {
   if (count < 2) return null
   return (
-    <span className="absolute bottom-1 right-1 rounded-full bg-black/55 text-white text-[10px] font-bold leading-none px-1.5 py-[3px]">
+    <span className="absolute bottom-1 right-1 rounded-full bg-black/55 text-white text-[11px] font-semibold leading-none px-1.5 py-[3px]">
       {count} pages
     </span>
   )
@@ -95,7 +95,7 @@ export function PhotoViewer({ src, onClose }: { src: string | string[] | null; o
   return (
     <div className="fixed inset-0 z-50 bg-black/90 flex flex-col">
       <div className="flex-shrink-0 flex items-center justify-between p-4">
-        <div className="text-white/80 text-[13px] font-semibold pl-1" aria-live="polite">
+        <div className="text-white/80 text-[14px] font-semibold pl-1" aria-live="polite">
           {pages.length > 1 ? `Page ${index + 1} of ${pages.length}` : ''}
         </div>
         <button
@@ -108,8 +108,8 @@ export function PhotoViewer({ src, onClose }: { src: string | string[] | null; o
       </div>
       <div className="flex-grow flex items-center justify-center px-4 pb-8 overflow-hidden">
         {objectUrl && <img src={objectUrl} alt={`Bill page ${index + 1}`} className="max-w-full max-h-full object-contain" />}
-        {failed && <div className="text-white/70 text-sm">Could not load this photo.</div>}
-        {!objectUrl && !failed && <div className="text-white/70 text-sm">Loading…</div>}
+        {failed && <div className="text-white/70 text-[15px]">Could not load this photo.</div>}
+        {!objectUrl && !failed && <div className="text-white/70 text-[15px]">Loading…</div>}
       </div>
       {pages.length > 1 && (
         <div className="flex-shrink-0 flex items-center justify-center gap-6 pb-[calc(1.5rem+var(--safe-bottom))]">

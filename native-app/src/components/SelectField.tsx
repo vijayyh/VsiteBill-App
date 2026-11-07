@@ -32,7 +32,7 @@ export function SelectField<V extends string>({
   return (
     <View>
       {label ? (
-        <T size={11.5} weight={600} color={colors.label} style={{ marginBottom: 4 }}>
+        <T size={12.5} weight={600} color={colors.label} style={{ marginBottom: 4 }}>
           {label}
         </T>
       ) : null}
@@ -57,7 +57,7 @@ export function SelectField<V extends string>({
           {/* Solid, like the system dialog a web <select> opens on Android, so the page can't show through. */}
           <View style={styles.sheet}>
             {label ? (
-              <T size={13} weight={700} color={colors.inkMuted} style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 }}>
+              <T size={14} weight={600} color={colors.inkMuted} style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 }}>
                 {label}
               </T>
             ) : null}
@@ -73,7 +73,7 @@ export function SelectField<V extends string>({
                     }}
                     style={styles.option}
                   >
-                    <T size={14.5} weight={selected ? 700 : 400} color={selected ? colors.accentInk : colors.ink} style={{ flex: 1 }}>
+                    <T size={15} weight={selected ? 700 : 400} color={selected ? colors.accentInk : colors.ink} style={{ flex: 1 }}>
                       {option.label}
                     </T>
                     {selected ? <IconCheck size={18} stroke={colors.accentInk} strokeWidth={2.4} /> : null}

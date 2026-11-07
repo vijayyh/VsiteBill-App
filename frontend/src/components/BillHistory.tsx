@@ -26,8 +26,8 @@ function ChangeLine({ change }: { change: BillChange }) {
   const to = changeValue(change.field, change.to)
   const wholeRow = /^items\.\d+$/.test(change.field)
   return (
-    <li className="rounded-[10px] bg-card/60 ring-1 ring-card px-2.5 py-1.5 text-[12px] leading-snug">
-      <div className="text-[10.5px] font-semibold text-label">
+    <li className="rounded-[10px] bg-card/60 ring-1 ring-card px-2.5 py-1.5 text-[13px] leading-snug">
+      <div className="text-[12px] font-semibold text-label">
         {wholeRow ? `${label} ${change.from === null ? 'added' : 'removed'}` : label}
       </div>
       <div className="break-words">
@@ -55,11 +55,11 @@ function ChangeLine({ change }: { change: BillChange }) {
 export function BillHistory({ history }: { history: BillHistoryEntry[] | undefined }) {
   return (
     <div>
-      <SectionLabel title="History" right={<span className="text-[12px] text-ink-muted">Who changed what</span>} />
+      <SectionLabel title="History" right={<span className="text-[13px] text-ink-muted">Who changed what</span>} />
       <div className="glass rounded-[18px] p-3 flex flex-col gap-3.5">
-        {history === undefined && <div className="text-[12.5px] text-ink-muted">Loading…</div>}
+        {history === undefined && <div className="text-[13.5px] text-ink-muted">Loading…</div>}
         {history?.length === 0 && (
-          <div className="text-[12.5px] text-ink-muted leading-relaxed">
+          <div className="text-[13.5px] text-ink-muted leading-relaxed">
             Nothing recorded: this bill was sent before changes were tracked.
           </div>
         )}
@@ -73,13 +73,13 @@ export function BillHistory({ history }: { history: BillHistoryEntry[] | undefin
               </span>
               <div className="min-w-0 flex-grow">
                 <div className="flex items-baseline justify-between gap-2">
-                  <div className="text-[13px] font-bold truncate">
+                  <div className="text-[14px] font-semibold truncate">
                     {entry.by.name}
                     <span className="font-semibold text-ink-muted"> · {ROLE_LABEL[entry.by.role]}</span>
                   </div>
-                  <div className="text-[11px] text-ink-faint flex-shrink-0">{formatDateTime(entry.at)}</div>
+                  <div className="text-[12px] text-ink-faint flex-shrink-0">{formatDateTime(entry.at)}</div>
                 </div>
-                <div className="text-[12px] text-ink-muted mt-px">{summary(entry)}</div>
+                <div className="text-[13px] text-ink-muted mt-px">{summary(entry)}</div>
                 {entry.action !== 'payment' && entry.changes.length > 0 && (
                   <ul className="mt-2 flex flex-col gap-1.5">
                     {entry.changes.map((change, i) => (

@@ -40,8 +40,8 @@ export function ProjectCard({
     <Link to={to} className={`block glass rounded-card overflow-hidden ${className}`}>
       <div className={`relative h-[104px] m-1.5 mb-0 rounded-[14px] overflow-hidden bg-gradient-to-br ${GRADIENT[accent]} px-4 py-3.5 text-white`}>
         <Skyline />
-        <div className="relative text-[11px] font-semibold opacity-80 tracking-wide">{code}</div>
-        <div className="relative text-[16px] font-bold leading-snug mt-0.5 pr-16 line-clamp-2">{name}</div>
+        <div className="relative text-[12px] font-semibold opacity-80 tracking-wide">{code}</div>
+        <div className="relative text-[17px] font-semibold leading-snug mt-0.5 pr-16 line-clamp-2">{name}</div>
       </div>
       {footer && <div className="px-4 py-3">{footer}</div>}
     </Link>

@@ -80,7 +80,7 @@ export default function MyBills() {
         <FilterTabs tabs={tabs} value={filter} onChange={setFilter} />
       </View>
       {loading ? (
-        <T size={14} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
+        <T size={15} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
           Loading bills…
         </T>
       ) : null}
@@ -111,7 +111,7 @@ export default function MyBills() {
           switch (it.kind) {
             case 'waitingTitle':
               return (
-                <T size={12} weight={700} color={colors.warningText} style={[styles.groupTitle, { marginTop: 4 }]}>
+                <T size={18} weight={600} lh={1.25} color={colors.warningText} style={[styles.groupTitle, { marginTop: 4 }]}>
                   Waiting for signal
                 </T>
               )
@@ -123,10 +123,10 @@ export default function MyBills() {
                       <IconClock size={16} stroke={colors.warningText} strokeWidth={2.4} />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <T size={13.5} weight={700} numberOfLines={1}>
+                      <T size={14.5} weight={600} numberOfLines={1}>
                         {it.item.vendor || 'Bill photo'}
                       </T>
-                      <T size={11.5} color={colors.inkMuted}>
+                      <T size={12.5} color={colors.inkMuted}>
                         Saved {formatDateTime(it.item.createdAt)} · sends automatically
                       </T>
                     </View>
@@ -135,7 +135,7 @@ export default function MyBills() {
               )
             case 'day':
               return (
-                <T size={12} weight={700} color={colors.inkMuted} style={[styles.groupTitle, { marginTop: 8 }]}>
+                <T size={18} weight={600} lh={1.25} color={colors.inkMuted} style={[styles.groupTitle, { marginTop: 8 }]}>
                   {it.day}
                 </T>
               )
@@ -153,7 +153,7 @@ export default function MyBills() {
 }
 
 const styles = StyleSheet.create({
-  groupTitle: { textTransform: 'uppercase', letterSpacing: 0.3, paddingHorizontal: 20, marginBottom: 10 },
+  groupTitle: { paddingHorizontal: 20, marginBottom: 10 },
   cell: { paddingHorizontal: 20, marginBottom: 10 },
   queued: {
     borderRadius: radii.card,

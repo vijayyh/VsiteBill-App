@@ -235,7 +235,7 @@ export function SplashIntro({ onDone }: { onDone: () => void }) {
             ))}
           </View>
           <Animated.View style={taglineStyle}>
-            <T size={15} color="rgba(255,255,255,0.72)" style={{ marginTop: 8, textAlign: 'center' }}>
+            <T size={16} color="rgba(255,255,255,0.72)" style={{ marginTop: 8, textAlign: 'center' }}>
               Every bill, checked on site.
             </T>
           </Animated.View>
@@ -246,7 +246,7 @@ export function SplashIntro({ onDone }: { onDone: () => void }) {
                   <Dot key={d} index={d} still={status === 'offline'} />
                 ))}
               </View>
-              <T size={13} color="rgba(255,255,255,0.85)">
+              <T size={14} color="rgba(255,255,255,0.85)">
                 {status === 'offline' ? 'No signal — you can still add bills' : 'Waking up the server…'}
               </T>
             </Animated.View>
@@ -255,7 +255,7 @@ export function SplashIntro({ onDone }: { onDone: () => void }) {
       </Animated.View>
 
       <Animated.View style={[styles.footer, { bottom: 26 + insets.bottom }, footerStyle]} pointerEvents="none">
-        <T size={11} weight={600} color="rgba(255,255,255,0.5)" style={{ letterSpacing: 1.76, textAlign: 'center' }}>
+        <T size={12} weight={600} color="rgba(255,255,255,0.5)" style={{ letterSpacing: 1.76, textAlign: 'center' }}>
           KH GROUP · SUSTANIQ
         </T>
       </Animated.View>
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   ripple: { position: 'absolute', borderColor: '#3FB872' },
   text: { position: 'absolute', left: 0, right: 0, top: '50%', marginTop: 34, paddingHorizontal: 24, alignItems: 'center' },
   name: { flexDirection: 'row', justifyContent: 'center' },
-  letter: { fontFamily: 'IBMPlexSans_700Bold', fontSize: 36, lineHeight: 40, color: colors.white, letterSpacing: -0.72 },
+  letter: { fontFamily: 'Inter_700Bold', fontSize: 36, lineHeight: 40, color: colors.white, letterSpacing: -0.72 },
   status: {
     flexDirection: 'row',
     alignItems: 'center',

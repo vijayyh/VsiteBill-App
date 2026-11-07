@@ -12,7 +12,7 @@ const accentBg: Record<ProjectAccent, string> = {
 
 /* outline, not ring: the glass utility's box-shadow would cancel a ring */
 const inputClass =
-  'w-full rounded-[14px] glass-strong px-3.5 py-2.5 text-[13.5px] outline-solid outline-0 outline-transparent focus:outline-2 focus:outline-accent/40'
+  'w-full rounded-[14px] glass-strong px-3.5 py-2.5 text-[14.5px] outline-solid outline-0 outline-transparent focus:outline-2 focus:outline-accent/40'
 
 const accentOptions: { value: ProjectAccent; label: string }[] = [
   { value: 'accent', label: 'Navy' },
@@ -74,8 +74,8 @@ function ProjectRow({ project, onSaved }: { project: Project; onSaved: () => voi
           <IconTruck size={16} stroke="#FFFFFF" />
         </div>
         <div className="flex-grow min-w-0">
-          <div className="text-[13.5px] font-bold truncate">{project.code}</div>
-          <div className="text-xs text-ink-muted mt-px truncate">{project.name}</div>
+          <div className="text-[14.5px] font-semibold truncate">{project.code}</div>
+          <div className="text-[13px] text-ink-muted mt-px truncate">{project.name}</div>
         </div>
         {!editing && (
           <button
@@ -85,7 +85,7 @@ function ProjectRow({ project, onSaved }: { project: Project; onSaved: () => voi
               setError(null)
               setEditing(true)
             }}
-            className="text-[12px] font-bold text-accent-ink bg-info-bg rounded-full px-3 py-1.5 flex-shrink-0"
+            className="text-[13px] font-semibold text-accent-ink bg-info-bg rounded-full px-3 py-1.5 flex-shrink-0"
           >
             Edit
           </button>
@@ -95,7 +95,7 @@ function ProjectRow({ project, onSaved }: { project: Project; onSaved: () => voi
       {editing && (
         <form onSubmit={save} className="mt-3 flex flex-col gap-3">
           <div>
-            <label className="text-[11.5px] font-semibold text-label mb-1 block" htmlFor={`name-${project.id}`}>
+            <label className="text-[12.5px] font-semibold text-label mb-1 block" htmlFor={`name-${project.id}`}>
               Site / project name
             </label>
             <input
@@ -106,22 +106,22 @@ function ProjectRow({ project, onSaved }: { project: Project; onSaved: () => voi
             />
           </div>
           <div>
-            <label className="text-[11.5px] font-semibold text-label mb-1.5 block">Colour</label>
+            <label className="text-[12.5px] font-semibold text-label mb-1.5 block">Colour</label>
             <AccentPicker value={accent} onChange={setAccent} />
           </div>
-          {error && <div className="text-[12px] font-semibold text-warning-text">{error}</div>}
+          {error && <div className="text-[13px] font-semibold text-warning-text">{error}</div>}
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="flex-grow py-2.5 rounded-full glass text-ink text-[13px] font-semibold"
+              className="flex-grow py-2.5 rounded-full glass text-ink text-[14px] font-semibold"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="flex-grow py-2.5 rounded-full bg-accent text-white text-[13px] font-bold shadow-soft disabled:opacity-60"
+              className="flex-grow py-2.5 rounded-full bg-accent text-white text-[14px] font-semibold shadow-soft disabled:opacity-60"
             >
               {busy ? 'Saving…' : 'Save'}
             </button>
@@ -166,7 +166,7 @@ export function AdminProjects() {
       {!showForm && (
         <button
           onClick={() => setShowForm(true)}
-          className="w-full py-3 rounded-full glass text-ink text-sm font-semibold mb-4"
+          className="w-full py-3 rounded-full glass text-ink text-[15px] font-semibold mb-4"
         >
           + Add project
         </button>
@@ -175,7 +175,7 @@ export function AdminProjects() {
       {showForm && (
         <form onSubmit={submit} className="glass rounded-card p-4 mb-4 flex flex-col gap-3">
           <div>
-            <label className="text-[11.5px] font-semibold text-label mb-1 block" htmlFor="new-code">
+            <label className="text-[12.5px] font-semibold text-label mb-1 block" htmlFor="new-code">
               Project code
             </label>
             <input
@@ -188,7 +188,7 @@ export function AdminProjects() {
             />
           </div>
           <div>
-            <label className="text-[11.5px] font-semibold text-label mb-1 block" htmlFor="new-project-name">
+            <label className="text-[12.5px] font-semibold text-label mb-1 block" htmlFor="new-project-name">
               Site / project name
             </label>
             <input
@@ -201,24 +201,24 @@ export function AdminProjects() {
             />
           </div>
           <div>
-            <label className="text-[11.5px] font-semibold text-label mb-1.5 block">Colour</label>
+            <label className="text-[12.5px] font-semibold text-label mb-1.5 block">Colour</label>
             <AccentPicker value={accent} onChange={setAccent} />
           </div>
 
-          {error && <div className="text-[12px] font-semibold text-warning-text">{error}</div>}
+          {error && <div className="text-[13px] font-semibold text-warning-text">{error}</div>}
 
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="flex-grow py-2.5 rounded-full glass text-ink text-[13px] font-semibold"
+              className="flex-grow py-2.5 rounded-full glass text-ink text-[14px] font-semibold"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="flex-grow py-2.5 rounded-full bg-accent text-white text-[13px] font-bold shadow-soft disabled:opacity-60"
+              className="flex-grow py-2.5 rounded-full bg-accent text-white text-[14px] font-semibold shadow-soft disabled:opacity-60"
             >
               {busy ? 'Creating…' : 'Create'}
             </button>

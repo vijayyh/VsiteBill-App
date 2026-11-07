@@ -35,26 +35,26 @@ export function PaymentSheetAdmin({ onReconnect, reconnecting }: { onReconnect: 
 
   return (
     <>
-      <div className="text-xs font-bold text-ink-muted uppercase tracking-wide mb-2.5">Payment sheet</div>
+      <div className="text-[18px] font-semibold text-ink-muted leading-[1.25] mb-2.5">Payment sheet</div>
       <div className="glass rounded-card p-4 mb-5">
-        {!status && <div className="text-[13px] text-ink-muted">Loading…</div>}
+        {!status && <div className="text-[14px] text-ink-muted">Loading…</div>}
 
         {status && !status.googleConnected && (
-          <div className="text-[13px] text-ink-muted leading-relaxed">
+          <div className="text-[14px] text-ink-muted leading-relaxed">
             Connect Google Drive above first: the payment sheet is written through the same Google account.
           </div>
         )}
 
         {status?.googleConnected && !status.sheetsAllowed && (
           <div>
-            <div className="text-[13px] text-ink-muted leading-relaxed mb-2.5">
+            <div className="text-[14px] text-ink-muted leading-relaxed mb-2.5">
               To add approved bills to a Google Sheet, {status.googleEmail} needs to allow one more permission
               (Google Sheets). Connect it again and tick the new permission.
             </div>
             <button
               onClick={onReconnect}
               disabled={reconnecting}
-              className="text-[12.5px] font-bold text-white bg-accent rounded-full px-4 py-2 shadow-soft disabled:opacity-60"
+              className="text-[13.5px] font-semibold text-white bg-accent rounded-full px-4 py-2 shadow-soft disabled:opacity-60"
             >
               {reconnecting ? 'Connecting…' : 'Reconnect Google'}
             </button>
@@ -67,23 +67,23 @@ export function PaymentSheetAdmin({ onReconnect, reconnecting }: { onReconnect: 
               <IconCheck size={16} stroke="var(--color-success-text)" strokeWidth={2.5} />
             </div>
             <div className="flex-grow min-w-0">
-              <div className="text-[13.5px] font-bold truncate">{status.sheet.title}</div>
-              <div className="text-xs text-ink-muted mt-0.5">
+              <div className="text-[14.5px] font-semibold truncate">{status.sheet.title}</div>
+              <div className="text-[13px] text-ink-muted mt-0.5">
                 Tab “{status.sheet.tabTitle}”{status.sheet.connectedBy ? ` · connected by ${status.sheet.connectedBy}` : ''}
               </div>
               <a
                 href={status.sheet.url}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2.5 inline-block text-[12.5px] font-semibold text-accent-ink"
+                className="mt-2.5 inline-block text-[13.5px] font-semibold text-accent-ink"
               >
                 Open payment sheet ↗
               </a>
-              <div className="text-[11px] text-ink-faint mt-1.5 leading-snug">
+              <div className="text-[12px] text-ink-faint mt-1.5 leading-snug">
                 Accountants add matched bills here with “Approve for payment”. The app never writes Status or
                 Pay Receipts: those are the payment manager’s.
               </div>
-              <button onClick={disconnect} className="mt-2.5 text-[12px] font-semibold text-warning-text">
+              <button onClick={disconnect} className="mt-2.5 text-[13px] font-semibold text-warning-text">
                 Disconnect
               </button>
             </div>
@@ -92,7 +92,7 @@ export function PaymentSheetAdmin({ onReconnect, reconnecting }: { onReconnect: 
 
         {status?.googleConnected && status.sheetsAllowed && !status.sheet && (
           <div>
-            <div className="text-[13px] text-ink-muted leading-relaxed mb-2.5">
+            <div className="text-[14px] text-ink-muted leading-relaxed mb-2.5">
               Paste the link of the payment register. {status.googleEmail} must be able to edit it (share it with
               that account as an Editor).
             </div>
@@ -101,13 +101,13 @@ export function PaymentSheetAdmin({ onReconnect, reconnecting }: { onReconnect: 
               onChange={(e) => setLink(e.target.value)}
               placeholder="https://docs.google.com/spreadsheets/d/…"
               aria-label="Payment sheet link"
-              className="w-full rounded-[14px] glass-strong px-3 py-2.5 text-[12.5px] outline-solid outline-0 outline-transparent focus:outline-2 focus:outline-accent/40"
+              className="w-full rounded-[14px] glass-strong px-3 py-2.5 text-[13.5px] outline-solid outline-0 outline-transparent focus:outline-2 focus:outline-accent/40"
             />
-            {error && <div className="text-[12px] font-semibold text-warning-text mt-2">{error}</div>}
+            {error && <div className="text-[13px] font-semibold text-warning-text mt-2">{error}</div>}
             <button
               onClick={connect}
               disabled={saving || !link.trim()}
-              className="mt-2.5 text-[12.5px] font-bold text-white bg-accent rounded-full px-4 py-2 shadow-soft disabled:opacity-60"
+              className="mt-2.5 text-[13.5px] font-semibold text-white bg-accent rounded-full px-4 py-2 shadow-soft disabled:opacity-60"
             >
               {saving ? 'Checking the sheet…' : 'Connect sheet'}
             </button>

@@ -13,8 +13,8 @@ export function AddBill() {
     <TabScreen>
       <PageTitle title="Add a bill" subtitle="Which project is this delivery for?" />
       <div className="px-5 stagger flex flex-col gap-3">
-        {loading && <div className="text-sm text-ink-muted">Loading projects…</div>}
-        {error && <div className="text-sm text-warning-text">{error}</div>}
+        {loading && <div className="text-[15px] text-ink-muted">Loading projects…</div>}
+        {error && <div className="text-[15px] text-warning-text">{error}</div>}
         {data && data.projects.length === 0 && (
           <EmptyState
             icon={IconFolder}
@@ -30,9 +30,9 @@ export function AddBill() {
             name={project.name}
             accent={project.accent}
             footer={
-              <div className="flex items-center justify-between text-[12.5px]">
+              <div className="flex items-center justify-between text-[13.5px]">
                 <span className="text-ink-muted">Photograph the bill for this site</span>
-                <span className="font-bold text-accent-ink">Choose →</span>
+                <span className="font-semibold text-accent-ink">Choose →</span>
               </div>
             }
           />

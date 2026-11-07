@@ -47,8 +47,8 @@ export function UploadOptions() {
       <div className="fixed bottom-0 sm:bottom-6 left-1/2 -translate-x-1/2 w-full max-w-[430px] px-3 pb-[calc(0.75rem+var(--safe-bottom))] z-20">
         <div className="glass-strong rounded-[28px] px-5 pt-2.5 pb-4">
           <div className="w-10 h-1 rounded-full bg-ink/15 mx-auto mb-5" />
-          <div className="text-[18px] font-bold">Add a bill</div>
-          <div className="text-[12.5px] text-ink-muted mt-1 mb-5">
+          <div className="text-[20px] font-semibold">Add a bill</div>
+          <div className="text-[13.5px] text-ink-muted mt-1 mb-5">
             Photograph the bill{project ? ` for ${project.code}` : ''}, or pick a photo you've already taken.
           </div>
 
@@ -61,8 +61,8 @@ export function UploadOptions() {
                 <IconCamera size={22} stroke="#FFFFFF" />
               </span>
               <span className="flex-grow">
-                <span className="block text-[15px] font-bold">Take a photo</span>
-                <span className="block text-[12px] opacity-80 mt-px">Opens the phone's camera</span>
+                <span className="block text-[16px] font-semibold">Take a photo</span>
+                <span className="block text-[13px] opacity-80 mt-px">Opens the phone's camera</span>
               </span>
               <IconChevronRight size={18} stroke="#FFFFFF" />
             </button>
@@ -83,8 +83,8 @@ export function UploadOptions() {
                 <IconGallery size={21} stroke="var(--color-accent-ink)" />
               </span>
               <span className="flex-grow">
-                <span className="block text-[15px] font-bold">Choose from gallery</span>
-                <span className="block text-[12px] text-ink-muted mt-px">Use a photo already on this phone</span>
+                <span className="block text-[16px] font-semibold">Choose from gallery</span>
+                <span className="block text-[13px] text-ink-muted mt-px">Use a photo already on this phone</span>
               </span>
               <IconChevronRight size={18} stroke="var(--color-ink-faint)" />
             </button>
@@ -94,7 +94,7 @@ export function UploadOptions() {
           <button
             type="button"
             onClick={close}
-            className="block w-full text-center mt-3 py-3 text-[14px] font-semibold text-ink-muted"
+            className="block w-full text-center mt-3 py-3 text-[15px] font-semibold text-ink-muted"
           >
             Cancel
           </button>

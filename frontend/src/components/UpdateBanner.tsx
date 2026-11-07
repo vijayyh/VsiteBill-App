@@ -48,17 +48,17 @@ export function UpdateBanner() {
 
   return (
     <div role="status" className="flex-shrink-0 flex items-center gap-2.5 bg-accent text-white px-4 py-2.5">
-      <div className="flex-grow text-[12.5px] font-semibold leading-snug">A new version of SiteVerify is ready.</div>
+      <div className="flex-grow text-[13.5px] font-semibold leading-snug">A new version of SiteVerify is ready.</div>
       <button
         onClick={() => window.location.reload()}
-        className="flex-shrink-0 text-[12px] font-bold bg-white text-accent rounded-btn px-3 py-1.5"
+        className="flex-shrink-0 text-[13px] font-semibold bg-white text-accent rounded-btn px-3 py-1.5"
       >
         Update
       </button>
       <button
         onClick={() => setDismissed(true)}
         aria-label="Dismiss"
-        className="flex-shrink-0 w-7 h-7 flex items-center justify-center text-white/80 text-lg leading-none"
+        className="flex-shrink-0 w-7 h-7 flex items-center justify-center text-white/80 text-[20px] leading-none"
       >
         ×
       </button>

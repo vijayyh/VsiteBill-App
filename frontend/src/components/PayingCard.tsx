@@ -34,16 +34,16 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
       <SectionLabel title="Paying" />
       <Card className="p-4 flex flex-col gap-4">
         {payment?.paidAt ? (
-          <div className="text-[13px] font-bold text-success-text">
+          <div className="text-[14px] font-semibold text-success-text">
             Paid · seen in the payment sheet {formatDateTime(payment.paidAt)}
             {payment.paymentReference && <div className="font-semibold text-ink-muted mt-0.5">Ref: {payment.paymentReference}</div>}
           </div>
         ) : payment?.sheetStatus ? (
-          <div className="text-[12.5px] text-ink-muted">Payment sheet status: {payment.sheetStatus}</div>
+          <div className="text-[13.5px] text-ink-muted">Payment sheet status: {payment.sheetStatus}</div>
         ) : null}
 
         <div>
-          <div className="text-[12px] font-bold text-label mb-2">Payment priority</div>
+          <div className="text-[13px] font-semibold text-label mb-2">Payment priority</div>
           <div role="radiogroup" aria-label="Payment priority" className="flex flex-wrap gap-2">
             {options.map((option) => {
               const meta = PRIORITY_META[option ?? 'none']
@@ -69,7 +69,7 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
         </div>
 
         <div>
-          <label htmlFor="due-date" className="text-[12px] font-bold text-label mb-2 block">
+          <label htmlFor="due-date" className="text-[13px] font-semibold text-label mb-2 block">
             Due date
           </label>
           <div className="flex items-center gap-2">
@@ -79,20 +79,20 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
               value={delivery.dueDate ?? ''}
               disabled={saving}
               onChange={(e) => e.target.value && void save({ dueDate: e.target.value })}
-              className="flex-grow rounded-full border border-border bg-surface px-4 py-2.5 text-[14px] text-ink"
+              className="flex-grow rounded-full border border-border bg-surface px-4 py-2.5 text-[15px] text-ink"
             />
             {!delivery.dueDateDefault && delivery.billDate && (
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => void save({ dueDate: null })}
-                className="text-[12px] font-semibold text-accent-ink whitespace-nowrap"
+                className="text-[13px] font-semibold text-accent-ink whitespace-nowrap"
               >
                 Use default
               </button>
             )}
           </div>
-          <div className="text-[11.5px] text-ink-faint mt-1.5 px-1">
+          <div className="text-[12.5px] text-ink-faint mt-1.5 px-1">
             {delivery.dueDateDefault
               ? `Default: the bill date (${formatDay(delivery.billDate)}) + 30 days. Change it if the bill says otherwise.`
               : delivery.dueDate
@@ -100,7 +100,7 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
                 : 'No bill date, so no default due date: enter one.'}
           </div>
         </div>
-        {error && <div className="text-[12.5px] font-semibold text-warning-text">{error}</div>}
+        {error && <div className="text-[13.5px] font-semibold text-warning-text">{error}</div>}
       </Card>
     </div>
   )

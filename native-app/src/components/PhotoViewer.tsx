@@ -15,7 +15,7 @@ export function PagesBadge({ count }: { count: number }) {
   if (count < 2) return null
   return (
     <View pointerEvents="none" style={styles.badge}>
-      <T size={10} weight={700} color={colors.white}>
+      <T size={11} weight={600} color={colors.white}>
         {count} pages
       </T>
     </View>
@@ -113,7 +113,7 @@ export function PhotoViewer({ src: pagesOrPhoto, onClose }: { src: string | stri
         <View style={{ height: insets.top, backgroundColor: colors.accent }} />
         <View style={[styles.backdrop, { marginBottom: insets.bottom }]}>
           <View style={styles.top}>
-            <T size={13} weight={600} color="rgba(255,255,255,0.8)" accessibilityLiveRegion="polite">
+            <T size={14} weight={600} color="rgba(255,255,255,0.8)" accessibilityLiveRegion="polite">
               {pages.length > 1 ? `Page ${index + 1} of ${pages.length}` : ''}
             </T>
             <Tap onPress={onClose} accessibilityLabel="Close photo" style={styles.close}>
@@ -136,7 +136,7 @@ export function PhotoViewer({ src: pagesOrPhoto, onClose }: { src: string | stri
             </GestureDetector>
             {state !== 'ready' ? (
               <View pointerEvents="none" style={styles.message}>
-                <T size={14} lh={20 / 14} color="rgba(255,255,255,0.7)">
+                <T size={15} lh={20 / 14} color="rgba(255,255,255,0.7)">
                   {state === 'failed' ? 'Could not load this photo.' : 'Loading…'}
                 </T>
               </View>

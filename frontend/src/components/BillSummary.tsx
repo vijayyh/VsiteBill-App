@@ -32,32 +32,32 @@ export function BillSummary({
     <>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[14px] font-bold truncate">{vendor || 'Vendor not entered'}</div>
-          <div className="text-[12px] text-ink-muted truncate mt-px">{item || 'No item description'}</div>
+          <div className="text-[15px] font-semibold truncate">{vendor || 'Vendor not entered'}</div>
+          <div className="text-[13px] text-ink-muted truncate mt-px">{item || 'No item description'}</div>
         </div>
         {badge}
       </div>
 
       <div className={`grid gap-2 mt-2.5 ${ordered === undefined ? 'grid-cols-2' : 'grid-cols-3'}`}>
         <div>
-          <div className="text-[10px] font-semibold text-ink-faint uppercase tracking-wide">Delivered</div>
-          <div className={`text-[13px] font-bold ${mismatch ? 'text-warning-text' : ''}`}>{formatQty(delivered)}</div>
+          <div className="text-[12px] font-semibold text-ink-faint uppercase tracking-wide">Delivered</div>
+          <div className={`text-[15px] font-semibold tabular-nums ${mismatch ? 'text-warning-text' : ''}`}>{formatQty(delivered)}</div>
         </div>
         {ordered !== undefined && (
           <div>
-            <div className="text-[10px] font-semibold text-ink-faint uppercase tracking-wide">Ordered</div>
-            <div className="text-[13px] font-bold">{formatQty(ordered)}</div>
+            <div className="text-[12px] font-semibold text-ink-faint uppercase tracking-wide">Ordered</div>
+            <div className="text-[15px] font-semibold tabular-nums">{formatQty(ordered)}</div>
           </div>
         )}
         <div className="min-w-0">
-          <div className="text-[10px] font-semibold text-ink-faint uppercase tracking-wide">PO no.</div>
-          <div className="text-[13px] font-bold truncate">{poNumber || '—'}</div>
+          <div className="text-[12px] font-semibold text-ink-faint uppercase tracking-wide">PO no.</div>
+          <div className="text-[12.5px] font-semibold tabular-nums tracking-[-0.01em] truncate">{poNumber || '—'}</div>
         </div>
       </div>
 
-      {note && <div className="text-[11.5px] text-ink-muted italic mt-2 line-clamp-2">“{note}”</div>}
+      {note && <div className="text-[12.5px] text-ink-muted italic mt-2 line-clamp-2">“{note}”</div>}
 
-      <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-edge/60 text-[11px] text-ink-faint">
+      <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-edge/60 text-[12px] text-ink-faint">
         <span className="truncate">
           {byline ? `${byline} · ` : ''}
           {formatDateTime(timestamp)}

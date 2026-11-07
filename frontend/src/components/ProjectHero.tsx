@@ -50,16 +50,16 @@ export function ProjectHero({
         </div>
 
         <div className="relative mt-5 min-h-[52px]">
-          <div className="text-[11.5px] font-semibold opacity-80 tracking-wide">{code}</div>
-          <div className="text-[21px] font-bold leading-snug mt-0.5 pr-10 line-clamp-2">{name}</div>
+          <div className="text-[12.5px] font-semibold opacity-80 tracking-wide">{code}</div>
+          <div className="text-[22px] font-semibold leading-snug mt-0.5 pr-10 line-clamp-2">{name}</div>
         </div>
 
         {stats && stats.length > 0 && (
           <div className="relative mt-4 grid grid-flow-col auto-cols-fr rounded-[16px] bg-white/15 ring-1 ring-white/30 backdrop-blur divide-x divide-white/25">
             {stats.map((stat) => (
               <div key={stat.label} className="px-2 py-2 text-center">
-                <div className="text-[17px] font-bold leading-none">{stat.value}</div>
-                <div className="text-[10.5px] font-medium opacity-85 mt-1">{stat.label}</div>
+                <div className="text-[20px] font-bold leading-none tabular-nums">{stat.value}</div>
+                <div className="text-[12px] font-medium opacity-85 mt-1">{stat.label}</div>
               </div>
             ))}
           </div>
@@ -71,4 +71,4 @@ export function ProjectHero({
 
 /** Small frosted pill for the hero's top-right corner. */
 export const heroPill =
-  'flex items-center gap-1 rounded-full bg-white/20 ring-1 ring-edge/40 backdrop-blur text-white text-[12px] font-bold px-3 py-1.5'
+  'flex items-center gap-1 rounded-full bg-white/20 ring-1 ring-edge/40 backdrop-blur text-white text-[13px] font-semibold px-3 py-1.5'

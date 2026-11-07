@@ -16,7 +16,7 @@ import { Field, PrimaryButton, SecondaryButton, Tap } from './ui'
 
 function SmallLabel({ children }: { children: string }) {
   return (
-    <T size={11} weight={600} color={colors.label}>
+    <T size={12} weight={600} color={colors.label}>
       {children}
     </T>
   )
@@ -65,7 +65,7 @@ export function PaymentCard({
   const sheetUrl = status?.sheet?.url
   const sheetLink = sheetUrl ? (
     <Tap onPress={() => void Linking.openURL(sheetUrl)} hitSlop={6}>
-      <T size={12} weight={600} color={colors.accentInk}>
+      <T size={13} weight={600} color={colors.accentInk}>
         Open payment sheet ↗
       </T>
     </Tap>
@@ -76,7 +76,7 @@ export function PaymentCard({
       <View>
         <SectionLabel title="Payment" />
         <View style={[glass, styles.card]}>
-          <T size={12.5} lh={1.625} color={colors.inkMuted}>
+          <T size={13.5} lh={1.625} color={colors.inkMuted}>
             Only a matched bill is approved for payment. Check it on the Bill tab and confirm the match, then approve it
             here.
           </T>
@@ -95,31 +95,31 @@ export function PaymentCard({
             <IconCheck size={16} stroke={colors.successText} strokeWidth={2.6} />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={14} weight={700} color={colors.successText}>
+            <T size={15} weight={600} color={colors.successText}>
               Approved for payment
             </T>
-            <T size={12.5} style={{ marginTop: 2 }}>
-              <T size={12.5} weight={700}>
+            <T size={13.5} style={{ marginTop: 2 }}>
+              <T size={13.5} weight={600}>
                 {payment.payId}
               </T>
               {payment.sheetRow ? ` · row ${payment.sheetRow} in the sheet` : ''} · {payment.category}
             </T>
-            <T size={12.5} style={{ marginTop: 6 }}>
+            <T size={13.5} style={{ marginTop: 6 }}>
               Payable{' '}
-              <T size={12.5} weight={700}>
+              <T size={13.5} weight={600}>
                 {formatMoney(payment.payable)}
               </T>
               {held > 0 ? (
-                <T size={12.5} color={colors.inkMuted}>
+                <T size={13.5} color={colors.inkMuted}>
                   {` (bill ${formatMoney(payment.billAmount)} − held ${formatMoney(held)})`}
                 </T>
               ) : null}
             </T>
-            <T size={11.5} color={colors.inkMuted} style={{ marginTop: 4 }}>
+            <T size={12.5} color={colors.inkMuted} style={{ marginTop: 4 }}>
               {payment.approvedBy ? `${payment.approvedBy} · ` : ''}
               {formatDateTime(payment.approvedAt)}
             </T>
-            <T size={11} lh={1.375} color={colors.inkFaint} style={{ marginTop: 8 }}>
+            <T size={12} lh={1.375} color={colors.inkFaint} style={{ marginTop: 8 }}>
               {"The payment manager marks it PAID and adds the slip in the sheet. Changes to this bill from now on don't change its row there, except its priority and due date."}
             </T>
           </View>
@@ -167,19 +167,19 @@ export function PaymentCard({
       <SectionLabel title="Approve for payment" right={sheetLink} />
       <View style={[glass, styles.card]}>
         {!status ? (
-          <T size={12.5} color={colors.inkMuted}>
+          <T size={13.5} color={colors.inkMuted}>
             Loading…
           </T>
         ) : null}
         {blocker ? (
-          <T size={12.5} lh={1.625} color={colors.inkMuted}>
+          <T size={13.5} lh={1.625} color={colors.inkMuted}>
             {blocker}
           </T>
         ) : null}
 
         {status && !blocker && total != null ? (
           <View style={{ gap: 14 }}>
-            <T size={12.5} lh={1.625} color={colors.inkMuted}>
+            <T size={13.5} lh={1.625} color={colors.inkMuted}>
               Approving adds this bill to the payment sheet for the payment manager.
             </T>
             <View>
@@ -197,7 +197,7 @@ export function PaymentCard({
                       accessibilityState={{ checked: active }}
                       style={[styles.chip, active ? { backgroundColor: colors.accent } : glassStrong]}
                     >
-                      <T size={12.5} weight={600} color={active ? colors.white : colors.ink}>
+                      <T size={13.5} weight={600} color={active ? colors.white : colors.ink}>
                         {c}
                       </T>
                     </Tap>
@@ -205,7 +205,7 @@ export function PaymentCard({
                 })}
               </View>
               {showErrors && !category ? (
-                <T size={11} weight={600} color={colors.warningText} style={{ marginTop: 4, marginLeft: 4 }}>
+                <T size={12} weight={600} color={colors.warningText} style={{ marginTop: 4, marginLeft: 4 }}>
                   Pick a category
                 </T>
               ) : null}
@@ -213,9 +213,9 @@ export function PaymentCard({
 
             <Field
               label={
-                <T size={11} weight={600} color={colors.label}>
+                <T size={12} weight={600} color={colors.label}>
                   Bank details{' '}
-                  <T size={11} color={colors.inkFaint}>
+                  <T size={12} color={colors.inkFaint}>
                     (remembered for this vendor)
                   </T>
                 </T>
@@ -234,42 +234,42 @@ export function PaymentCard({
 
             <View style={styles.summary}>
               <View style={styles.summaryRow}>
-                <T size={12.5} color={colors.inkMuted}>
+                <T size={13.5} color={colors.inkMuted}>
                   Bill amount
                 </T>
-                <T size={12.5}>{formatMoney(total)}</T>
+                <T size={13.5}>{formatMoney(total)}</T>
               </View>
               {held > 0 ? (
                 <View style={styles.summaryRow}>
-                  <T size={12.5} color={colors.inkMuted}>
+                  <T size={13.5} color={colors.inkMuted}>
                     Held back
                   </T>
-                  <T size={12.5}>− {formatMoney(held)}</T>
+                  <T size={13.5}>− {formatMoney(held)}</T>
                 </View>
               ) : null}
               <View style={[styles.summaryRow, styles.summaryTotal]}>
-                <T size={12.5} weight={700}>
+                <T size={13.5} weight={600}>
                   Payable
                 </T>
-                <T size={12.5} weight={700} color={payable != null && payable < 0 ? colors.warningText : colors.ink}>
+                <T size={13.5} weight={600} color={payable != null && payable < 0 ? colors.warningText : colors.ink}>
                   {payable != null ? formatMoney(payable) : '—'}
                 </T>
               </View>
             </View>
 
             {error ? (
-              <T size={12} weight={600} color={colors.warningText}>
+              <T size={13} weight={600} color={colors.warningText}>
                 {error}
               </T>
             ) : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <SecondaryButton onPress={onCancel} disabled={saving} style={{ flex: 1, paddingVertical: 12 }}>
-                <T size={13.5} weight={600}>
+                <T size={14.5} weight={600}>
                   Cancel
                 </T>
               </SecondaryButton>
               <PrimaryButton onPress={() => void approve()} disabled={saving} style={{ flex: 1.6, paddingVertical: 12 }}>
-                <T size={13.5} weight={700} color={colors.white}>
+                <T size={14.5} weight={600} color={colors.white}>
                   {saving ? 'Adding…' : 'Add to payment sheet'}
                 </T>
               </PrimaryButton>

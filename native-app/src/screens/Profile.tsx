@@ -39,11 +39,11 @@ function Row({
       <View style={[styles.rowIcon, { backgroundColor: danger ? colors.dangerBg : surface(0.7) }]}>
         <IconC size={17} stroke={danger ? colors.danger : colors.accentInk} />
       </View>
-      <T size={14} weight={600} color={danger ? colors.danger : colors.ink} style={{ flex: 1 }}>
+      <T size={15} weight={600} color={danger ? colors.danger : colors.ink} style={{ flex: 1 }}>
         {label}
       </T>
       {value !== undefined ? (
-        <T size={12.5} color={colors.inkMuted}>
+        <T size={13.5} color={colors.inkMuted}>
           {value}
         </T>
       ) : null}
@@ -73,7 +73,7 @@ function MenuRow({ icon: IconC, label, first = false, children }: { icon: Icon; 
       <View style={[styles.rowIcon, { backgroundColor: surface(0.7) }]}>
         <IconC size={17} stroke={colors.accentInk} />
       </View>
-      <T size={14} weight={600} style={{ flex: 1 }}>
+      <T size={15} weight={600} style={{ flex: 1 }}>
         {label}
       </T>
       {children}
@@ -143,12 +143,12 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
       <Field label="New password" secureTextEntry value={next} onChangeText={setNext} autoComplete="new-password" hint="At least 8 characters" />
       <Field label="Repeat new password" secureTextEntry value={confirm} onChangeText={setConfirm} autoComplete="new-password" />
       {error ? (
-        <T size={12.5} weight={600} color={colors.warningText} style={{ marginLeft: 12 }}>
+        <T size={13.5} weight={600} color={colors.warningText} style={{ marginLeft: 12 }}>
           {error}
         </T>
       ) : null}
       <PrimaryButton onPress={() => void submit()} disabled={busy || !current || !next || !confirm} style={{ paddingVertical: 12 }}>
-        <T size={14} weight={700} color={colors.white}>
+        <T size={15} weight={600} color={colors.white}>
           {busy ? 'Saving…' : 'Save new password'}
         </T>
       </PrimaryButton>
@@ -185,17 +185,17 @@ function RequestPassword({ pending, onRequested }: { pending: boolean; onRequest
       <Row first icon={IconLock} label="Request a new password" onPress={() => setOpen((v) => !v)} chevron={!open} />
       {open ? (
         <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
-          <T size={12.5} lh={1.4} color={colors.inkMuted}>
+          <T size={13.5} lh={1.4} color={colors.inkMuted}>
             Your admin will set a new password and send it to you on WhatsApp. Your current password keeps working until
             then.
           </T>
           {error ? (
-            <T size={12.5} weight={600} color={colors.warningText} style={{ marginLeft: 12 }}>
+            <T size={13.5} weight={600} color={colors.warningText} style={{ marginLeft: 12 }}>
               {error}
             </T>
           ) : null}
           <PrimaryButton onPress={() => void request()} disabled={busy} style={{ paddingVertical: 12 }}>
-            <T size={14} weight={700} color={colors.white}>
+            <T size={15} weight={600} color={colors.white}>
               {busy ? 'Sending…' : 'Ask admin for a new password'}
             </T>
           </PrimaryButton>
@@ -207,7 +207,7 @@ function RequestPassword({ pending, onRequested }: { pending: boolean; onRequest
 
 function SectionLabel({ children }: { children: string }) {
   return (
-    <T size={12} weight={700} color={colors.inkMuted} style={styles.sectionLabel}>
+    <T size={18} weight={600} lh={1.25} color={colors.inkMuted} style={styles.sectionLabel}>
       {children}
     </T>
   )
@@ -231,15 +231,15 @@ export default function Profile() {
         <View style={{ paddingHorizontal: 20, gap: 16 }}>
           <Card style={styles.who}>
             <View style={styles.avatar}>
-              <T size={22} weight={700} color={colors.white}>
+              <T size={22} weight={600} color={colors.white}>
                 {user.initials}
               </T>
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={18} weight={700} numberOfLines={1}>
+              <T size={20} weight={600} numberOfLines={1}>
                 {user.name}
               </T>
-              <T size={12.5} color={colors.inkMuted}>
+              <T size={13.5} color={colors.inkMuted}>
                 {ROLE_LABEL[user.role]}
               </T>
             </View>
@@ -278,7 +278,7 @@ export default function Profile() {
                 </>
               )}
             </Card>
-            <T size={11.5} lh={1.375} color={colors.inkMuted} style={{ marginTop: 8, marginLeft: 4 }}>
+            <T size={12.5} lh={1.375} color={colors.inkMuted} style={{ marginTop: 8, marginLeft: 4 }}>
               {user.role === 'supervisor'
                 ? 'Site supervisors’ passwords are set by the admin. A new password logs the old one out on every phone.'
                 : 'Forgot it? Log out and use “Forgot password?” — an admin will set a new one for you.'}
@@ -338,5 +338,5 @@ const styles = StyleSheet.create({
     experimental_backgroundImage: navyGradient,
     boxShadow: shadowSoft,
   },
-  sectionLabel: { textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 8, marginLeft: 4 },
+  sectionLabel: { marginBottom: 8, marginLeft: 4 },
 })

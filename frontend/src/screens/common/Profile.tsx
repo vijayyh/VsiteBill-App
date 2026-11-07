@@ -25,8 +25,8 @@ function Row({ icon: Icon, label, value, onClick, danger = false, chevron = fals
       <span className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ring-1 ring-edge/80 ${danger ? 'bg-danger-bg' : 'bg-card/70'}`}>
         <Icon size={17} stroke={danger ? 'var(--color-danger)' : 'var(--color-accent-ink)'} />
       </span>
-      <span className={`flex-grow text-left text-[14px] font-semibold ${danger ? 'text-danger' : ''}`}>{label}</span>
-      {value && <span className="text-[12.5px] text-ink-muted">{value}</span>}
+      <span className={`flex-grow text-left text-[15px] font-semibold ${danger ? 'text-danger' : ''}`}>{label}</span>
+      {value && <span className="text-[13.5px] text-ink-muted">{value}</span>}
       {chevron && <IconChevronRight size={16} stroke="var(--color-ink-faint)" />}
     </>
   )
@@ -81,7 +81,7 @@ function SelectRow({ icon: Icon, label, value, onChange, options }: {
       <span className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ring-1 ring-edge/80 bg-card/70">
         <Icon size={17} stroke="var(--color-accent-ink)" />
       </span>
-      <span className="flex-grow text-left text-[14px] font-semibold">{label}</span>
+      <span className="flex-grow text-left text-[15px] font-semibold">{label}</span>
       <span ref={box} className="relative">
         <button
           type="button"
@@ -89,7 +89,7 @@ function SelectRow({ icon: Icon, label, value, onChange, options }: {
           aria-expanded={open}
           aria-label={`${label}: ${current.label}`}
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-full bg-card/80 ring-1 ring-line/[0.08] pl-3.5 pr-2.5 py-1.5 text-[13px] font-semibold text-ink outline-none transition-transform duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-accent/50"
+          className="inline-flex items-center gap-2 rounded-full bg-card/80 ring-1 ring-line/[0.08] pl-3.5 pr-2.5 py-1.5 text-[14px] font-semibold text-ink outline-none transition-transform duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-accent/50"
         >
           {dot(current.dot)}
           {current.label}
@@ -190,8 +190,8 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
       <Field id="cur" label="Current password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
       <Field id="new" label="New password" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" hint="At least 8 characters" />
       <Field id="confirm" label="Repeat new password" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
-      {error && <div className="text-[12.5px] font-semibold text-warning-text ml-3">{error}</div>}
-      <button type="submit" disabled={busy || !current || !next || !confirm} className={`${btnPrimary} py-3 text-[14px]`}>
+      {error && <div className="text-[13.5px] font-semibold text-warning-text ml-3">{error}</div>}
+      <button type="submit" disabled={busy || !current || !next || !confirm} className={`${btnPrimary} py-3 text-[15px]`}>
         {busy ? 'Saving…' : 'Save new password'}
       </button>
     </form>
@@ -226,12 +226,12 @@ function RequestPassword({ pending, onRequested }: { pending: boolean; onRequest
       <Row icon={IconLock} label="Request a new password" onClick={() => setOpen((v) => !v)} chevron={!open} />
       {open && (
         <div className="px-4 pb-4 flex flex-col gap-3">
-          <div className="text-[12.5px] text-ink-muted leading-snug">
+          <div className="text-[13.5px] text-ink-muted leading-snug">
             Your admin will set a new password and send it to you on WhatsApp. Your current password keeps
             working until then.
           </div>
-          {error && <div className="text-[12.5px] font-semibold text-warning-text ml-3">{error}</div>}
-          <button onClick={() => void request()} disabled={busy} className={`${btnPrimary} py-3 text-[14px]`}>
+          {error && <div className="text-[13.5px] font-semibold text-warning-text ml-3">{error}</div>}
+          <button onClick={() => void request()} disabled={busy} className={`${btnPrimary} py-3 text-[15px]`}>
             {busy ? 'Sending…' : 'Ask admin for a new password'}
           </button>
         </div>
@@ -256,12 +256,12 @@ export function Profile() {
 
       <div className="px-5 flex flex-col gap-4">
         <Card className="p-5 flex items-center gap-4">
-          <span className="w-16 h-16 rounded-full bg-gradient-to-br from-accent-2 to-accent text-white flex items-center justify-center text-[22px] font-bold ring-4 ring-edge/80 shadow-soft">
+          <span className="w-16 h-16 rounded-full bg-gradient-to-br from-accent-2 to-accent text-white flex items-center justify-center text-[22px] font-semibold ring-4 ring-edge/80 shadow-soft">
             {user.initials}
           </span>
           <div className="min-w-0">
-            <div className="text-[18px] font-bold truncate">{user.name}</div>
-            <div className="text-[12.5px] text-ink-muted">{ROLE_LABEL[user.role]}</div>
+            <div className="text-[20px] font-semibold truncate">{user.name}</div>
+            <div className="text-[13.5px] text-ink-muted">{ROLE_LABEL[user.role]}</div>
           </div>
         </Card>
 
@@ -273,7 +273,7 @@ export function Profile() {
         </Card>
 
         <div>
-          <div className="text-[12px] font-bold text-ink-muted uppercase tracking-wide mb-2 ml-1">Security</div>
+          <div className="text-[18px] font-semibold text-ink-muted leading-[1.25] mb-2 ml-1">Security</div>
           <Card className="overflow-hidden">
             {user.role === 'supervisor' ? (
               <RequestPassword pending={!!data?.user.passwordRequestPending} onRequested={refetch} />
@@ -299,7 +299,7 @@ export function Profile() {
                 </>
             )}
           </Card>
-          <div className="text-[11.5px] text-ink-muted mt-2 ml-1 leading-snug">
+          <div className="text-[12.5px] text-ink-muted mt-2 ml-1 leading-snug">
             {user.role === 'supervisor'
               ? 'Site supervisors’ passwords are set by the admin. A new password logs the old one out on every phone.'
               : 'Forgot it? Log out and use “Forgot password?” — an admin will set a new one for you.'}
@@ -307,7 +307,7 @@ export function Profile() {
         </div>
 
         <div>
-          <div className="text-[12px] font-bold text-ink-muted uppercase tracking-wide mb-2 ml-1">Appearance</div>
+          <div className="text-[18px] font-semibold text-ink-muted leading-[1.25] mb-2 ml-1">Appearance</div>
           {/* Above the cards after it, so its menus open over them. */}
           <Card className="divide-y divide-edge/40 relative z-20">
             <Appearance />
@@ -315,7 +315,7 @@ export function Profile() {
         </div>
 
         <div>
-          <div className="text-[12px] font-bold text-ink-muted uppercase tracking-wide mb-2 ml-1">About</div>
+          <div className="text-[18px] font-semibold text-ink-muted leading-[1.25] mb-2 ml-1">About</div>
           <Card className="divide-y divide-edge/40 overflow-hidden">
             <Row icon={IconInfo} label="SiteVerify" value={`Updated ${__APP_BUILD_DATE__}`} />
           </Card>

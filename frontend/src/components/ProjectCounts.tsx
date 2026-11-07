@@ -2,7 +2,7 @@ import { STATUS_META } from '../lib/status'
 import type { ProjectSummary } from '../lib/types'
 
 function Chip({ label, className }: { label: string; className: string }) {
-  return <span className={`text-[10.5px] font-bold rounded-full px-2 py-[3px] whitespace-nowrap ring-1 ring-edge/70 ${className}`}>{label}</span>
+  return <span className={`text-[12px] font-semibold rounded-full px-2 py-[3px] whitespace-nowrap ring-1 ring-edge/70 ${className}`}>{label}</span>
 }
 
 /** "2 pending · 3 flagged" chips for a project, or "All matched" / "No bills yet". */

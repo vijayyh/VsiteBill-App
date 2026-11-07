@@ -73,10 +73,10 @@ export default function UploadOptions() {
       <View style={[styles.sheetWrap, { paddingBottom: 12 + insets.bottom }]}>
         <View style={[glassStrong, styles.sheet]}>
           <View style={styles.handle} />
-          <T size={18} weight={700}>
+          <T size={20} weight={600}>
             Add a bill
           </T>
-          <T size={12.5} color={colors.inkMuted} style={{ marginTop: 4, marginBottom: 20 }}>
+          <T size={13.5} color={colors.inkMuted} style={{ marginTop: 4, marginBottom: 20 }}>
             Photograph the bill{project ? ` for ${project.code}` : ''}{", or pick a photo you've already taken."}
           </T>
 
@@ -86,10 +86,10 @@ export default function UploadOptions() {
                 <IconCamera size={22} stroke={colors.white} />
               </View>
               <View style={{ flex: 1 }}>
-                <T size={15} weight={700} color={colors.white}>
+                <T size={16} weight={600} color={colors.white}>
                   Take a photo
                 </T>
-                <T size={12} color="rgba(255,255,255,0.8)" style={{ marginTop: 1 }}>
+                <T size={13} color="rgba(255,255,255,0.8)" style={{ marginTop: 1 }}>
                   {"Opens the phone's camera"}
                 </T>
               </View>
@@ -101,10 +101,10 @@ export default function UploadOptions() {
                 <IconGallery size={21} stroke={colors.accentInk} />
               </View>
               <View style={{ flex: 1 }}>
-                <T size={15} weight={700}>
+                <T size={16} weight={600}>
                   Choose from gallery
                 </T>
-                <T size={12} color={colors.inkMuted} style={{ marginTop: 1 }}>
+                <T size={13} color={colors.inkMuted} style={{ marginTop: 1 }}>
                   Use a photo already on this phone
                 </T>
               </View>
@@ -113,13 +113,13 @@ export default function UploadOptions() {
           </View>
 
           {problem ? (
-            <T size={12.5} weight={600} color={colors.warningText} style={{ marginTop: 12, textAlign: 'center' }}>
+            <T size={13.5} weight={600} color={colors.warningText} style={{ marginTop: 12, textAlign: 'center' }}>
               {problem}
             </T>
           ) : null}
 
           <Tap onPress={close} style={{ marginTop: 12, paddingVertical: 12, alignItems: 'center' }}>
-            <T size={14} weight={600} color={colors.inkMuted}>
+            <T size={15} weight={600} color={colors.inkMuted}>
               Cancel
             </T>
           </Tap>

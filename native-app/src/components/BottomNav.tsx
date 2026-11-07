@@ -87,7 +87,7 @@ export function BottomNav({ role, state, navigation }: BottomTabBarProps & { rol
           <IconC size={21} stroke={active ? colors.accentInk : colors.inkFaint} strokeWidth={active ? 2.2 : 2} />
           {item.badge ? <UnreadBadge count={unread} size={17} style={{ position: 'absolute', top: -6, right: -8 }} /> : null}
         </View>
-        <T size={10.5} weight={active ? 700 : 500} color={active ? colors.accentInk : colors.inkFaint}>
+        <T size={12} weight={active ? 600 : 500} color={active ? colors.accentInk : colors.inkFaint}>
           {item.label}
         </T>
       </Tap>
@@ -110,7 +110,7 @@ export function BottomNav({ role, state, navigation }: BottomTabBarProps & { rol
             >
               <center.icon size={24} stroke={colors.white} />
             </View>
-            <T size={10.5} weight={700} color={colors.accentInk} style={{ marginTop: 4 }}>
+            <T size={12} weight={600} color={colors.accentInk} style={{ marginTop: 4 }}>
               {center.label}
             </T>
           </Tap>

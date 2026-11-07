@@ -69,10 +69,10 @@ export default function Demo() {
         </Tap>
 
         <View style={styles.body}>
-          <T size={28} weight={700} lh={1.25}>
+          <T size={30} weight={700} lh={1.25}>
             Try the demo
           </T>
-          <T size={14} lh={1.625} color={colors.inkMuted} style={{ marginTop: 6, marginBottom: 24 }}>
+          <T size={15} lh={1.625} color={colors.inkMuted} style={{ marginTop: 6, marginBottom: 24 }}>
             Pick a role to look around. The demo is shared with everyone trying it, so please don’t send real bills.
           </T>
 
@@ -90,10 +90,10 @@ export default function Demo() {
                     <RoleIcon size={22} stroke={colors.white} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <T size={15.5} weight={700}>
+                    <T size={16} weight={600}>
                       {busy === role ? 'Opening…' : title}
                     </T>
-                    <T size={12.5} lh={1.4} color={colors.inkMuted} style={{ marginTop: 2 }}>
+                    <T size={13.5} lh={1.4} color={colors.inkMuted} style={{ marginTop: 2 }}>
                       {body}
                     </T>
                   </View>
@@ -109,16 +109,16 @@ export default function Demo() {
             </Notice>
           ) : null}
           {slow ? (
-            <T size={12.5} lh={1.4} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
+            <T size={13.5} lh={1.4} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
               The server is waking up. The first login of the day can take up to a minute.
             </T>
           ) : null}
         </View>
 
         <Tap onPress={back} style={{ alignSelf: 'center' }} hitSlop={8}>
-          <T size={12} color={colors.inkFaint}>
+          <T size={13} color={colors.inkFaint}>
             {'Have an account? '}
-            <T size={12} weight={600} color={colors.accentInk}>
+            <T size={13} weight={600} color={colors.accentInk}>
               Log in
             </T>
           </T>

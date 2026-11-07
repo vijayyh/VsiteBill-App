@@ -97,7 +97,7 @@ export default function ProjectGallery() {
                 projectFolderUrl ? (
                   <HeroPill onPress={() => void Linking.openURL(projectFolderUrl)} accessibilityLabel="Open this project's folder in Google Drive (view-only)">
                     <IconCloud size={13} stroke={colors.white} />
-                    <T size={12} weight={700} color={colors.white}>
+                    <T size={13} weight={600} color={colors.white}>
                       Drive ↗
                     </T>
                   </HeroPill>
@@ -113,7 +113,7 @@ export default function ProjectGallery() {
               <FilterTabs tabs={tabs} value={filter} onChange={setFilter} />
             </View>
             {deliveries.loading ? (
-              <T size={14} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
+              <T size={15} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
                 Loading bills…
               </T>
             ) : null}

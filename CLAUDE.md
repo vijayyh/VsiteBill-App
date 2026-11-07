@@ -153,6 +153,13 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
     `accentShade()`; never `'rgba(255,255,255,…)'` for surfaces.
   - **Check every new or changed screen in light and dark**, and white text only on `accent` fills.
   - The opening splash stays navy whatever the theme (it must match the Android native splash).
+- **Typography (2026-11-07):** font is **Inter** everywhere (web `@fontsource/inter` in index.css and
+  the splash in index.html; native `@expo-google-fonts/inter`, `fonts` in `lib/theme.ts`). One scale:
+  page titles 30/700/1.2 (`PageTitle`), section headings 18–19/600/1.25 (normal case, not small
+  caps), card titles 16–18/600, body 15, labels 13–14, secondary ≥ 12, badges 13/600, bottom nav 12,
+  big numbers 24–30/700 with tabular digits. **700 only for page titles and big numbers**; other
+  emphasis is 600. Counter bubbles keep their small size. Narrow card values (PO no.) must still
+  fit: web uses a smaller size, native `adjustsFontSizeToFit`.
 - **Motion:** respect "reduce motion" (web: the global `prefers-reduced-motion` rule in index.css;
   native: Reanimated follows it). Screen fades are opacity-only, because moving a screen drags its
   fixed bottom bar. New list containers: add `stagger` (web) / `ItemIn` (native).

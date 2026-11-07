@@ -49,7 +49,7 @@ export default function AdminDeliveries() {
 
       <View style={{ gap: 10, marginTop: 12 }}>
         {loading ? (
-          <T size={14} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
+          <T size={15} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
             Loading bills…
           </T>
         ) : null}

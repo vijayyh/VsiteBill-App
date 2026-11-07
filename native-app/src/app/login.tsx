@@ -24,7 +24,7 @@ function LoginField({
   const [shown, setShown] = useState(false)
   return (
     <View>
-      <T size={12.5} weight={600} color={colors.label} style={{ marginBottom: 6, marginLeft: 16 }}>
+      <T size={13.5} weight={600} color={colors.label} style={{ marginBottom: 6, marginLeft: 16 }}>
         {label}
       </T>
       {/* Outline on a wrapper: changing it on the TextInput itself makes Android drop its padding. */}
@@ -47,7 +47,7 @@ function LoginField({
             hitSlop={8}
             style={styles.reveal}
           >
-            <T size={12} weight={600} color={colors.inkMuted}>
+            <T size={13} weight={600} color={colors.inkMuted}>
               {shown ? 'Hide' : 'Show'}
             </T>
           </Tap>
@@ -108,10 +108,10 @@ export default function Login() {
               <Image source={require('../../assets/splash-icon.png')} style={{ width: 44, height: 44 }} />
             </View>
             <View>
-              <T size={17} weight={700} lh={1.25}>
+              <T size={18} weight={600} lh={1.25}>
                 SiteVerify
               </T>
-              <T size={12} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 2 }}>
+              <T size={13} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 2 }}>
                 KH & Sustaniq sites
               </T>
             </View>
@@ -120,7 +120,7 @@ export default function Login() {
           <T size={30} weight={700} lh={1.2} style={{ letterSpacing: -0.6 }} accessibilityRole="header">
             Welcome back
           </T>
-          <T size={14} color={colors.inkMuted} style={{ marginTop: 6, marginBottom: 28 }}>
+          <T size={15} color={colors.inkMuted} style={{ marginTop: 6, marginBottom: 28 }}>
             Log in with the phone number your admin registered.
           </T>
           {expired && !error ? (
@@ -132,7 +132,7 @@ export default function Login() {
           <View style={[glass, styles.form]}>
             <View>
               <LoginField label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
-              <T size={11} color={colors.inkFaint} style={{ marginTop: 6, marginLeft: 16 }}>
+              <T size={12} color={colors.inkFaint} style={{ marginTop: 6, marginLeft: 16 }}>
                 With or without +91 and spaces.
               </T>
             </View>
@@ -155,18 +155,18 @@ export default function Login() {
             ) : null}
 
             <Tap onPress={() => router.push('/forgot-password')} style={{ alignSelf: 'flex-end', marginTop: -8, marginRight: 8 }} hitSlop={8}>
-              <T size={12.5} weight={600} color={colors.accentInk}>
+              <T size={13.5} weight={600} color={colors.accentInk}>
                 Forgot password?
               </T>
             </Tap>
 
             <PrimaryButton onPress={() => void attemptLogin(phone, password)} disabled={busy} style={styles.submit}>
-              <T size={15} weight={700} color={colors.white}>
+              <T size={16} weight={600} color={colors.white}>
                 {busy ? 'Logging in…' : 'Log in'}
               </T>
             </PrimaryButton>
             {slow ? (
-              <T size={12.5} lh={1.375} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: -4 }} accessibilityRole="text">
+              <T size={13.5} lh={1.375} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: -4 }} accessibilityRole="text">
                 The server is waking up. The first login of the day can take up to a minute.
               </T>
             ) : null}
@@ -174,7 +174,7 @@ export default function Login() {
 
           <View style={styles.divider}>
             <View style={styles.rule} />
-            <T size={11} weight={600} color={colors.inkFaint} style={{ letterSpacing: 0.4 }}>
+            <T size={12} weight={600} color={colors.inkFaint} style={{ letterSpacing: 0.4 }}>
               NEW HERE?
             </T>
             <View style={styles.rule} />
@@ -182,7 +182,7 @@ export default function Login() {
 
           <Tap press="scale" onPress={() => router.push('/demo')} disabled={busy} style={[glass, styles.demo, busy && { opacity: 0.6 }]}>
             <IconPlay size={15} stroke={colors.accentInk} />
-            <T size={14} weight={600}>
+            <T size={15} weight={600}>
               Try the demo
             </T>
             <IconChevronRight size={15} stroke={colors.inkFaint} />
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     fontFamily: fonts[400],
-    fontSize: 14.5,
+    fontSize: 15,
     color: colors.ink,
   },
   fieldFrame: { ...glassStrong, borderRadius: 999 },

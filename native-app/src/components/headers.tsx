@@ -20,7 +20,7 @@ export function UnreadBadge({ count, size = 18, style }: { count: number; size?:
   if (count <= 0) return null
   return (
     <View style={[styles.unread, { minWidth: size, height: size, borderRadius: size / 2 }, style]}>
-      <T size={10} weight={700} color={colors.white} lh={size / 10} style={{ textAlign: 'center' }}>
+      <T size={10} weight={600} color={colors.white} lh={size / 10} style={{ textAlign: 'center' }}>
         {count > 9 ? '9+' : count}
       </T>
     </View>
@@ -51,18 +51,18 @@ export function AppHeader() {
   return (
     <View style={styles.appHeader}>
       <Tap onPress={() => router.navigate(`/${user.role}/profile`)} accessibilityLabel="Your profile" style={styles.avatar}>
-        <T size={14} weight={700} color={colors.white}>
+        <T size={15} weight={600} color={colors.white}>
           {user.initials}
         </T>
       </Tap>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T size={12} color={colors.inkMuted}>
+        <T size={13} color={colors.inkMuted}>
           {greeting()},
         </T>
-        <T size={18} weight={700} lh={1.25} numberOfLines={1}>
+        <T size={20} weight={600} lh={1.25} numberOfLines={1}>
           {user.name}
         </T>
-        <T size={11} color={colors.inkFaint}>
+        <T size={12} color={colors.inkFaint}>
           {ROLE_LABEL[user.role]}
         </T>
       </View>
@@ -101,11 +101,11 @@ export function ScreenHeader({
           <IconBack size={20} stroke={colors.ink} />
         </Tap>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={15.5} weight={700} lh={1.25} numberOfLines={1}>
+          <T size={16} weight={600} lh={1.25} numberOfLines={1}>
             {title}
           </T>
           {subtitle ? (
-            <T size={11.5} color={colors.inkMuted} numberOfLines={1}>
+            <T size={12.5} color={colors.inkMuted} numberOfLines={1}>
               {subtitle}
             </T>
           ) : null}

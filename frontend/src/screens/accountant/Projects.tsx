@@ -13,8 +13,8 @@ export function AccountantProjects() {
     <TabScreen>
       <PageTitle title="Projects" subtitle="Open a project to see every bill, or its Drive folder" />
       <div className="px-5 stagger flex flex-col gap-3">
-        {loading && <div className="text-sm text-ink-muted">Loading projects…</div>}
-        {error && <div className="text-sm text-warning-text">{error}</div>}
+        {loading && <div className="text-[15px] text-ink-muted">Loading projects…</div>}
+        {error && <div className="text-[15px] text-warning-text">{error}</div>}
         {data?.projects.map((project) => {
           const folder = drive?.projectFolderUrls?.[project.id]
           return (
@@ -31,7 +31,7 @@ export function AccountantProjects() {
                   href={folder}
                   target="_blank"
                   rel="noreferrer"
-                  className="absolute top-3.5 right-3.5 rounded-full bg-white/20 ring-1 ring-edge/40 text-white text-[11.5px] font-bold px-2.5 py-1 backdrop-blur"
+                  className="absolute top-3.5 right-3.5 rounded-full bg-white/20 ring-1 ring-edge/40 text-white text-[12.5px] font-semibold px-2.5 py-1 backdrop-blur"
                 >
                   Drive ↗
                 </a>

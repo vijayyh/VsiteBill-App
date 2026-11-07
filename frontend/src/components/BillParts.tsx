@@ -24,7 +24,7 @@ export function ReadMark({ mark }: { mark?: Mark }) {
   if (mark === 'edited') {
     return (
       <span
-        className="-my-[3px] flex items-center gap-1 text-[9.5px] font-bold text-accent-ink bg-info-bg rounded-full px-2 py-[3px]"
+        className="-my-[3px] flex items-center gap-1 text-[9.5px] font-semibold text-accent-ink bg-info-bg rounded-full px-2 py-[3px]"
         title="Changed from what the photo read or what was saved"
       >
         <IconPencil size={9} stroke="var(--color-accent-ink)" strokeWidth={2.6} />
@@ -34,7 +34,7 @@ export function ReadMark({ mark }: { mark?: Mark }) {
   }
   if (mark === 'check') {
     return (
-      <span className="-my-[3px] text-[9.5px] font-bold text-warning-text bg-warning-bg rounded-full px-2 py-[3px]" title="Unclear on the photo">
+      <span className="-my-[3px] text-[9.5px] font-semibold text-warning-text bg-warning-bg rounded-full px-2 py-[3px]" title="Unclear on the photo">
         CHECK
       </span>
     )
@@ -63,7 +63,7 @@ export function MarkedLabel({ label, mark }: { label: string; mark?: Mark }) {
 export function SectionLabel({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <div className="flex items-end justify-between gap-2 mb-2.5 mx-1">
-      <div className="text-[12px] font-bold text-ink-muted uppercase tracking-wide">{title}</div>
+      <div className="text-[18px] font-semibold text-ink-muted leading-[1.25]">{title}</div>
       {right}
     </div>
   )
@@ -72,14 +72,14 @@ export function SectionLabel({ title, right }: { title: string; right?: ReactNod
 /** Shown under a number box when something other than a number was typed (and dropped). */
 export function NumbersOnly({ className = '' }: { className?: string }) {
   return (
-    <div role="alert" className={`text-[11px] font-semibold text-warning-text mt-1 ${className}`}>
+    <div role="alert" className={`text-[12px] font-semibold text-warning-text mt-1 ${className}`}>
       Numbers only
     </div>
   )
 }
 
 const smallInput =
-  'w-full rounded-[12px] glass-strong px-3 py-2.5 text-[14px] text-ink placeholder:text-ink-faint outline-solid outline-0 outline-transparent focus:outline-2 focus:outline-accent/40'
+  'w-full rounded-[12px] glass-strong px-3 py-2.5 text-[15px] text-ink placeholder:text-ink-faint outline-solid outline-0 outline-transparent focus:outline-2 focus:outline-accent/40'
 const warnOutline = 'outline-2 outline-warning-text/70'
 
 /**
@@ -138,7 +138,7 @@ function SmallField({
   const className = `${smallInput} ${invalid ? warnOutline : ''}`
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="flex items-center gap-1.5 text-[11px] font-semibold text-label mb-1 ml-2 min-h-[16px]">
+      <label htmlFor={id} className="flex items-center gap-1.5 text-[12px] font-semibold text-label mb-1 ml-2 min-h-[16px]">
         {label}
         <ReadMark mark={mark} />
       </label>
@@ -191,13 +191,13 @@ export function ItemsEditor({
       <SectionLabel
         title={rows.length > 1 ? `Items · ${rows.length}` : 'Item'}
         right={
-          <div className="text-[12px] text-ink-muted flex items-center gap-1.5">
+          <div className="text-[13px] text-ink-muted flex items-center gap-1.5">
             {flagged && (
-              <span className="text-[9px] font-bold text-warning-text bg-warning-bg rounded px-[5px] py-px">DOUBLE-CHECK</span>
+              <span className="text-[9px] font-semibold text-warning-text bg-warning-bg rounded px-[5px] py-px">DOUBLE-CHECK</span>
             )}
             {total !== null && (
               <span>
-                Total qty <span className="font-bold text-ink">{formatQty(total)}</span>
+                Total qty <span className="font-semibold text-ink">{formatQty(total)}</span>
                 {unit ? ` ${unit}` : ''}
               </span>
             )}
@@ -219,7 +219,7 @@ export function ItemsEditor({
               className={`glass rounded-[18px] p-3 flex flex-col gap-2.5 ${rowMark === 'check' ? 'ring-1 ring-warning-border' : ''}`}
             >
               <div className="flex items-center justify-between gap-2 min-h-[24px]">
-                <div className="text-[12px] font-bold text-label flex items-center gap-1.5 ml-1">
+                <div className="text-[13px] font-semibold text-label flex items-center gap-1.5 ml-1">
                   {rows.length > 1 ? `Item ${n}` : 'Description'}
                   <ReadMark mark={rowMark} />
                 </div>
@@ -267,7 +267,7 @@ export function ItemsEditor({
         <button
           type="button"
           onClick={() => onChange([...rows, emptyRow()])}
-          className="flex items-center justify-center gap-1.5 rounded-[18px] border-2 border-dashed border-line/[0.09] text-accent-ink text-[13px] font-bold py-3"
+          className="flex items-center justify-center gap-1.5 rounded-[18px] border-2 border-dashed border-line/[0.09] text-accent-ink text-[14px] font-semibold py-3"
         >
           <IconPlus size={15} stroke="var(--color-accent-ink)" strokeWidth={2.6} />
           Add another item
@@ -293,7 +293,7 @@ export function AmountsCard({
   const check = amountsCheck(amounts)
   return (
     <div>
-      <SectionLabel title="Amounts" right={<span className="text-[12px] text-ink-muted">If printed on the bill</span>} />
+      <SectionLabel title="Amounts" right={<span className="text-[13px] text-ink-muted">If printed on the bill</span>} />
       <div className="glass rounded-[18px] px-3 py-1.5">
         {AMOUNT_FIELDS.map(({ key, label }) => {
           const total = key === 'totalAmount'
@@ -304,7 +304,7 @@ export function AmountsCard({
             >
               <label
                 htmlFor={`amount-${key}`}
-                className={`flex items-center gap-1.5 whitespace-nowrap text-[13px] ${total ? 'font-bold' : 'text-label font-semibold'}`}
+                className={`flex items-center gap-1.5 whitespace-nowrap text-[14px] ${total ? 'font-semibold' : 'text-label font-semibold'}`}
               >
                 {label}
                 <ReadMark mark={marks[key]} />
@@ -316,7 +316,7 @@ export function AmountsCard({
                   placeholder="—"
                   value={amounts[key]}
                   onChange={(value) => onChange(key, value)}
-                  className={`${smallInput} text-right ${total ? 'font-bold' : ''} ${marks[key] === 'check' ? warnOutline : ''}`}
+                  className={`${smallInput} text-right ${total ? 'font-semibold' : ''} ${marks[key] === 'check' ? warnOutline : ''}`}
                   hintClassName="text-right mr-1"
                 />
               </div>

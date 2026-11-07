@@ -10,13 +10,13 @@ import { SelectField } from '../../../components/SelectField'
 import { T } from '../../../components/T'
 import { PrimaryButton, Tap } from '../../../components/ui'
 import { api, ApiError, useApiGet } from '../../../lib/api'
-import { alpha, clay, colors, glass, radii, shadowSoft, surface } from '../../../lib/theme'
+import { alpha, clay, colors, fonts, glass, radii, shadowSoft, surface } from '../../../lib/theme'
 import type { AdminOverview, DriveStatus, PasswordResetRequest, SharedDrive } from '../../../lib/types'
 
 // Same as the web app's admin Overview (frontend/src/screens/admin/Dashboard.tsx).
 function SectionLabel({ children }: { children: string }) {
   return (
-    <T size={12} weight={700} lh={16 / 12} color={colors.inkMuted} style={{ textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 10 }}>
+    <T size={18} weight={600} lh={1.25} color={colors.inkMuted} style={{ marginBottom: 10 }}>
       {children}
     </T>
   )
@@ -26,10 +26,10 @@ function SectionLabel({ children }: { children: string }) {
 function Tile({ onPress, value, label, warn = false }: { onPress: () => void; value: string | number; label: string; warn?: boolean }) {
   return (
     <Tap press="scale" onPress={onPress} style={[warn ? styles.warnTile : clay, styles.tile]}>
-      <T size={26} weight={700} lh={1} color={warn ? colors.warningText : colors.ink} style={{ letterSpacing: -0.52, fontVariant: ['tabular-nums'] }}>
+      <T size={28} weight={700} lh={1} color={warn ? colors.warningText : colors.ink} style={{ letterSpacing: -0.52, fontVariant: ['tabular-nums'] }}>
         {value}
       </T>
-      <T size={11.5} weight={500} lh={1.25} color={warn ? colors.warningText : colors.inkMuted} style={{ marginTop: 8 }}>
+      <T size={12.5} weight={500} lh={1.25} color={warn ? colors.warningText : colors.inkMuted} style={{ marginTop: 8 }}>
         {label}
       </T>
     </Tap>
@@ -127,13 +127,13 @@ export default function AdminOverviewScreen() {
       <SectionLabel>Google Drive</SectionLabel>
       <View style={[glass, styles.driveCard]}>
         {driveError ? (
-          <T size={12} weight={600} color={colors.warningText} style={{ marginBottom: 8 }}>
+          <T size={13} weight={600} color={colors.warningText} style={{ marginBottom: 8 }}>
             {driveError}
           </T>
         ) : null}
 
         {driveStatus && !driveStatus.configured ? (
-          <T size={13} color={colors.inkMuted}>
+          <T size={14} color={colors.inkMuted}>
             Not set up yet — Google API credentials need to be added on the server first.
           </T>
         ) : null}
@@ -144,10 +144,10 @@ export default function AdminOverviewScreen() {
               <IconCheck size={16} stroke={colors.successText} strokeWidth={2.5} />
             </View>
             <View style={{ flex: 1 }}>
-              <T size={13.5} weight={700}>
+              <T size={14.5} weight={600}>
                 Connected as {driveStatus.account.email}
               </T>
-              <T size={12} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 2 }}>
+              <T size={13} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 2 }}>
                 Connected by {driveStatus.account.connectedBy}
               </T>
 
@@ -168,26 +168,26 @@ export default function AdminOverviewScreen() {
               {driveStatus.account.rootFolderUrl ? (
                 <>
                   <Tap onPress={() => void Linking.openURL(driveStatus.account!.rootFolderUrl!)} style={{ marginTop: 10, alignSelf: 'flex-start' }}>
-                    <T size={12.5} weight={600} color={colors.accentInk}>
+                    <T size={13.5} weight={600} color={colors.accentInk}>
                       Open Drive folder ↗
                     </T>
                   </Tap>
-                  <T size={11} lh={1.375} color={colors.inkFaint} style={{ marginTop: 6 }}>
+                  <T size={12} lh={1.375} color={colors.inkFaint} style={{ marginTop: 6 }}>
                     Accountants see this archive view-only in their app. To let them open it, add their Google accounts as{' '}
-                    <T size={11} weight={700} color={colors.inkFaint}>
+                    <T size={12} weight={600} color={colors.inkFaint}>
                       Viewer
                     </T>{' '}
                     in Google Drive.
                   </T>
                 </>
               ) : (
-                <T size={12} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 10 }}>
+                <T size={13} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 10 }}>
                   {"The Drive folder will appear here once it's created."}
                 </T>
               )}
 
               <Tap onPress={() => void disconnectDrive()} style={{ marginTop: 10, alignSelf: 'flex-start' }}>
-                <T size={12} weight={600} color={colors.warningText}>
+                <T size={13} weight={600} color={colors.warningText}>
                   Disconnect
                 </T>
               </Tap>
@@ -197,11 +197,11 @@ export default function AdminOverviewScreen() {
 
         {driveStatus?.configured && !driveStatus.connected ? (
           <View>
-            <T size={13} color={colors.inkMuted} style={{ marginBottom: 10 }}>
+            <T size={14} color={colors.inkMuted} style={{ marginBottom: 10 }}>
               Connect a Google account so accountants can save bill photos straight to Drive, organized by project.
             </T>
             <PrimaryButton onPress={() => void connectDrive()} disabled={connecting} style={{ alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 8, boxShadow: shadowSoft }}>
-              <T size={12.5} weight={700} color={colors.white}>
+              <T size={13.5} weight={600} color={colors.white}>
                 {connecting ? 'Connecting…' : 'Connect Google Drive'}
               </T>
             </PrimaryButton>
@@ -232,7 +232,7 @@ export default function AdminOverviewScreen() {
       </View>
 
       {pending.length === 0 ? (
-        <T size={14} lh={20 / 14} color={colors.inkMuted}>
+        <T size={15} lh={20 / 14} color={colors.inkMuted}>
           {"No pending requests — you're all caught up."}
         </T>
       ) : null}
@@ -245,29 +245,29 @@ export default function AdminOverviewScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
                 <IconAlertTriangle size={16} stroke={colors.warningText} strokeWidth={2.5} />
                 <View style={{ flex: 1 }}>
-                  <T size={13.5} weight={700}>
+                  <T size={14.5} weight={600}>
                     {req.user.name} asked for a new password
                   </T>
-                  <T size={12} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 2 }}>
+                  <T size={13} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 2 }}>
                     {req.user.phone} · {req.user.role}
                   </T>
                   {req.note ? (
-                    <T size={12} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 4, fontStyle: 'italic', fontFamily: 'IBMPlexSans_400Regular_Italic' }}>
+                    <T size={13} lh={16 / 12} color={colors.inkMuted} style={{ marginTop: 4, fontStyle: 'italic', fontFamily: fonts.italic }}>
                       {`"${req.note}"`}
                     </T>
                   ) : null}
 
                   {newPassword ? (
                     <View style={styles.passwordBox}>
-                      <T size={11} weight={600} color={colors.successText}>
+                      <T size={12} weight={600} color={colors.successText}>
                         New password — send this to {req.user.name} on WhatsApp:
                       </T>
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 2 }}>
-                        <T size={15} weight={700} color={colors.successText} selectable style={{ letterSpacing: 0.375 }}>
+                        <T size={16} weight={600} color={colors.successText} selectable style={{ letterSpacing: 0.375 }}>
                           {newPassword}
                         </T>
                         <Tap onPress={() => setResolved((prev) => prev.filter((r) => r.request.id !== req.id))} style={styles.doneButton}>
-                          <T size={12} weight={700} color={colors.successText}>
+                          <T size={13} weight={600} color={colors.successText}>
                             Done
                           </T>
                         </Tap>
@@ -289,7 +289,7 @@ export default function AdminOverviewScreen() {
                       }}
                       style={{ alignSelf: 'flex-start', marginTop: 10, paddingHorizontal: 16, paddingVertical: 8, boxShadow: shadowSoft }}
                     >
-                      <T size={12.5} weight={700} color={colors.white}>
+                      <T size={13.5} weight={600} color={colors.white}>
                         Set new password
                       </T>
                     </PrimaryButton>

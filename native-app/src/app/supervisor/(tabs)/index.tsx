@@ -54,12 +54,12 @@ export default function SupervisorHome() {
         <View style={{ paddingHorizontal: 20, marginTop: 24 }}>
           <SectionTitle title="Your projects" />
           {projects.loading ? (
-            <T size={14} lh={20 / 14} color={colors.inkMuted}>
+            <T size={15} lh={20 / 14} color={colors.inkMuted}>
               Loading projects…
             </T>
           ) : null}
           {projects.error ? (
-            <T size={14} lh={20 / 14} color={colors.warningText}>
+            <T size={15} lh={20 / 14} color={colors.warningText}>
               {projects.error}
             </T>
           ) : null}
@@ -88,13 +88,13 @@ export default function SupervisorHome() {
               style={{ width: cardWidth }}
               footer={
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <T size={12} color={colors.inkMuted}>
-                    <T size={12} weight={700}>
+                  <T size={13} color={colors.inkMuted}>
+                    <T size={13} weight={600}>
                       {countFor(project.id)}
                     </T>{' '}
                     bills from you
                   </T>
-                  <T size={12} weight={700} color={colors.accentInk}>
+                  <T size={13} weight={600} color={colors.accentInk}>
                     Open →
                   </T>
                 </View>

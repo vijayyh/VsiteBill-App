@@ -81,18 +81,18 @@ export function PaymentsQueue({ header, bottomSpace }: { header: ReactNode; bott
               <Notice tone="info">{"The payment sheet isn't connected, so payments can't be checked yet."}</Notice>
             ) : null}
             {tab === 'PENDING' && unpaid.length > 0 ? (
-              <T size={11.5} lh={1.4} color={colors.inkFaint} style={{ paddingHorizontal: 4 }}>
+              <T size={12.5} lh={1.4} color={colors.inkFaint} style={{ paddingHorizontal: 4 }}>
                 In paying order: priority first, then the earliest due date. A bill with no due date of its own is due{' '}
                 {data?.creditDays ?? 30} days after its bill date.
               </T>
             ) : null}
             {loading && !data ? (
-              <T size={14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
+              <T size={15} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
                 Loading payments…
               </T>
             ) : null}
             {error && !data ? (
-              <T size={14} color={colors.warningText} style={{ textAlign: 'center', marginTop: 16 }}>
+              <T size={15} color={colors.warningText} style={{ textAlign: 'center', marginTop: 16 }}>
                 {error}
               </T>
             ) : null}
@@ -120,7 +120,7 @@ export function PriorityBadge({ priority }: { priority: PaymentPriority | null |
   return (
     <View style={[styles.pill, { backgroundColor: meta.bg }]}>
       <View style={[styles.dot, { backgroundColor: meta.dot }]} />
-      <T size={11} weight={700} color={meta.fg}>
+      <T size={12} weight={600} color={meta.fg}>
         {meta.label}
       </T>
     </View>
@@ -158,54 +158,54 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
       <Tap onPress={open}>
         <View style={styles.top}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={13.5} weight={700} numberOfLines={1}>
+            <T size={14.5} weight={600} numberOfLines={1}>
               {entry.vendor || 'Vendor not entered'}
             </T>
-            <T size={11.5} color={colors.inkMuted} numberOfLines={1} style={{ marginTop: 1 }}>
+            <T size={12.5} color={colors.inkMuted} numberOfLines={1} style={{ marginTop: 1 }}>
               {entry.invoiceNumber ? `Bill ${entry.invoiceNumber} · ` : ''}
               {entry.project.code} · {entry.project.name}
             </T>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            <T size={14} weight={700}>
+            <T size={15} weight={600}>
               {formatRupees(entry.amount)}
             </T>
-            <T size={11} color={colors.inkFaint}>
+            <T size={12} color={colors.inkFaint}>
               {entry.payId}
             </T>
           </View>
         </View>
         <View style={styles.grid}>
-          <T size={11.5} color={colors.inkFaint} style={styles.half}>
+          <T size={12.5} color={colors.inkFaint} style={styles.half}>
             Bill date{' '}
-            <T size={11.5} weight={600} color={colors.ink}>
+            <T size={12.5} weight={600} color={colors.ink}>
               {formatDay(entry.billDate)}
             </T>
           </T>
-          <T size={11.5} color={colors.inkFaint} style={styles.half}>
+          <T size={12.5} color={colors.inkFaint} style={styles.half}>
             Due{' '}
-            <T size={11.5} weight={600} color={overdue ? URGENCY_META.overdue.fg : colors.ink}>
+            <T size={12.5} weight={600} color={overdue ? URGENCY_META.overdue.fg : colors.ink}>
               {formatDay(entry.dueDate)}
             </T>
             {entry.dueDateDefault ? ' (default)' : ''}
           </T>
           {entry.paid ? (
             <>
-              <T size={11.5} color={colors.inkFaint} style={styles.half}>
+              <T size={12.5} color={colors.inkFaint} style={styles.half}>
                 Paid{' '}
-                <T size={11.5} weight={600} color={colors.ink}>
+                <T size={12.5} weight={600} color={colors.ink}>
                   {entry.paidAt ? formatDateTime(entry.paidAt) : '—'}
                 </T>
               </T>
-              <T size={11.5} color={colors.inkFaint} numberOfLines={1} style={styles.half}>
+              <T size={12.5} color={colors.inkFaint} numberOfLines={1} style={styles.half}>
                 Ref{' '}
-                <T size={11.5} weight={600} color={colors.ink}>
+                <T size={12.5} weight={600} color={colors.ink}>
                   {entry.paymentReference || '—'}
                 </T>
               </T>
             </>
           ) : (
-            <T size={11.5} color={colors.inkMuted}>
+            <T size={12.5} color={colors.inkMuted}>
               Status: {status}
             </T>
           )}
@@ -217,25 +217,25 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
           {entry.paid ? (
             <View style={[styles.pill, { backgroundColor: colors.successBg }]}>
               <IconCheck size={11} stroke={colors.successText} strokeWidth={3} />
-              <T size={11} weight={700} color={colors.successText}>
+              <T size={12} weight={600} color={colors.successText}>
                 Completed
               </T>
             </View>
           ) : entry.rejected ? (
             <View style={[styles.pill, { backgroundColor: surface(0.8) }]}>
-              <T size={11} weight={700} color={colors.inkMuted}>
+              <T size={12} weight={600} color={colors.inkMuted}>
                 Rejected
               </T>
             </View>
           ) : urgency ? (
             <View style={[styles.pill, { backgroundColor: urgency.bg }]}>
-              <T size={11} weight={700} color={urgency.fg}>
+              <T size={12} weight={600} color={urgency.fg}>
                 {urgency.label}
               </T>
             </View>
           ) : null}
           {!entry.paid && !entry.rejected ? (
-            <T size={11.5} weight={600} color={overdue ? URGENCY_META.overdue.fg : colors.inkMuted}>
+            <T size={12.5} weight={600} color={overdue ? URGENCY_META.overdue.fg : colors.inkMuted}>
               {daysText(entry)}
             </T>
           ) : null}
@@ -255,7 +255,7 @@ function PaymentRow({ entry, onChanged }: { entry: PaymentEntry; onChanged: () =
         )}
       </View>
       {problem ? (
-        <T size={12} weight={600} color={colors.warningText} style={{ marginTop: 6 }}>
+        <T size={13} weight={600} color={colors.warningText} style={{ marginTop: 6 }}>
           {problem}
         </T>
       ) : null}

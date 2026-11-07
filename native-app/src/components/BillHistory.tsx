@@ -33,22 +33,22 @@ function ChangeLine({ change }: { change: BillChange }) {
   const added = change.from === null
   return (
     <View style={styles.change}>
-      <T size={10.5} weight={600} color={colors.label}>
+      <T size={12} weight={600} color={colors.label}>
         {wholeRow ? `${label} ${added ? 'added' : 'removed'}` : label}
       </T>
       {wholeRow ? (
-        <T size={12} lh={1.375} weight={added ? 600 : 400} color={added ? colors.ink : colors.inkMuted} style={!added && styles.struck}>
+        <T size={13} lh={1.375} weight={added ? 600 : 400} color={added ? colors.ink : colors.inkMuted} style={!added && styles.struck}>
           {added ? to : from}
         </T>
       ) : (
-        <T size={12} lh={1.375}>
-          <T size={12} color={colors.inkMuted} style={styles.struck}>
+        <T size={13} lh={1.375}>
+          <T size={13} color={colors.inkMuted} style={styles.struck}>
             {from}
           </T>
-          <T size={12} color={colors.inkFaint}>
+          <T size={13} color={colors.inkFaint}>
             {'  →  '}
           </T>
-          <T size={12} weight={600}>
+          <T size={13} weight={600}>
             {to}
           </T>
         </T>
@@ -68,19 +68,19 @@ export function BillHistory({ history }: { history: BillHistoryEntry[] | undefin
       <SectionLabel
         title="History"
         right={
-          <T size={12} color={colors.inkMuted}>
+          <T size={13} color={colors.inkMuted}>
             Who changed what
           </T>
         }
       />
       <View style={[glass, styles.card]}>
         {history === undefined ? (
-          <T size={12.5} color={colors.inkMuted}>
+          <T size={13.5} color={colors.inkMuted}>
             Loading…
           </T>
         ) : null}
         {history?.length === 0 ? (
-          <T size={12.5} lh={1.625} color={colors.inkMuted}>
+          <T size={13.5} lh={1.625} color={colors.inkMuted}>
             Nothing recorded: this bill was sent before changes were tracked.
           </T>
         ) : null}
@@ -94,17 +94,17 @@ export function BillHistory({ history }: { history: BillHistoryEntry[] | undefin
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={styles.entryTop}>
-                  <T size={13} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  <T size={14} weight={600} numberOfLines={1} style={{ flexShrink: 1 }}>
                     {entry.by.name}
-                    <T size={13} weight={600} color={colors.inkMuted}>
+                    <T size={14} weight={600} color={colors.inkMuted}>
                       {` · ${ROLE_LABEL[entry.by.role]}`}
                     </T>
                   </T>
-                  <T size={11} color={colors.inkFaint}>
+                  <T size={12} color={colors.inkFaint}>
                     {formatDateTime(entry.at)}
                   </T>
                 </View>
-                <T size={12} color={colors.inkMuted} style={{ marginTop: 1 }}>
+                <T size={13} color={colors.inkMuted} style={{ marginTop: 1 }}>
                   {summary(entry)}
                 </T>
                 {entry.action !== 'payment' && entry.changes.length > 0 ? (

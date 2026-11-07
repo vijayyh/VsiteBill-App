@@ -43,7 +43,7 @@ export function MenuSelect({ label, value, options, onChange }: { label: string;
           style={styles.pill}
         >
           {dot(current.dot)}
-          <T size={13} weight={600}>
+          <T size={14} weight={600}>
             {current.label}
           </T>
           <View style={{ transform: [{ rotate: at ? '-90deg' : '90deg' }] }}>
@@ -69,7 +69,7 @@ export function MenuSelect({ label, value, options, onChange }: { label: string;
                   style={[styles.option, selected && { backgroundColor: colors.accent }]}
                 >
                   {dot(o.dot)}
-                  <T size={13} weight={600} color={selected ? colors.white : colors.ink} style={{ flex: 1 }}>
+                  <T size={14} weight={600} color={selected ? colors.white : colors.ink} style={{ flex: 1 }}>
                     {o.label}
                   </T>
                   {selected ? <IconCheck size={14} stroke={colors.white} strokeWidth={2.8} /> : null}

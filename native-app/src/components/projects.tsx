@@ -53,10 +53,10 @@ export function ProjectCard({
     <Tap onPress={() => router.push(to)} style={[glass, styles.card, style]}>
       <View style={[styles.cardHero, { experimental_backgroundImage: GRADIENT[accent] }]}>
         <Skyline height={104 * 0.78} />
-        <T size={11} weight={600} color="rgba(255,255,255,0.8)" style={{ letterSpacing: 0.275 }}>
+        <T size={12} weight={600} color="rgba(255,255,255,0.8)" style={{ letterSpacing: 0.275 }}>
           {code}
         </T>
-        <T size={16} weight={700} color={colors.white} lh={1.375} numberOfLines={2} style={{ marginTop: 2, paddingRight: 64 }}>
+        <T size={17} weight={600} color={colors.white} lh={1.375} numberOfLines={2} style={{ marginTop: 2, paddingRight: 64 }}>
           {name}
         </T>
       </View>
@@ -68,7 +68,7 @@ export function ProjectCard({
 function Chip({ label, color, bg }: { label: string; color: string; bg: string }) {
   return (
     <View style={[styles.chip, { backgroundColor: bg }]}>
-      <T size={10.5} weight={700} color={color} numberOfLines={1}>
+      <T size={12} weight={600} color={color} numberOfLines={1}>
         {label}
       </T>
     </View>
@@ -161,10 +161,10 @@ export function ProjectHero({
             {action}
           </View>
           <View style={{ marginTop: 20, minHeight: 52 }}>
-            <T size={11.5} weight={600} color="rgba(255,255,255,0.8)" style={{ letterSpacing: 0.29 }}>
+            <T size={12.5} weight={600} color="rgba(255,255,255,0.8)" style={{ letterSpacing: 0.29 }}>
               {code}
             </T>
-            <T size={21} weight={700} color={colors.white} lh={1.375} numberOfLines={2} style={{ marginTop: 2, paddingRight: 40 }}>
+            <T size={22} weight={600} color={colors.white} lh={1.375} numberOfLines={2} style={{ marginTop: 2, paddingRight: 40 }}>
               {name}
             </T>
           </View>
@@ -173,10 +173,10 @@ export function ProjectHero({
               <Frost blur={8} tint="rgba(255, 255, 255, 0.15)" style={{ borderRadius: 16 }} />
               {stats.map((stat, i) => (
                 <View key={stat.label} style={[styles.heroStat, i > 0 && styles.heroStatDivider]}>
-                  <T size={17} weight={700} color={colors.white} lh={1} style={{ textAlign: 'center' }}>
+                  <T size={20} weight={700} color={colors.white} lh={1} style={{ textAlign: 'center', fontVariant: ['tabular-nums'] }}>
                     {stat.value}
                   </T>
-                  <T size={10.5} weight={500} color="rgba(255,255,255,0.85)" style={{ marginTop: 4, textAlign: 'center' }}>
+                  <T size={12} weight={500} color="rgba(255,255,255,0.85)" style={{ marginTop: 4, textAlign: 'center' }}>
                     {stat.label}
                   </T>
                 </View>

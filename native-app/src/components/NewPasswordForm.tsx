@@ -43,22 +43,22 @@ export function NewPasswordForm({
         returnKeyType="done"
         onSubmitEditing={submit}
       />
-      <T size={11} lh={1.4} weight={tooShort ? 600 : 400} color={tooShort ? colors.warningText : colors.inkFaint} style={{ marginLeft: 4 }}>
+      <T size={12} lh={1.4} weight={tooShort ? 600 : 400} color={tooShort ? colors.warningText : colors.inkFaint} style={{ marginLeft: 4 }}>
         At least 8 characters. Their old password stops working on every phone.
       </T>
       {error ? (
-        <T size={12} weight={600} color={colors.warningText} style={{ marginLeft: 4 }}>
+        <T size={13} weight={600} color={colors.warningText} style={{ marginLeft: 4 }}>
           {error}
         </T>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <SecondaryButton onPress={onCancel} style={{ flexGrow: 1, paddingVertical: 8 }}>
-          <T size={12.5} weight={600}>
+          <T size={13.5} weight={600}>
             Cancel
           </T>
         </SecondaryButton>
         <PrimaryButton onPress={submit} disabled={busy || tooShort} style={{ flexGrow: 1, paddingVertical: 8 }}>
-          <T size={12.5} weight={700} color={colors.white}>
+          <T size={13.5} weight={600} color={colors.white}>
             {busy ? 'Setting…' : typed ? 'Set this password' : 'Make one up'}
           </T>
         </PrimaryButton>

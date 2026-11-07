@@ -32,7 +32,7 @@ export function ReadMark({ mark }: { mark?: Mark }) {
     return (
       <View style={[st.chip, { backgroundColor: colors.infoBg }]} accessibilityLabel="Edited">
         <IconPencil size={9} stroke={colors.accentInk} strokeWidth={2.6} />
-        <T size={9.5} weight={700} lh={1.2} color={colors.accentInk}>
+        <T size={9.5} weight={600} lh={1.2} color={colors.accentInk}>
           EDITED
         </T>
       </View>
@@ -41,7 +41,7 @@ export function ReadMark({ mark }: { mark?: Mark }) {
   if (mark === 'check') {
     return (
       <View style={[st.chip, { backgroundColor: colors.warningBg }]} accessibilityLabel="Unclear on the photo">
-        <T size={9.5} weight={700} lh={1.2} color={colors.warningText}>
+        <T size={9.5} weight={600} lh={1.2} color={colors.warningText}>
           CHECK
         </T>
       </View>
@@ -61,7 +61,7 @@ export function ReadMark({ mark }: { mark?: Mark }) {
 export function MarkedLabel({ label, mark }: { label: string; mark?: Mark }) {
   return (
     <>
-      <T size={12} weight={600} color={colors.label}>
+      <T size={13} weight={600} color={colors.label}>
         {label}
       </T>
       <ReadMark mark={mark} />
@@ -73,7 +73,7 @@ export function MarkedLabel({ label, mark }: { label: string; mark?: Mark }) {
 export function SectionLabel({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <View style={st.sectionLabel}>
-      <T size={12} weight={700} color={colors.inkMuted} style={st.sectionTitle}>
+      <T size={18} weight={600} lh={1.25} color={colors.inkMuted} style={st.sectionTitle}>
         {title}
       </T>
       {right}
@@ -84,7 +84,7 @@ export function SectionLabel({ title, right }: { title: string; right?: ReactNod
 /** Shown under a number box when something other than a number was typed (and dropped). */
 export function NumbersOnly({ style }: { style?: StyleProp<TextStyle> }) {
   return (
-    <T size={11} weight={600} color={colors.warningText} style={[{ marginTop: 4 }, style]} accessibilityRole="alert">
+    <T size={12} weight={600} color={colors.warningText} style={[{ marginTop: 4 }, style]} accessibilityRole="alert">
       Numbers only
     </T>
   )
@@ -217,9 +217,9 @@ export function DateField({
 
   return (
     <View style={style}>
-      <View style={st.fieldLabel}>{typeof label === 'string' ? <T size={12} weight={600} color={colors.label}>{label}</T> : label}</View>
+      <View style={st.fieldLabel}>{typeof label === 'string' ? <T size={13} weight={600} color={colors.label}>{label}</T> : label}</View>
       <Tap onPress={pick} accessibilityRole="button" accessibilityLabel={`Bill date${shown ? `, ${shown}` : ''}`} style={[glassStrong, st.boxFrame, st.dateBox, invalid && st.invalid, { borderRadius: 16 }]}>
-        <T size={14.5} lh={1.5} color={shown ? colors.ink : colors.inkFaint} style={{ flex: 1 }}>
+        <T size={15} lh={1.5} color={shown ? colors.ink : colors.inkFaint} style={{ flex: 1 }}>
           {shown || 'dd-mm-yyyy'}
         </T>
         <IconCalendar size={16} stroke={colors.ink} />
@@ -253,7 +253,7 @@ function SmallField({
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
       <View style={st.smallLabel}>
-        <T size={11} weight={600} color={colors.label}>
+        <T size={12} weight={600} color={colors.label}>
           {label}
         </T>
         <ReadMark mark={mark} />
@@ -314,15 +314,15 @@ export function ItemsEditor({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {flagged ? (
               <View style={st.doubleCheck}>
-                <T size={9} weight={700} color={colors.warningText}>
+                <T size={9} weight={600} color={colors.warningText}>
                   DOUBLE-CHECK
                 </T>
               </View>
             ) : null}
             {total !== null ? (
-              <T size={12} color={colors.inkMuted}>
+              <T size={13} color={colors.inkMuted}>
                 Total qty{' '}
-                <T size={12} weight={700}>
+                <T size={13} weight={600}>
                   {formatQty(total)}
                 </T>
                 {unit ? ` ${unit}` : ''}
@@ -344,7 +344,7 @@ export function ItemsEditor({
             <View key={index} style={[glass, st.itemCard, rowMark === 'check' && ring(1, colors.warningBorder)]}>
               <View style={st.itemHeader}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 4 }}>
-                  <T size={12} weight={700} color={colors.label}>
+                  <T size={13} weight={600} color={colors.label}>
                     {rows.length > 1 ? `Item ${n}` : 'Description'}
                   </T>
                   <ReadMark mark={rowMark} />
@@ -388,7 +388,7 @@ export function ItemsEditor({
         })}
         <Tap onPress={() => onChange([...rows, emptyRow()])} style={st.addItem}>
           <IconPlus size={15} stroke={colors.accentInk} strokeWidth={2.6} />
-          <T size={13} weight={700} color={colors.accentInk}>
+          <T size={14} weight={600} color={colors.accentInk}>
             Add another item
           </T>
         </Tap>
@@ -416,7 +416,7 @@ export function AmountsCard({
       <SectionLabel
         title="Amounts"
         right={
-          <T size={12} color={colors.inkMuted}>
+          <T size={13} color={colors.inkMuted}>
             If printed on the bill
           </T>
         }
@@ -427,7 +427,7 @@ export function AmountsCard({
           return (
             <View key={key} style={[st.amountRow, total && st.totalRow]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-                <T size={13} weight={total ? 700 : 600} color={total ? colors.ink : colors.label} numberOfLines={1}>
+                <T size={14} weight={total ? 700 : 600} color={total ? colors.ink : colors.label} numberOfLines={1}>
                   {label}
                 </T>
                 <ReadMark mark={marks[key]} />
@@ -454,7 +454,7 @@ export function AmountsCard({
             ) : (
               <IconAlertTriangle size={13} stroke={colors.warningText} strokeWidth={2.4} />
             )}
-            <T size={12} weight={600} color={check.addsUp ? colors.successText : colors.warningText} style={{ flexShrink: 1 }}>
+            <T size={13} weight={600} color={check.addsUp ? colors.successText : colors.warningText} style={{ flexShrink: 1 }}>
               {check.addsUp
                 ? 'Taxable amount + GST = total'
                 : `Taxable amount + GST is ${formatMoney(Math.abs(check.difference))} ${check.difference > 0 ? 'less than' : 'more than'} the total`}
@@ -486,9 +486,9 @@ const st = StyleSheet.create({
     marginVertical: -3,
   },
   sectionLabel: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8, marginBottom: 10, marginHorizontal: 4 },
-  sectionTitle: { textTransform: 'uppercase', letterSpacing: 0.3 },
+  sectionTitle: {},
   fieldLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6, marginLeft: 12 },
-  fieldInput: { paddingHorizontal: 16, paddingVertical: 12, fontSize: 14.5 },
+  fieldInput: { paddingHorizontal: 16, paddingVertical: 12, fontSize: 15 },
   smallLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4, marginLeft: 8, minHeight: 16 },
   boxFrame: { borderRadius: 12 },
   boxInput: {
@@ -496,7 +496,7 @@ const st = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontFamily: fonts[400],
-    fontSize: 14,
+    fontSize: 15,
     color: colors.ink,
   },
   focused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: alpha(colors.accentInk, 0.5) },

@@ -23,7 +23,7 @@ login), only locally and on the emulator.
 | API | Render web service `vsitebill-api`, free plan, kept awake by the keep-alive |
 | Database | Supabase **VsiteBilll-DB** (Singapore), free; latest migration `a15450605f18` |
 | Photos | Supabase Storage bucket (S3 API), free; **served through the API** (see below) |
-| Phone app | **2.5.7** (code 112): `native-app/SiteVerify-Beta-2.5.7.apk` on the new laptop (not in git). The user's phone still had 2.5.3 when last asked; 2.5.4–2.5.6 were built the same day and are superseded |
+| Phone app | **2.5.8** (code 113, typography) built 2026-11-07: `native-app/SiteVerify-Beta-2.5.8.apk` on the new laptop (not in git); 2.5.7 had the admin tools. The user's phone still had 2.5.3 when last asked; 2.5.4–2.5.6 were built the same day and are superseded |
 | Payment sheet | Google Sheet **SiteVerify_Demo_Register** (Sheet1), connected on the live site |
 | Admins | The user is adding real admins **Vijay Hanumandla** and **Pujan Jain** (Users → Add user → Admin). The starter admin "Vijay" (+91 98200 00009) has the public demo password unless changed: once the real admins work, Reset its password (or Remove it) from a real admin account |
 
@@ -52,8 +52,8 @@ the emulator and then live):**
 7. Phone Overview tiles were one per row on narrow phones: fixed (2×2).
 
 **2026-11-07: typography only** (website + phone app): Inter replaces IBM Plex Sans, and one type
-scale (see CLAUDE.md "Typography"). No layout, colour, spacing or behaviour changes. The phone app
-needs a new APK (2.5.8) to get it; not built yet.
+scale (see CLAUDE.md "Typography"). No layout, colour, spacing or behaviour changes. APK 2.5.8 has
+it (built and checked 2026-11-07: version 113, Inter in the bundle and font files, live API).
 
 **Earlier this month (still true):** Payments queue with Paid read back from the sheet; light/dark
 + 5 colour themes; motion and the Welcome shown every time logged out; crash card; keep-alive (API
@@ -449,7 +449,7 @@ Newest first. Each entry: what changed, what was verified, anything left half-do
   and the emulator (dark: same roles). Fixed one regression: PO numbers cut off in bill cards
   (web smaller size, native shrink-to-fit). Two local test bills used for the review screens were
   deleted. Old IBM Plex packages removed. Lint/build/tsc/backend tests pass.
-- Phone app APK not rebuilt (2.5.7 still current); build 2.5.8 when the user asks.
+- Then APK 2.5.8 (code 113) built on the user's request: bundle uses Inter (no IBM Plex), live API.
 
 ### 2026-11-06 (end of day) — Docs brought up to date; stopping here (new laptop)
 

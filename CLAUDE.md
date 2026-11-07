@@ -113,6 +113,10 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   timeout), which gunicorn loads automatically. Gunicorn doesn't run on Windows; CI smoke-tests it.
 - **Checking a release APK's text:** the bundle is Hermes bytecode; strings with non-ASCII characters
   (’ …) are stored as UTF-16, so search for them in UTF-16 or pick plain-ASCII strings.
+- **Drive archive = one PDF per bill** (2026-11-07): "Save to Drive" sends all of a bill's pages,
+  in order, as one PDF (`bill_pdf.py`; JPEGs embedded unchanged, Pillow only for other formats or
+  EXIF-rotated photos; separate images only as a fallback). `POST /api/admin/drive/convert-to-pdf`
+  converts bills saved earlier as page images (batches; old images go to Drive's trash).
 - **Photos are shrunk in the browser before upload** (`frontend/src/lib/compressImage.ts`), and
   gallery thumbnails lazy-load (`AuthImage`). Keep both when touching the upload or gallery code.
 - **Service worker / offline / update banner can only be tested on a real build.** Use the

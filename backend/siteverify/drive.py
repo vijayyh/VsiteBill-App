@@ -31,7 +31,7 @@ from google_auth_oauthlib.flow import Flow
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaIoBaseUpload
 
-from . import storage
+from . import bill_pdf, storage
 from .extensions import db
 from .models import Delivery, DriveOAuthState, GoogleDriveAccount, Project
 
@@ -299,6 +299,29 @@ def build_filename(project: Project, delivery: Delivery, sequence: int, ext: str
     return f"{project.code}-{sequence:03d}-{vendor_part}-{date_str}.{ext}"
 
 
+def _upload_pages_as_images(service, folder_id, project, delivery, sequence, names, photos):
+    """The old way, kept as a fallback for a page that can't go into a PDF: page 1 as an image and
+    later pages next to it as "…-p2", "…-p3". Returns page 1's Drive file."""
+    first_ext = names[0].rsplit(".", 1)[-1].lower() if "." in names[0] else "jpg"
+    filename = build_filename(project, delivery, sequence, first_ext)
+    stem, _, _ = filename.rpartition(".")
+    first = None
+    for page, (name, data) in enumerate(zip(names, photos), start=1):
+        ext = name.rsplit(".", 1)[-1].lower() if "." in name else "jpg"
+        created = (
+            service.files()
+            .create(
+                body={"name": filename if page == 1 else f"{stem}-p{page}.{ext}", "parents": [folder_id]},
+                media_body=MediaIoBaseUpload(io.BytesIO(data), mimetype=f"image/{ext if ext != 'jpg' else 'jpeg'}"),
+                fields="id, webViewLink",
+                supportsAllDrives=True,
+            )
+            .execute()
+        )
+        first = first or created
+    return first
+
+
 def upload_delivery_photo(project: Project, delivery: Delivery) -> Delivery:
     if not delivery.photo_filename:
         raise ValueError("This delivery has no photo to save")
@@ -310,37 +333,31 @@ def upload_delivery_photo(project: Project, delivery: Delivery) -> Delivery:
     service = _service()
     folder_id = _ensure_project_folder(service, account, project)
 
-    ext = delivery.photo_filename.rsplit(".", 1)[-1].lower() if "." in delivery.photo_filename else "jpg"
     sequence = project.drive_next_sequence
-    filename = build_filename(project, delivery, sequence, ext)
+    names = [delivery.photo_filename, *(delivery.more_photo_filenames or [])]
+    photos = [storage.read_photo(name) for name in names]
 
-    data = storage.read_photo(delivery.photo_filename)
+    # The whole bill, every page in order, as one PDF (a single page too), so the total on the last
+    # page stays with the pages before it.
+    try:
+        pdf = bill_pdf.images_to_pdf(photos)
+    except bill_pdf.PdfError:
+        current_app.logger.exception("Couldn't make a PDF of bill %s; saving its pages as images", delivery.id)
+        pdf = None
 
-    media = MediaIoBaseUpload(io.BytesIO(data), mimetype=f"image/{ext if ext != 'jpg' else 'jpeg'}")
-    file = (
-        service.files()
-        .create(
-            body={"name": filename, "parents": [folder_id]},
-            media_body=media,
-            fields="id, webViewLink",
-            supportsAllDrives=True,
+    if pdf is not None:
+        file = (
+            service.files()
+            .create(
+                body={"name": build_filename(project, delivery, sequence, "pdf"), "parents": [folder_id]},
+                media_body=MediaIoBaseUpload(io.BytesIO(pdf), mimetype="application/pdf"),
+                fields="id, webViewLink",
+                supportsAllDrives=True,
+            )
+            .execute()
         )
-        .execute()
-    )
-
-    # The bill's later pages go next to it as "…-p2", "…-p3"; the bill links to page 1 as before.
-    stem, _, _ = filename.rpartition(".")
-    for page, name in enumerate(delivery.more_photo_filenames or [], start=2):
-        page_ext = name.rsplit(".", 1)[-1].lower() if "." in name else "jpg"
-        page_media = MediaIoBaseUpload(
-            io.BytesIO(storage.read_photo(name)), mimetype=f"image/{page_ext if page_ext != 'jpg' else 'jpeg'}"
-        )
-        service.files().create(
-            body={"name": f"{stem}-p{page}.{page_ext}", "parents": [folder_id]},
-            media_body=page_media,
-            fields="id",
-            supportsAllDrives=True,
-        ).execute()
+    else:
+        file = _upload_pages_as_images(service, folder_id, project, delivery, sequence, names, photos)
 
     project.drive_next_sequence = sequence + 1
     delivery.drive_file_id = file["id"]
@@ -348,3 +365,59 @@ def upload_delivery_photo(project: Project, delivery: Delivery) -> Delivery:
     delivery.drive_synced_at = datetime.now(timezone.utc)
     db.session.commit()
     return delivery
+
+
+def convert_bill_to_pdf(delivery: Delivery) -> str:
+    """A bill saved to Drive before bills became one PDF (page images side by side): put all its
+    pages in one PDF with the same name in the same folder, point the bill at it, and move the old
+    page images to Drive's trash (recoverable there for 30 days).
+
+    Returns "converted", "already PDF", or raises (Drive file gone, photo missing, not an image)."""
+    account = get_account()
+    if account is None:
+        raise DriveNotConnected("No Google account connected yet")
+    service = _service()
+
+    first = (
+        service.files()
+        .get(fileId=delivery.drive_file_id, fields="id, name, mimeType, parents", supportsAllDrives=True)
+        .execute()
+    )
+    if first.get("mimeType") == "application/pdf":
+        return "already PDF"
+
+    names = [delivery.photo_filename, *(delivery.more_photo_filenames or [])]
+    pdf = bill_pdf.images_to_pdf([storage.read_photo(name) for name in names])
+
+    stem = first["name"].rpartition(".")[0] or first["name"]
+    folder_id = (first.get("parents") or [None])[0]
+    created = (
+        service.files()
+        .create(
+            body={"name": f"{stem}.pdf", **({"parents": [folder_id]} if folder_id else {})},
+            media_body=MediaIoBaseUpload(io.BytesIO(pdf), mimetype="application/pdf"),
+            fields="id, webViewLink",
+            supportsAllDrives=True,
+        )
+        .execute()
+    )
+
+    # The old images: page 1, and pages 2… saved next to it as "<name>-p2.jpg", "-p3"…
+    old_ids = [first["id"]]
+    if folder_id and delivery.more_photo_filenames:
+        query = f"'{folder_id}' in parents and name contains '{_escape(stem)}-p' and trashed=false"
+        listed = (
+            service.files()
+            .list(q=query, fields="files(id, name)", pageSize=100, **_shared_drive_kwargs(account))
+            .execute()
+        )
+        pattern = re.compile(re.escape(stem) + r"-p\d+\.[A-Za-z0-9]+$")
+        old_ids += [f["id"] for f in listed.get("files", []) if pattern.match(f["name"])]
+
+    delivery.drive_file_id = created["id"]
+    delivery.drive_web_view_link = created.get("webViewLink")
+    db.session.commit()
+
+    for file_id in old_ids:
+        service.files().update(fileId=file_id, body={"trashed": True}, supportsAllDrives=True).execute()
+    return "converted"

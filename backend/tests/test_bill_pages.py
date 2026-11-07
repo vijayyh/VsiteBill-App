@@ -247,23 +247,73 @@ class FakeDrive:
         return self
 
     def create(self, body, media_body, fields, supportsAllDrives):
-        self.created.append((body["name"], media_body.getbytes(0, 100)))
+        self.created.append((body["name"], media_body.getbytes(0, media_body.size()), media_body.mimetype()))
         return self
 
     def execute(self):
         return {"id": f"file{len(self.created)}", "webViewLink": "https://drive.example/file"}
 
 
-def test_every_page_is_saved_to_drive_next_to_the_bill(app, client, login, monkeypatch):
+def jpeg(colour, size=(40, 60)):
+    """A real little JPEG photo (one colour), like the apps upload."""
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", size, colour).save(out, "JPEG")
+    return out.getvalue()
+
+
+def send_photos(client, headers, *photos):
+    data = {"vendor": "UltraTech Cement", "item": "OPC 53", "delivered": "480",
+            "photo": [(io.BytesIO(p), f"page{i}.jpg") for i, p in enumerate(photos, start=1)]}
+    return client.post("/api/projects/kh-014/deliveries", data=data, headers=headers, content_type="multipart/form-data")
+
+
+def save_with_fake_drive(app, client, login, monkeypatch, bill_id):
     connect_fake_drive(app)
     fake = FakeDrive()
     monkeypatch.setattr(drive, "_service", lambda: fake)
     monkeypatch.setattr(drive, "_ensure_project_folder", lambda service, account, project: "folder014")
-    bill = send_pages(client, login("supervisor"), "one", "two", "three").get_json()["delivery"]
+    return fake, client.post(f"/api/deliveries/{bill_id}/save-to-drive", headers=login("accountant"))
 
-    res = client.post(f"/api/deliveries/{bill['id']}/save-to-drive", headers=login("accountant"))
+
+def test_a_bill_of_three_pages_is_saved_to_drive_as_one_pdf(app, client, login, monkeypatch):
+    from pypdf import PdfReader
+
+    pages = [jpeg("red"), jpeg("green", (60, 40)), jpeg("blue")]
+    bill = send_photos(client, login("supervisor"), *pages).get_json()["delivery"]
+
+    fake, res = save_with_fake_drive(app, client, login, monkeypatch, bill["id"])
     assert res.status_code == 200
-    names = [name for name, _ in fake.created]
+    assert len(fake.created) == 1  # one file for the whole bill, not one per page
+    name, data, mimetype = fake.created[0]
+    assert name.startswith("KH-PRJ-014-") and name.endswith(".pdf") and mimetype == "application/pdf"
+    pdf = PdfReader(io.BytesIO(data))
+    assert len(pdf.pages) == 3
+    # Pages in order, each photo embedded as it was sent (no re-compression), page shape kept.
+    for page, photo in zip(pdf.pages, pages):
+        (image,) = page.images
+        assert image.data == photo
+    assert float(pdf.pages[1].mediabox.width) > float(pdf.pages[1].mediabox.height)
+    assert res.get_json()["delivery"]["driveFileId"] == "file1"
+
+
+def test_a_single_page_bill_is_a_one_page_pdf(app, client, login, monkeypatch):
+    from pypdf import PdfReader
+
+    bill = send_photos(client, login("supervisor"), jpeg("red")).get_json()["delivery"]
+    fake, res = save_with_fake_drive(app, client, login, monkeypatch, bill["id"])
+    assert res.status_code == 200
+    (name, data, mimetype), = fake.created
+    assert name.endswith(".pdf") and len(PdfReader(io.BytesIO(data)).pages) == 1
+
+
+def test_pages_that_are_not_images_fall_back_to_separate_files(app, client, login, monkeypatch):
+    # Should a page not be readable as an image, the bill is still archived, as before.
+    bill = send_pages(client, login("supervisor"), "one", "two", "three").get_json()["delivery"]
+    fake, res = save_with_fake_drive(app, client, login, monkeypatch, bill["id"])
+    assert res.status_code == 200
+    names = [name for name, _, _ in fake.created]
     assert names[0].endswith(".jpg") and names[1:] == [names[0][:-4] + "-p2.jpg", names[0][:-4] + "-p3.jpg"]
-    assert [data for _, data in fake.created] == [b"page one", b"page two", b"page three"]
-    assert res.get_json()["delivery"]["driveFileId"] == "file1"  # the bill links to page 1, as before
+    assert [data for _, data, _ in fake.created] == [b"page one", b"page two", b"page three"]
+    assert res.get_json()["delivery"]["driveFileId"] == "file1"

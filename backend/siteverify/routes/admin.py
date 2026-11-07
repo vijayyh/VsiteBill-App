@@ -313,6 +313,33 @@ def update_project(project_id):
     return jsonify({"project": project.to_dict()})
 
 
+@bp.post("/drive/convert-to-pdf")
+@require_role("admin")
+def convert_drive_bills_to_pdf():
+    """One-off tidy-up: bills saved to Drive as separate page images become one PDF each. Works in
+    small batches so a request never hits the server's time limit: each call handles up to `limit`
+    bills after bill id `after`; call again with the returned `after` until `remaining` is 0."""
+    data = request.get_json(silent=True) or {}
+    limit = min(max(int(data.get("limit") or 5), 1), 20)
+    after = int(data.get("after") or 0)
+    saved = Delivery.query.filter(Delivery.drive_file_id.isnot(None), Delivery.id > after).order_by(Delivery.id)
+    batch = saved.limit(limit).all()
+    results = []
+    for delivery in batch:
+        try:
+            outcome = drive.convert_bill_to_pdf(delivery)
+        except drive.DriveNotConnected:
+            return jsonify({"error": "No Google account is connected"}), 409
+        except Exception as exc:  # one bill's problem must not stop the rest
+            current_app.logger.exception("Couldn't convert bill %s to PDF", delivery.id)
+            db.session.rollback()
+            outcome = f"failed: {exc}"
+        results.append({"id": delivery.id, "vendor": delivery.vendor, "outcome": outcome})
+    last = batch[-1].id if batch else after
+    remaining = Delivery.query.filter(Delivery.drive_file_id.isnot(None), Delivery.id > last).count()
+    return jsonify({"results": results, "after": last, "remaining": remaining})
+
+
 @bp.get("/drive/status")
 @require_role("admin")
 def drive_status():

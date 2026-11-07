@@ -441,6 +441,20 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
 
+### 2026-11-07 (evening) — Drive: one PDF per bill; old bills converted (new laptop)
+
+- Multi-page bills used to land in Drive as separate images (total on the last page, apart from
+  the rest). Now "Save to Drive" uploads one PDF per bill, pages in order (single page too), photos
+  embedded unchanged (`bill_pdf.py`, Pillow added). Fallback to separate images if a page can't be
+  read as an image. 7 + 4 new tests (pypdf in requirements-dev).
+- One-off admin endpoint `POST /api/admin/drive/convert-to-pdf` ({limit, after} → {results, after,
+  remaining}) turns bills already in Drive as images into PDFs (same name, same folder) and moves the
+  old images to Drive's trash (recoverable 30 days).
+- Supabase (2026-11-07, free plan): storage 24 MB / 1 GB, DB 26 MB / 500 MB, egress 0.11 / 5 GB.
+  Storage fills first (~3,000–4,000 pages ≈ 3 months at ~40 pages/day). Proposed, not built: delete
+  Supabase copies of bills older than ~60–90 days that are already in Drive. Org has 3 projects
+  (free plan: 2 active).
+
 ### 2026-11-07 (later) — Plan for better bill reading written down (new laptop)
 
 - Discussed improving bill reading for varied layouts, handwriting, sideways and multi-page bills

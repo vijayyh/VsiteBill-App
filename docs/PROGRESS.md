@@ -76,6 +76,9 @@ the live site, not just `/api/health`.**
 - Readable password copies exist on purpose (owner's request, trade-offs explained): they depend on
   `JWT_SECRET`; rotating it makes the copies unreadable (shown as "not known yet") until next login.
 
+**Planned, not started: better bill reading (OCR + AI).** Full plan, the decisions still open
+(Claude vs Gemini, cost, privacy) and the next steps: [docs/OCR_AI_PLAN.md](OCR_AI_PLAN.md).
+
 **Next (when the user is back):**
 1. Install `SiteVerify-Beta-2.5.7.apk` on the phone; check admin Users (Show password, Remove /
    Restore, search, demo section) and the Overview tiles on the real phone.
@@ -437,6 +440,14 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-07 (later) — Plan for better bill reading written down (new laptop)
+
+- Discussed improving bill reading for varied layouts, handwriting, sideways and multi-page bills
+  (11 sample photos from the user, kept off the repo). Agreed direction: Google Vision OCR first,
+  an AI model fills the form from the OCR text, the photo goes to the AI only when checks fail or
+  text looks handwritten, math checks + "double-check" marks. Provider undecided (Claude Haiku vs
+  Gemini; Pro subscriptions don't include API use). Written up in `docs/OCR_AI_PLAN.md`. No code.
 
 ### 2026-11-07 — Typography: Inter and one type scale (new laptop)
 

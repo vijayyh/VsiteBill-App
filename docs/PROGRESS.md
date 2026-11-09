@@ -9,7 +9,8 @@ The running record of what's been done and what's next, so work can continue on 
 
 _Last updated: 2026-11-09 (new laptop): Desktop view for office/admin, mouse scrolling of sideways
 strips, black dark mode are on `main` (see the Session log). The block below is from 2026-11-06/07.
-**Next:** APK 2.5.9 for the black dark mode when the user asks; converting live Drive bills to PDF
+Phone app **2.5.9** (code 114, black dark mode) built: `native-app/SiteVerify-Beta-2.5.9.apk`.
+**Next:** install 2.5.9 on the phone; converting live Drive bills to PDF
 needs the user's admin login in the browser; OCR plan on hold.
 
 _Previously: end of 2026-11-06 (new laptop). Read this block first; the dated notes under "Earlier notes"
@@ -471,7 +472,8 @@ Newest first. Each entry: what changed, what was verified, anything left half-do
   mouse wheel and drag. Found and fixed: drag could throw when the button was already released;
   supervisor project cards were too wide in Desktop view. Tests 291 passed; web lint (no new
   warnings) and build; native tsc + expo lint. Test bill (no photo, never uploaded) deleted.
-- **Phone app needs a new APK (2.5.9)** for the black dark mode; not built.
+- **Phone app 2.5.9** (code 114) built on the user's request for the black dark mode:
+  `native-app/SiteVerify-Beta-2.5.9.apk` on the new laptop (not in git).
 
 ### 2026-11-07 (evening) — Drive: one PDF per bill; old bills converted (new laptop)
 

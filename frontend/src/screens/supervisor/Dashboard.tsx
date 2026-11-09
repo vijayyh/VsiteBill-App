@@ -26,9 +26,9 @@ export function SupervisorDashboard() {
       <AppHeader />
 
       <div className="px-5 grid grid-cols-3 gap-2.5">
-        <StatTile value={sentToday} label="Sent today" icon={IconCheck} tint="bg-success-bg text-success-text" />
-        <StatTile value={queued.length} label="Waiting for signal" icon={IconClock} tint="bg-warning-bg text-warning-text" />
-        <StatTile value={flagged} label="Flagged by office" icon={IconAlertTriangle} tint="bg-info-bg text-info-text" />
+        <StatTile value={sentToday} label="Sent today" icon={IconCheck} tint="bg-success-bg text-success-text" to="/supervisor/bills?show=today" />
+        <StatTile value={queued.length} label="Waiting for signal" icon={IconClock} tint="bg-warning-bg text-warning-text" to="/supervisor/bills?show=waiting" />
+        <StatTile value={flagged} label="Flagged by office" icon={IconAlertTriangle} tint="bg-info-bg text-info-text" to="/supervisor/bills?show=flagged" />
       </div>
 
       <div className="px-5 mt-6">

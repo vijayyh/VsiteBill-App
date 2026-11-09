@@ -7,11 +7,12 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-09 (new laptop): Desktop view for office/admin, mouse scrolling of sideways
-strips, black dark mode are on `main` (see the Session log). The block below is from 2026-11-06/07.
-Phone app **2.5.9** (code 114, black dark mode) built: `native-app/SiteVerify-Beta-2.5.9.apk`.
-**Next:** install 2.5.9 on the phone; converting live Drive bills to PDF
-needs the user's admin login in the browser; OCR plan on hold.
+_Last updated: 2026-11-09 (new laptop): supervisor Home tiles open their list, and a phone-app
+crash on filter tabs is fixed (see the Session log). Phone app **2.5.10** (code 115) built:
+`native-app/SiteVerify-Beta-2.5.10.apk`; 2.5.9 has the crash, so phones should move to 2.5.10.
+**Next:** install 2.5.10 on the phone; maybe make the office Home tiles (Pending, Flagged, Matched
+this month) open the Review list the same way; converting live Drive bills to PDF needs the user's
+admin login in the browser; OCR plan on hold.
 
 _Previously: end of 2026-11-06 (new laptop). Read this block first; the dated notes under "Earlier notes"
 are history._
@@ -446,6 +447,27 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-09 (later) — Home tiles open their list; filter-tab crash fixed; phone app 2.5.10
+
+- **Supervisor Home tiles** (Sent today, Waiting for signal, Flagged by office) now open My bills
+  on the matching tab (`?show=today|waiting|flagged`). My bills has a new **Today** tab. A filter
+  tab that is off the edge of the strip scrolls into view (web `FilterTabs`, native `FilterTabs`).
+  Native My bills applies the tile's filter when the screen comes into view (`useFocusEffect`), then
+  clears the parameter so the same tile works again after the filter was changed by hand.
+  Office Home tiles are unchanged (still plain numbers).
+- **Phone-app crash fixed (was in 2.5.9 and probably earlier):** tapping any filter tab closed the
+  app. React Native 0.86 on Android crashes (`IllegalArgumentException` in `LinearGradient`) when
+  `experimental_backgroundImage` is switched off on an existing view. The selected tab's gradient
+  is now its own layer that is added/removed; same fix for the bottom bar's centre button (Review
+  for office), which dropped its gradient while its screen was open.
+- Checked: website in the preview (all three tiles, light and dark); emulator with a fresh 2.5.9
+  debug build against the local backend, dark mode: every tile, repeat tile after a manual change,
+  manual tab taps, office Review ↔ Home ×2, no crashes; selected tab looks as before. Light mode on
+  the phone app not checked. Web lint (28 warnings, as before) and build OK; native tsc/lint OK.
+- The emulator's installed debug build was 2.4.0 (stale native code); it was rebuilt from
+  `C:\sv
+ative-app` (`gradlew assembleDebug -PreactNativeArchitectures=x86_64`, ~8 min).
 
 ### 2026-11-09 — Desktop view for office and admin; mouse scrolling; black dark mode (new laptop)
 

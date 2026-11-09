@@ -46,9 +46,9 @@ export default function SupervisorHome() {
         <AppHeader />
 
         <View style={{ paddingHorizontal: 20, flexDirection: 'row', gap: 10 }}>
-          <StatTile value={sentToday} label="Sent today" icon={IconCheck} tint={{ bg: colors.successBg, fg: colors.successText }} />
-          <StatTile value={queued.length} label="Waiting for signal" icon={IconClock} tint={{ bg: colors.warningBg, fg: colors.warningText }} />
-          <StatTile value={flagged} label="Flagged by office" icon={IconAlertTriangle} tint={{ bg: colors.infoBg, fg: colors.infoText }} />
+          <StatTile value={sentToday} label="Sent today" to="/supervisor/bills?show=today" icon={IconCheck} tint={{ bg: colors.successBg, fg: colors.successText }} />
+          <StatTile value={queued.length} label="Waiting for signal" to="/supervisor/bills?show=waiting" icon={IconClock} tint={{ bg: colors.warningBg, fg: colors.warningText }} />
+          <StatTile value={flagged} label="Flagged by office" to="/supervisor/bills?show=flagged" icon={IconAlertTriangle} tint={{ bg: colors.infoBg, fg: colors.infoText }} />
         </View>
 
         <View style={{ paddingHorizontal: 20, marginTop: 24 }}>

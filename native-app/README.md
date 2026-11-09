@@ -18,7 +18,7 @@ Nothing in the backend or the website changed for it.
 | beta (default) | SiteVerify Beta | `in.sustaniq.siteverify.beta` | Installs **next to** the current app, for side-by-side testing |
 | production (`APP_VARIANT=production`) | SiteVerify | `in.sustaniq.siteverify` | Installs **over** the current Android app (same id, same signing key, higher versionCode 100) |
 
-Version `2.5.9`, versionCode `114` (the browser-based app is at 1.0.1, code 2).
+Version `2.5.10`, versionCode `115` (the browser-based app is at 1.0.1, code 2).
 
 ## What's where
 
@@ -115,6 +115,7 @@ Don't set `EXPO_PUBLIC_API_BASE` for a release build: it must use the live API.
 | 2.5.6 | 111 | beta | Admin: type the new password (or let one be made up) when resetting or answering a request; Users split into "Your team" and "Demo accounts" with a search bar; Overview tiles 2×2 on narrow phones (2026-11-06). arm64 only |
 | 2.5.7 | 112 | beta | Admin Users: Show a supervisor's or accountant's current password; Remove user (logged out, can't log in, bills kept) and Restore (2026-11-06). arm64 only |
 | 2.5.8 | 113 | beta | Typography: Inter font and one consistent type scale (titles, headings, cards, numbers, badges, nav) (2026-11-07). arm64 only |
+| 2.5.10 | 115 | beta | Fixes a crash when tapping a filter tab (My bills, Review, gallery); Home's number tiles open their list (2026-11-09). arm64 only |
 | 2.5.9 | 114 | beta | Dark mode is neutral black instead of bluish navy (light mode and colour themes unchanged) (2026-11-09). arm64 only |
 
 ## Signing

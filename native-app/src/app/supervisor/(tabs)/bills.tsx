@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { useCallback, useMemo, useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
 import { BillRow } from '../../../components/bills'
 import { useTabBarSpace } from '../../../components/BottomNav'
@@ -14,7 +15,10 @@ import { colors, glass, radii } from '../../../lib/theme'
 import type { AdminDelivery, DeliveryStatus } from '../../../lib/types'
 
 // Same as the web app's My bills (frontend/src/screens/supervisor/MyBills.tsx).
-type Filter = 'ALL' | 'WAITING' | DeliveryStatus
+type Filter = 'ALL' | 'TODAY' | 'WAITING' | DeliveryStatus
+
+/** Home's number tiles open this screen on their list (?show=today|waiting|flagged). */
+const SHOW: Record<string, Filter> = { today: 'TODAY', waiting: 'WAITING', flagged: 'REVIEW' }
 
 type Item =
   | { kind: 'waitingTitle' }
@@ -31,14 +35,29 @@ export default function MyBills() {
   const space = useTabBarSpace()
   const { data, loading, refresh, refreshing } = useApiGet<{ deliveries: AdminDelivery[] }>('/api/deliveries')
   const queued = useQueuedUploads()
-  const [filter, setFilter] = useState<Filter>('ALL')
+  const { show } = useLocalSearchParams<{ show?: string }>()
+  const [filter, setFilter] = useState<Filter>(SHOW[show ?? ''] ?? 'ALL')
   const [query, setQuery] = useState('')
+  // The tab stays open in the background, so a tile tapped later arrives as a new parameter. It is
+  // applied once the screen is back in view: changing the selected pill while the screen is hidden
+  // crashed Android (its gradient was drawn at no size). Clearing the parameter afterwards lets the
+  // same tile work again after the filter was changed by hand.
+  useFocusEffect(
+    useCallback(() => {
+      if (!show) return
+      if (SHOW[show]) setFilter(SHOW[show])
+      router.setParams({ show: '' })
+    }, [show]),
+  )
 
   const bills = useMemo(() => data?.deliveries ?? [], [data])
   const q = query.trim().toLowerCase()
   const matchesQuery = (b: AdminDelivery) =>
     !q || [b.vendor, b.item, b.poNumber ?? '', b.project.code, b.project.name].some((s) => s.toLowerCase().includes(q))
-  const visible = filter === 'WAITING' ? [] : bills.filter((b) => (filter === 'ALL' || b.status === filter) && matchesQuery(b))
+  const today = new Date().toDateString()
+  const isToday = (b: AdminDelivery) => new Date(b.uploadedAt).toDateString() === today
+  const inFilter = (b: AdminDelivery) => filter === 'ALL' || (filter === 'TODAY' ? isToday(b) : b.status === filter)
+  const visible = filter === 'WAITING' ? [] : bills.filter((b) => inFilter(b) && matchesQuery(b))
   const showQueued = (filter === 'ALL' || filter === 'WAITING') && !q
 
   const items: Item[] = []
@@ -59,6 +78,7 @@ export default function MyBills() {
   const count = (s: DeliveryStatus) => bills.filter((b) => b.status === s).length
   const tabs: TabOption<Filter>[] = [
     { key: 'ALL', label: 'All', count: bills.length + queued.length },
+    { key: 'TODAY', label: 'Today', count: bills.filter(isToday).length, dot: colors.successText },
     { key: 'WAITING', label: 'Waiting', count: queued.length, dot: colors.warningText },
     ...(['PENDING', 'REVIEW', 'MATCHED'] as const).map((s) => ({
       key: s,

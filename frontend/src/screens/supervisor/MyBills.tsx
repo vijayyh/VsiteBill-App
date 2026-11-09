@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { BillRow } from '../../components/BillRow'
 import { TabScreen } from '../../components/BottomNav'
 import { EmptyState, FilterTabs, PageTitle, SearchField, type TabOption } from '../../components/ui'
@@ -9,7 +10,10 @@ import { useQueuedUploads } from '../../lib/offlineQueue'
 import { STATUS_META } from '../../lib/status'
 import type { AdminDelivery, DeliveryStatus } from '../../lib/types'
 
-type Filter = 'ALL' | 'WAITING' | DeliveryStatus
+type Filter = 'ALL' | 'TODAY' | 'WAITING' | DeliveryStatus
+
+/** Home's number tiles open this screen on their list (?show=today|waiting|flagged). */
+const SHOW: Record<string, Filter> = { today: 'TODAY', waiting: 'WAITING', flagged: 'REVIEW' }
 
 function dayLabel(iso: string) {
   const label = formatDateTime(iso)
@@ -20,7 +24,8 @@ function dayLabel(iso: string) {
 export function MyBills() {
   const { data, loading } = useApiGet<{ deliveries: AdminDelivery[] }>('/api/deliveries')
   const queued = useQueuedUploads()
-  const [filter, setFilter] = useState<Filter>('ALL')
+  const [params] = useSearchParams()
+  const [filter, setFilter] = useState<Filter>(SHOW[params.get('show') ?? ''] ?? 'ALL')
   const [query, setQuery] = useState('')
 
   const bills = useMemo(() => data?.deliveries ?? [], [data])
@@ -28,7 +33,10 @@ export function MyBills() {
   const matchesQuery = (b: AdminDelivery) =>
     !q || [b.vendor, b.item, b.poNumber ?? '', b.project.code, b.project.name].some((s) => s.toLowerCase().includes(q))
 
-  const visible = filter === 'WAITING' ? [] : bills.filter((b) => (filter === 'ALL' || b.status === filter) && matchesQuery(b))
+  const today = new Date().toDateString()
+  const isToday = (b: AdminDelivery) => new Date(b.uploadedAt).toDateString() === today
+  const inFilter = (b: AdminDelivery) => filter === 'ALL' || (filter === 'TODAY' ? isToday(b) : b.status === filter)
+  const visible = filter === 'WAITING' ? [] : bills.filter((b) => inFilter(b) && matchesQuery(b))
   const showQueued = (filter === 'ALL' || filter === 'WAITING') && !q
 
   const groups: { day: string; bills: AdminDelivery[] }[] = []
@@ -42,6 +50,7 @@ export function MyBills() {
   const count = (s: DeliveryStatus) => bills.filter((b) => b.status === s).length
   const tabs: TabOption<Filter>[] = [
     { key: 'ALL', label: 'All', count: bills.length + queued.length },
+    { key: 'TODAY', label: 'Today', count: bills.filter(isToday).length, dot: 'bg-success-text' },
     { key: 'WAITING', label: 'Waiting', count: queued.length, dot: 'bg-warning-text' },
     ...(['PENDING', 'REVIEW', 'MATCHED'] as const).map((s) => ({
       key: s,

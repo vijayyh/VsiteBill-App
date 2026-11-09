@@ -163,6 +163,9 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   (`<html data-layout="desktop">`), so Phone view stays exactly as it was: never change a phone class
   for desktop, add a `desk:` one. In 2-column grids, wide items (notices, empty states, loading)
   get `desk:col-span-2`. Check new screens in both views. The phone app has no Desktop view.
+- **Native gradients:** never switch `experimental_backgroundImage` on and off on an existing view
+  (e.g. `active ? gradient : undefined`): Android crashes (`IllegalArgumentException` in
+  `LinearGradient`, RN 0.86). Put the gradient on its own child layer that is mounted/unmounted.
 - **Sideways strips** (project cards, filter tabs, thumbnails) take `ref={useSideScroll()}` so a PC
   mouse wheel/drag can move them; touch is left to the browser.
 - **Typography (2026-11-07):** font is **Inter** everywhere (web `@fontsource/inter` in index.css and

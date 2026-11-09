@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Pressable,
   ScrollView,
@@ -84,9 +84,23 @@ export function SectionTitle({ title, to, linkLabel = 'See all' }: { title: stri
   )
 }
 
-export function StatTile({ value, label, icon: IconC, tint }: { value: ReactNode; label: string; icon: Icon; tint: { bg: string; fg: string } }) {
-  return (
-    <View style={[clay, { borderRadius: radii.card, padding: 14, flex: 1 }]}>
+export function StatTile({
+  value,
+  label,
+  icon: IconC,
+  tint,
+  to,
+}: {
+  value: ReactNode
+  label: string
+  icon: Icon
+  tint: { bg: string; fg: string }
+  /** With `to`, the tile opens the list behind its number. */
+  to?: Href
+}) {
+  const tile = [clay, { borderRadius: radii.card, padding: 14, flex: 1 }]
+  const inner = (
+    <>
       <View style={{ alignItems: 'flex-end' }}>
         <View style={[s.tileIcon, { backgroundColor: tint.bg }]}>
           <IconC size={15} stroke={tint.fg} strokeWidth={2.4} />
@@ -98,7 +112,14 @@ export function StatTile({ value, label, icon: IconC, tint }: { value: ReactNode
       <T size={12.5} weight={500} color={colors.inkMuted} lh={1.25} style={{ marginTop: 8 }}>
         {label}
       </T>
-    </View>
+    </>
+  )
+  return to ? (
+    <Tap onPress={() => router.push(to)} press="scale" accessibilityRole="button" accessibilityLabel={`${value} ${label}`} style={tile}>
+      {inner}
+    </Tap>
+  ) : (
+    <View style={tile}>{inner}</View>
   )
 }
 
@@ -169,8 +190,17 @@ export function FilterTabs<K extends string>({
   onChange: (key: K) => void
   inset?: number
 }) {
+  // A screen can open on a tab further along the strip (e.g. from Home's tiles): bring it into view.
+  const strip = useRef<ScrollView>(null)
+  const xs = useRef<Partial<Record<K, number>>>({})
+  const reveal = (key: K) => {
+    const x = xs.current[key]
+    if (x !== undefined && x > 0) strip.current?.scrollTo({ x: Math.max(0, x - inset), animated: true })
+  }
+  useEffect(() => reveal(value), [value]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <ScrollView
+      ref={strip}
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ gap: 8, paddingHorizontal: inset, paddingVertical: 4 }}
@@ -180,12 +210,17 @@ export function FilterTabs<K extends string>({
         return (
           <Tap
             key={tab.key}
+            onLayout={(e) => {
+              xs.current[tab.key] = e.nativeEvent.layout.x
+              if (active) reveal(tab.key)
+            }}
             press="scale"
             onPress={() => onChange(tab.key)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             style={[s.pill, active ? s.pillActive : s.pillIdle]}
           >
+            {active ? <View pointerEvents="none" style={s.pillGradient} /> : null}
             {tab.dot ? <View style={[s.dot, { backgroundColor: active ? colors.white : tab.dot }]} /> : null}
             <T size={14} weight={600} color={active ? colors.white : colors.inkMuted}>
               {tab.label}
@@ -370,11 +405,18 @@ export const s = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radii.full, paddingHorizontal: 14, paddingVertical: 8 },
   pillActive: {
     backgroundColor: colors.accent,
-    experimental_backgroundImage: `linear-gradient(to bottom, ${colors.accentLight}, ${colors.accent})`,
     ...ring(1, colors.accent),
     boxShadow: `0px 8px 18px -10px ${accentShade(0.8)}`,
   },
   pillIdle: glass,
+  // The selected pill's gradient is its own layer, added and removed with the selection. Switching
+  // the gradient on and off on the pill itself crashed Android (React Native 0.86 then draws a
+  // gradient with no colours: IllegalArgumentException in LinearGradient).
+  pillGradient: {
+    position: 'absolute', top: 0, right: 0, bottom: 0, left: 0,
+    borderRadius: radii.full,
+    experimental_backgroundImage: `linear-gradient(to bottom, ${colors.accentLight}, ${colors.accent})`,
+  },
   pageTabs: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: radii.full, backgroundColor: 'transparent' },
   pageTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radii.full, paddingVertical: 10 },
   pageTabActive: {

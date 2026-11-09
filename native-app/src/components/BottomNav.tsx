@@ -101,13 +101,9 @@ export function BottomNav({ role, state, navigation }: BottomTabBarProps & { rol
         {left.map(tab)}
         {center ? (
           <Tap onPress={() => go(center.route)} accessibilityLabel={center.label} style={styles.centerTab}>
-            <View
-              style={[
-                styles.centerButton,
-                { experimental_backgroundImage: center.route === current ? undefined : navyGradient },
-                center.route === current && { backgroundColor: colors.solid },
-              ]}
-            >
+            <View style={[styles.centerButton, center.route === current && { backgroundColor: colors.solid }]}>
+              {/* Its own layer, added and removed: switching a gradient off on a view crashed Android. */}
+              {center.route === current ? null : <View pointerEvents="none" style={styles.centerGradient} />}
               <center.icon size={24} stroke={colors.white} />
             </View>
             <T size={12} weight={600} color={colors.accentInk} style={{ marginTop: 4 }}>
@@ -126,6 +122,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'flex-end', borderRadius: 26, paddingHorizontal: 6, backgroundColor: 'transparent' },
   tab: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8 },
   centerTab: { flex: 1, alignItems: 'center', marginTop: -28 },
+  centerGradient: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 29, experimental_backgroundImage: navyGradient },
   centerButton: {
     width: 58,
     height: 58,

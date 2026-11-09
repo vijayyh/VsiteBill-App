@@ -1,4 +1,4 @@
-import type { ComponentType, InputHTMLAttributes, ReactNode } from 'react'
+import { useCallback, useEffect, useRef, type ComponentType, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { IconAlertTriangle, IconCheck, IconInfo, IconSearch } from './icons'
 import { useSideScroll } from '../lib/useSideScroll'
@@ -43,9 +43,9 @@ export function SectionTitle({ title, to, linkLabel = 'See all' }: { title: stri
 }
 
 /** A number at a glance, as a soft clay tile. */
-export function StatTile({ value, label, icon: Icon, tint }: { value: ReactNode; label: string; icon: Icon; tint: string }) {
-  return (
-    <div className="clay rounded-card p-3.5">
+export function StatTile({ value, label, icon: Icon, tint, to }: { value: ReactNode; label: string; icon: Icon; tint: string; to?: string }) {
+  const inner = (
+    <>
       <div className="flex justify-end">
         <span className={`w-8 h-8 rounded-full flex items-center justify-center ring-1 ring-edge/80 ${tint}`}>
           <Icon size={15} stroke="currentColor" strokeWidth={2.4} />
@@ -53,7 +53,15 @@ export function StatTile({ value, label, icon: Icon, tint }: { value: ReactNode;
       </div>
       <div className="text-[30px] font-bold leading-none mt-1 tracking-[-0.02em] tabular-nums">{value}</div>
       <div className="text-[12.5px] font-medium text-ink-muted mt-2 leading-tight">{label}</div>
-    </div>
+    </>
+  )
+  // With `to`, the tile opens the list behind its number.
+  return to ? (
+    <Link to={to} className={`clay rounded-card p-3.5 block transition-transform duration-150 active:scale-[0.97] hover:brightness-[1.03] ${focusRing}`}>
+      {inner}
+    </Link>
+  ) : (
+    <div className="clay rounded-card p-3.5">{inner}</div>
   )
 }
 
@@ -129,8 +137,25 @@ export function FilterTabs<T extends string>({
   onChange: (key: T) => void
 }) {
   const sideScroll = useSideScroll()
+  const strip = useRef<HTMLDivElement | null>(null)
+  const ref = useCallback(
+    (el: HTMLDivElement | null) => {
+      strip.current = el
+      sideScroll(el)
+    },
+    [sideScroll],
+  )
+  // A screen can open on a tab further along the strip (e.g. from Home's tiles): bring it into view.
+  useEffect(() => {
+    const el = strip.current
+    const tab = el?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (!el || !tab) return
+    const box = el.getBoundingClientRect()
+    const t = tab.getBoundingClientRect()
+    if (t.left < box.left || t.right > box.right) el.scrollTo({ left: el.scrollLeft + t.left - box.left - 20, behavior: 'smooth' })
+  }, [value])
   return (
-    <div ref={sideScroll} role="tablist" className="flex gap-2 overflow-x-auto px-5 scroll-px-5 py-1 [scrollbar-width:none]">
+    <div ref={ref} role="tablist" className="flex gap-2 overflow-x-auto px-5 scroll-px-5 py-1 [scrollbar-width:none]">
       {tabs.map((tab) => {
         const active = tab.key === value
         return (

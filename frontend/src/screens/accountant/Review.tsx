@@ -73,8 +73,8 @@ function BillsQueue() {
       <div className="mt-3">
         <FilterTabs tabs={tabs} value={filter} onChange={setFilter} />
       </div>
-      <div className="px-5 mt-3 stagger flex flex-col gap-2.5">
-        {loading && <div className="text-[15px] text-ink-muted text-center mt-4">Loading bills…</div>}
+      <div className="px-5 mt-3 stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:items-start">
+        {loading && <div className="text-[15px] text-ink-muted text-center mt-4 desk:col-span-2">Loading bills…</div>}
         {!loading && visible.length === 0 && (
           <EmptyState
             icon={IconClipboardCheck}

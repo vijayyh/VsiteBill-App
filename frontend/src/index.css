@@ -79,6 +79,10 @@
 /* Dark theme: `dark:` classes apply under <html data-theme="dark"> (set from Profile → Appearance). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* Desktop view (office/admin on a PC): `desk:` classes apply only under <html data-layout="desktop">
+   (set by PhoneShell), so Phone view is never affected. */
+@custom-variant desk (&:where([data-layout="desktop"], [data-layout="desktop"] *));
+
 /* The glass, clay and page-wash recipes, as variables so the dark theme can swap them. */
 :root {
   --glass-bg: rgba(255, 255, 255, 0.58);
@@ -101,56 +105,57 @@
 }
 
 :root[data-theme="dark"] {
-  --color-bg: #0e141b;
-  --color-surface: #18212b;
-  --color-surface-alt: #202a35;
-  --color-ink: #e9eef3;
-  --color-ink-muted: #a1acb8;
-  --color-ink-faint: #6f7b88;
-  --color-label: #bcc6d0;
-  --color-border: #2a3440;
-  --color-border-strong: #364250;
+  /* Neutral near-black (no blue tint): the colour theme shows only in buttons, links and icons. */
+  --color-bg: #0a0a0b;
+  --color-surface: #141416;
+  --color-surface-alt: #1b1b1e;
+  --color-ink: #ededef;
+  --color-ink-muted: #a6a6ac;
+  --color-ink-faint: #7d7d84;
+  --color-label: #c6c6cb;
+  --color-border: #262629;
+  --color-border-strong: #323236;
   --color-accent: #2f6aa6;
   --color-accent-2: #3672b0;
   --color-accent-ink: #8dbbe8;
   --color-forest: #4f9a6b;
   --color-clay: #d0913a;
-  --color-success-bg: #16301f;
+  --color-success-bg: #13261a;
   --color-success-border: #2f6a45;
   --color-success-text: #82d4a0;
-  --color-warning-bg: #352812;
+  --color-warning-bg: #2c2210;
   --color-warning-border: #8a6a2a;
   --color-warning-text: #f2c072;
-  --color-info-bg: #16283b;
-  --color-info-border: #2e4a68;
-  --color-info-text: #a3c8ee;
-  --color-avatar-bg: #24303c;
-  --color-page-top: #0c131b;
-  --color-page-bottom: #141824;
-  --color-card: #1c2632;
-  --color-edge: #3a4756;
+  --color-info-bg: #161b22;
+  --color-info-border: #2c3542;
+  --color-info-text: #a8c8ec;
+  --color-avatar-bg: #222225;
+  --color-page-top: #08080a;
+  --color-page-bottom: #0e0e10;
+  --color-card: #161618;
+  --color-edge: #2f2f33;
   --color-danger: #f08080;
-  --color-danger-bg: #3a1c1f;
+  --color-danger-bg: #301819;
   --color-badge: #e05555;
-  --color-solid: #2c3948;
+  --color-solid: #2a2a2e;
   --color-line: #ffffff;
 
-  --glass-bg: rgba(28, 38, 50, 0.62);
-  --glass-strong-bg: rgba(30, 41, 54, 0.86);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-strong-border: rgba(255, 255, 255, 0.1);
-  --glass-highlight: rgba(255, 255, 255, 0.06);
-  --glass-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.7);
-  --clay-bg: linear-gradient(160deg, rgba(40, 52, 66, 0.95), rgba(26, 35, 46, 0.92));
+  --glass-bg: rgba(22, 22, 25, 0.66);
+  --glass-strong-bg: rgba(26, 26, 29, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.07);
+  --glass-strong-border: rgba(255, 255, 255, 0.09);
+  --glass-highlight: rgba(255, 255, 255, 0.05);
+  --glass-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.8);
+  --clay-bg: linear-gradient(160deg, rgba(34, 34, 38, 0.95), rgba(21, 21, 24, 0.94));
   --clay-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.08), inset 0 -3px 6px rgba(0, 0, 0, 0.3),
-    0 14px 28px -16px rgba(0, 0, 0, 0.8), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
-  --soft-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -14px rgba(0, 0, 0, 0.6);
-  --wash-1: color-mix(in srgb, var(--color-accent-2) 24%, transparent);
-  --wash-2: rgba(208, 145, 58, 0.08);
-  --wash-3: rgba(79, 154, 107, 0.1);
-  --wash-4: rgba(122, 96, 176, 0.14);
-  --shell-bg: #06090d;
+    inset 0 1px 1px rgba(255, 255, 255, 0.07), inset 0 -3px 6px rgba(0, 0, 0, 0.35),
+    0 14px 28px -16px rgba(0, 0, 0, 0.85), 0 2px 4px -2px rgba(0, 0, 0, 0.45);
+  --soft-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -14px rgba(0, 0, 0, 0.7);
+  --wash-1: color-mix(in srgb, var(--color-accent-2) 9%, transparent);
+  --wash-2: rgba(208, 145, 58, 0.04);
+  --wash-3: rgba(79, 154, 107, 0.04);
+  --wash-4: rgba(122, 96, 176, 0.05);
+  --shell-bg: #000000;
   color-scheme: dark;
 }
 
@@ -453,4 +458,10 @@
     opacity: 0;
     transform: translateY(10px) scale(0.985);
   }
+}
+
+/* Desktop view (lib/layout.ts): bottom sheets placed against the viewport sit over the content
+   column, beside the 256 px sidebar, instead of the middle of the whole screen. */
+:root[data-layout="desktop"] .sv-bottom-sheet {
+  left: calc(50% + 128px);
 }

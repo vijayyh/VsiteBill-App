@@ -24,6 +24,7 @@ import {
 import { compressImage } from '../../lib/compressImage'
 import { billForm, queueUpload, type QueuedUploadDetails } from '../../lib/offlineQueue'
 import { readBill, type ReadText } from '../../lib/readBill'
+import { useSideScroll } from '../../lib/useSideScroll'
 
 const TEXT_FIELDS: ReadText[] = ['vendor', 'invoiceNumber', 'billDate', 'poNumber']
 // Pages one bill can have (the server's MAX_BILL_PAGES).
@@ -35,6 +36,7 @@ function rowsKey(rows: ItemRow[]) {
 }
 
 export function DeliveryDetails() {
+  const sideScroll = useSideScroll()
   const { projectId = '' } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -281,7 +283,7 @@ export function DeliveryDetails() {
             </div>
 
             {/* The bill's pages: tap one to see it, × to take it out, + for the next page. */}
-            <div className="flex items-center gap-2 overflow-x-auto px-1 pt-2 pb-1">
+            <div ref={sideScroll} className="flex items-center gap-2 overflow-x-auto px-1 pt-2 pb-1">
               {previewUrls.map((url, i) => (
                 <div key={url} className="relative flex-shrink-0 pt-1.5 pr-1.5">
                   <button

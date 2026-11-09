@@ -407,14 +407,14 @@ export function AdminUsers() {
       {!showForm && (
         <button
           onClick={() => setShowForm(true)}
-          className="w-full py-3 rounded-full glass text-ink text-[15px] font-semibold mb-4"
+          className="w-full desk:w-auto desk:self-start desk:px-8 py-3 rounded-full glass text-ink text-[15px] font-semibold mb-4"
         >
           + Add user
         </button>
       )}
 
       {showForm && (
-        <form onSubmit={submit} className="glass rounded-card p-4 mb-4 flex flex-col gap-3">
+        <form onSubmit={submit} className="glass rounded-card p-4 mb-4 flex flex-col gap-3 desk:max-w-[560px]">
           <div>
             <label className="text-[12.5px] font-semibold text-label mb-1 block" htmlFor="new-name">
               Name
@@ -495,7 +495,7 @@ export function AdminUsers() {
       {team.length > 0 && (
         <>
           <div className="text-[18px] font-semibold text-ink-muted leading-[1.25] mb-2.5">Your team · {team.length}</div>
-          <div className="stagger flex flex-col gap-2.5 mb-5">{team.map(card)}</div>
+          <div className="stagger flex flex-col gap-2.5 mb-5 desk:grid desk:grid-cols-2 desk:items-start">{team.map(card)}</div>
         </>
       )}
 
@@ -505,7 +505,7 @@ export function AdminUsers() {
           <div className="text-[12.5px] text-ink-faint mt-1 mb-2.5 leading-snug">
             Made at setup, not real people. The two demo logins are shared by everyone who taps “Try the demo”.
           </div>
-          <div className="stagger flex flex-col gap-2.5">{demo.map(card)}</div>
+          <div className="stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:items-start">{demo.map(card)}</div>
         </>
       )}
 
@@ -519,7 +519,7 @@ export function AdminUsers() {
             Removed · {removed.length} {showRemoved || query ? '▾' : '▸'}
           </button>
           {(showRemoved || query) && (
-            <div className="stagger flex flex-col gap-2.5">
+            <div className="stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:items-start">
               {removed.map((u) => (
                 <RemovedCard key={u.id} user={u} onDone={refetch} />
               ))}

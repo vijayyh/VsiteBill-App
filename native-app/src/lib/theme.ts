@@ -82,41 +82,41 @@ const LIGHT = {
 }
 
 const DARK: typeof LIGHT = {
-  bg: '#0e141b',
-  surface: '#18212b',
-  surfaceAlt: '#202a35',
+  bg: '#0a0a0b',
+  surface: '#141416',
+  surfaceAlt: '#1b1b1e',
 
-  ink: '#e9eef3',
-  inkMuted: '#a1acb8',
-  inkFaint: '#6f7b88',
-  label: '#bcc6d0',
+  ink: '#ededef',
+  inkMuted: '#a6a6ac',
+  inkFaint: '#7d7d84',
+  label: '#c6c6cb',
 
-  border: '#2a3440',
-  borderStrong: '#364250',
+  border: '#262629',
+  borderStrong: '#323236',
 
   forest: '#4f9a6b',
   clay: '#d0913a',
 
-  successBg: '#16301f',
+  successBg: '#13261a',
   successBorder: '#2f6a45',
   successText: '#82d4a0',
-  warningBg: '#352812',
+  warningBg: '#2c2210',
   warningBorder: '#8a6a2a',
   warningText: '#f2c072',
-  infoBg: '#16283b',
-  infoBorder: '#2e4a68',
-  infoText: '#a3c8ee',
-  avatarBg: '#24303c',
+  infoBg: '#161b22',
+  infoBorder: '#2c3542',
+  infoText: '#a8c8ec',
+  avatarBg: '#222225',
   danger: '#f08080',
-  dangerBg: '#3a1c1f',
+  dangerBg: '#301819',
   badge: '#e05555',
 
-  pageTop: '#0c131b',
-  pageBottom: '#141824',
-  card: '#1c2632',
-  edge: '#3a4756',
+  pageTop: '#08080a',
+  pageBottom: '#0e0e10',
+  card: '#161618',
+  edge: '#2f2f33',
   line: '#ffffff',
-  solid: '#2c3948',
+  solid: '#2a2a2e',
 }
 
 export const colors = {
@@ -173,7 +173,7 @@ export function ring(width: number, color: string) {
 
 /** `glass`: translucent panel with a bright hairline edge and a soft drop shadow. */
 export const glass = {
-  backgroundColor: isDark ? 'rgba(28, 38, 50, 0.62)' : 'rgba(255, 255, 255, 0.58)',
+  backgroundColor: isDark ? 'rgba(22, 22, 25, 0.66)' : 'rgba(255, 255, 255, 0.58)',
   borderWidth: 1,
   borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.75)',
   boxShadow: `inset 0px 1px 0px ${isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.7)'}, 0px 10px 30px -16px ${accentShade(0.3)}`,
@@ -181,7 +181,7 @@ export const glass = {
 
 /** `glass-strong`: more opaque, for bars and inputs that need contrast with what scrolls under them. */
 export const glassStrong = {
-  backgroundColor: isDark ? 'rgba(30, 41, 54, 0.86)' : 'rgba(255, 255, 255, 0.8)',
+  backgroundColor: isDark ? 'rgba(26, 26, 29, 0.88)' : 'rgba(255, 255, 255, 0.8)',
   borderWidth: 1,
   borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.85)',
   boxShadow: `inset 0px 1px 0px ${isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.8)'}, 0px 10px 30px -16px ${accentShade(0.3)}`,
@@ -189,7 +189,7 @@ export const glassStrong = {
 
 /** `clay`: a soft, slightly puffy tile (light from above, a shade underneath), for stat tiles. */
 export const clay = {
-  backgroundColor: isDark ? 'rgba(34, 45, 58, 0.95)' : 'rgba(250, 251, 253, 0.92)',
+  backgroundColor: isDark ? 'rgba(30, 30, 34, 0.95)' : 'rgba(250, 251, 253, 0.92)',
   borderWidth: 1,
   borderColor: glass.borderColor,
   boxShadow: isDark
@@ -200,10 +200,10 @@ export const clay = {
 /** `bg-page`: soft colour patches behind everything (fixed while content scrolls). */
 const wash = (hex: string, a: number) => `${alpha(hex, a)}, ${alpha(hex, 0)}`
 export const pageBackground =
-  `radial-gradient(60% 38% at 8% 0%, ${wash(accentLight, isDark ? 0.24 : 0.32)} 70%), ` +
-  `radial-gradient(48% 32% at 100% 16%, ${wash('#b06d12', isDark ? 0.08 : 0.16)} 70%), ` +
-  `radial-gradient(55% 38% at 0% 72%, ${wash('#3f7d57', isDark ? 0.1 : 0.16)} 70%), ` +
-  `radial-gradient(60% 40% at 100% 100%, ${wash('#7a60b0', isDark ? 0.14 : 0.18)} 70%), ` +
+  `radial-gradient(60% 38% at 8% 0%, ${wash(accentLight, isDark ? 0.09 : 0.32)} 70%), ` +
+  `radial-gradient(48% 32% at 100% 16%, ${wash('#b06d12', isDark ? 0.04 : 0.16)} 70%), ` +
+  `radial-gradient(55% 38% at 0% 72%, ${wash('#3f7d57', isDark ? 0.04 : 0.16)} 70%), ` +
+  `radial-gradient(60% 40% at 100% 100%, ${wash('#7a60b0', isDark ? 0.05 : 0.18)} 70%), ` +
   `linear-gradient(180deg, ${colors.pageTop} 0%, ${colors.pageBottom} 100%)`
 
 /** The colour theme's gradient (navy by default): avatars, the raised nav button, primary call-outs. */

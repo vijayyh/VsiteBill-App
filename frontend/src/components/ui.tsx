@@ -1,6 +1,7 @@
 import type { ComponentType, InputHTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { IconAlertTriangle, IconCheck, IconInfo, IconSearch } from './icons'
+import { useSideScroll } from '../lib/useSideScroll'
 
 type Icon = ComponentType<{ size?: number; stroke?: string; strokeWidth?: number }>
 
@@ -127,8 +128,9 @@ export function FilterTabs<T extends string>({
   value: T
   onChange: (key: T) => void
 }) {
+  const sideScroll = useSideScroll()
   return (
-    <div role="tablist" className="flex gap-2 overflow-x-auto px-5 scroll-px-5 py-1 [scrollbar-width:none]">
+    <div ref={sideScroll} role="tablist" className="flex gap-2 overflow-x-auto px-5 scroll-px-5 py-1 [scrollbar-width:none]">
       {tabs.map((tab) => {
         const active = tab.key === value
         return (
@@ -215,7 +217,7 @@ export function Field({
 
 export function EmptyState({ icon: Icon, title, body }: { icon: Icon; title: string; body?: ReactNode }) {
   return (
-    <Card className="px-5 py-8 flex flex-col items-center text-center">
+    <Card className="px-5 py-8 flex flex-col items-center text-center desk:col-span-2">
       <span className="clay w-14 h-14 rounded-full flex items-center justify-center">
         <Icon size={23} stroke="var(--color-ink-muted)" />
       </span>

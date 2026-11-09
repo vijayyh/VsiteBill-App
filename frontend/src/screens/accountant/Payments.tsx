@@ -62,21 +62,21 @@ export function PaymentsQueue() {
       <div className="mt-3">
         <FilterTabs tabs={tabs} value={tab} onChange={setTab} />
       </div>
-      <div className="px-5 mt-3 stagger flex flex-col gap-2.5">
+      <div className="px-5 mt-3 stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:items-start">
         {data?.sheetError && (
-          <Notice tone="warning">{data.sheetError}</Notice>
+          <Notice tone="warning" className="desk:col-span-2">{data.sheetError}</Notice>
         )}
         {data && !data.sheetConnected && (
-          <Notice tone="info">The payment sheet isn't connected, so payments can't be checked yet.</Notice>
+          <Notice tone="info" className="desk:col-span-2">The payment sheet isn't connected, so payments can't be checked yet.</Notice>
         )}
         {tab === 'PENDING' && unpaid.length > 0 && (
-          <div className="text-[12.5px] text-ink-faint px-1">
+          <div className="text-[12.5px] text-ink-faint px-1 desk:col-span-2">
             In paying order: priority first, then the earliest due date. A bill with no due date of its own is due{' '}
             {data?.creditDays ?? 30} days after its bill date.
           </div>
         )}
-        {loading && !data && <div className="text-[15px] text-ink-muted text-center mt-4">Loading payments…</div>}
-        {error && !data && <div className="text-[15px] text-warning-text text-center mt-4">{error}</div>}
+        {loading && !data && <div className="text-[15px] text-ink-muted text-center mt-4 desk:col-span-2">Loading payments…</div>}
+        {error && !data && <div className="text-[15px] text-warning-text text-center mt-4 desk:col-span-2">{error}</div>}
         {data && visible.length === 0 && (
           <EmptyState
             icon={tab === 'COMPLETED' ? IconCheck : IconClipboardCheck}

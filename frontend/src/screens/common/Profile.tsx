@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 
 import { useNavigate } from 'react-router-dom'
 import { TabScreen } from '../../components/BottomNav'
 import { Card, Field, PageTitle, btnPrimary } from '../../components/ui'
-import { IconCheck, IconChevronRight, IconClock, IconDevice, IconInfo, IconLock, IconLogOut, IconMoon, IconPalette, IconPhone, IconSun } from '../../components/icons'
+import { IconCheck, IconChevronRight, IconClock, IconDevice, IconInfo, IconLock, IconLogOut, IconMonitor, IconMoon, IconPalette, IconPhone, IconSun } from '../../components/icons'
 import { api, ApiError, setToken, useApiGet } from '../../lib/api'
 import { useQueuedUploads } from '../../lib/offlineQueue'
 import { useSession } from '../../lib/session'
 import { ACCENTS, useAccent, useIsDark, useTheme, type AccentChoice, type ThemeChoice } from '../../lib/theme'
+import { setLayoutChoice, useCanUseDesktop, useLayoutChoice, type LayoutChoice } from '../../lib/layout'
 
 type Icon = ComponentType<{ size?: number; stroke?: string; strokeWidth?: number }>
 
@@ -138,6 +139,8 @@ function Appearance() {
   const [accent, setAccent] = useAccent()
   const dark = useIsDark()
   const themeIcon = THEMES.find((t) => t.value === theme)?.icon ?? IconSun
+  const layout = useLayoutChoice()
+  const canUseDesktop = useCanUseDesktop()
   return (
     <>
       <SelectRow
@@ -154,6 +157,20 @@ function Appearance() {
         onChange={(v) => setAccent(v as AccentChoice)}
         options={ACCENTS.map(({ value, label, swatch, swatchDark }) => ({ value, label, dot: dark ? swatchDark : swatch }))}
       />
+      {/* Website only (the phone app is always phone-sized); offered on a PC-sized screen. */}
+      {canUseDesktop && (
+        <SelectRow
+          icon={IconMonitor}
+          label="Layout"
+          value={layout}
+          onChange={(v) => setLayoutChoice(v as LayoutChoice)}
+          options={[
+            { value: 'auto', label: 'Automatic' },
+            { value: 'desktop', label: 'Desktop view' },
+            { value: 'phone', label: 'Phone view' },
+          ]}
+        />
+      )}
     </>
   )
 }

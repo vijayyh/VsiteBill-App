@@ -8,6 +8,7 @@ import { Card, EmptyState, SectionTitle, StatTile, btnPrimary } from '../../comp
 import { IconAlertTriangle, IconBill, IconCheck, IconClipboardCheck, IconClock, IconCloud } from '../../components/icons'
 import { useApiGet } from '../../lib/api'
 import type { AdminDelivery, OfficeDrive, ProjectSummary } from '../../lib/types'
+import { useSideScroll } from '../../lib/useSideScroll'
 
 interface OfficeStats {
   pending: number
@@ -55,6 +56,7 @@ function DriveArchiveCard({ drive }: { drive: OfficeDrive | null }) {
 }
 
 export function AccountantDashboard() {
+  const sideScroll = useSideScroll()
   const { data: projectsData, loading, error } = useApiGet<{ projects: ProjectSummary[] }>('/api/projects')
   const { data: stats } = useApiGet<OfficeStats>('/api/office/stats')
   const { data: drive } = useApiGet<OfficeDrive>('/api/office/drive')
@@ -67,13 +69,15 @@ export function AccountantDashboard() {
     <TabScreen>
       <AppHeader />
 
-      <div className="px-5 grid grid-cols-3 gap-2.5">
+      <div className="desk:grid desk:grid-cols-2 desk:gap-4 desk:items-start">
+      <div className="desk:contents">
+      <div className="px-5 grid grid-cols-3 gap-2.5 desk:col-span-2">
         <StatTile value={stats?.pending ?? '–'} label="Pending" icon={IconClock} tint="bg-info-bg text-info-text" />
         <StatTile value={stats?.flagged ?? '–'} label="Flagged" icon={IconAlertTriangle} tint="bg-warning-bg text-warning-text" />
         <StatTile value={stats?.matchedThisMonth ?? '–'} label="Matched this month" icon={IconCheck} tint="bg-success-bg text-success-text" />
       </div>
 
-      <div className="px-5 mt-4">
+      <div className="px-5 mt-4 desk:mt-0 desk:pr-0">
         <div className="rounded-card p-4 text-white bg-gradient-to-br from-accent-2 to-accent shadow-[0_16px_32px_-18px_color-mix(in_srgb,var(--color-accent)_90%,transparent)] ring-1 ring-white/30 flex items-center gap-3">
           <span className="w-11 h-11 rounded-full bg-white/15 ring-1 ring-white/30 flex items-center justify-center flex-shrink-0">
             <IconClipboardCheck size={20} stroke="#FFFFFF" />
@@ -92,8 +96,10 @@ export function AccountantDashboard() {
         </div>
       </div>
 
-      <div className="px-5 mt-4">
+      <div className="px-5 mt-4 desk:mt-0 desk:pl-0">
         <DriveArchiveCard drive={drive} />
+      </div>
+      </div>
       </div>
 
       <div className="px-5 mt-6">
@@ -101,7 +107,7 @@ export function AccountantDashboard() {
         {loading && <div className="text-[15px] text-ink-muted">Loading projects…</div>}
         {error && <div className="text-[15px] text-warning-text">{error}</div>}
       </div>
-      <div className="flex gap-3 overflow-x-auto px-5 scroll-px-5 pb-2 snap-x snap-mandatory [scrollbar-width:none]">
+      <div ref={sideScroll} className="flex gap-3 overflow-x-auto px-5 scroll-px-5 pb-2 snap-x snap-mandatory [scrollbar-width:none]">
         {projectsData?.projects.map((project) => (
           <ProjectCard
             key={project.id}
@@ -109,7 +115,7 @@ export function AccountantDashboard() {
             code={project.code}
             name={project.name}
             accent={project.accent}
-            className="w-[78%] flex-shrink-0 snap-start"
+            className="w-[78%] desk:w-[320px] flex-shrink-0 snap-start"
             footer={<ProjectCounts project={project} />}
           />
         ))}
@@ -120,7 +126,7 @@ export function AccountantDashboard() {
         {latest.length === 0 ? (
           <EmptyState icon={IconBill} title="No bills yet" body="Bills supervisors send from site will appear here." />
         ) : (
-          <div className="stagger flex flex-col gap-2.5">
+          <div className="stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2">
             {latest.map((bill) => (
               <BillRow
                 key={bill.id}

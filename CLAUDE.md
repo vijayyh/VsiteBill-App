@@ -157,6 +157,14 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
     `accentShade()`; never `'rgba(255,255,255,…)'` for surfaces.
   - **Check every new or changed screen in light and dark**, and white text only on `accent` fills.
   - The opening splash stays navy whatever the theme (it must match the Android native splash).
+  - Dark is **neutral black** (2026-11-09: `#0a0a0b` page, `#161618` cards), never bluish navy.
+- **Desktop view (2026-11-09, website only):** `lib/layout.ts` (Automatic → desktop for office/admin
+  on ≥ 1024 px; never below 768 px or logged out). Desktop-only styling uses the `desk:` variant
+  (`<html data-layout="desktop">`), so Phone view stays exactly as it was: never change a phone class
+  for desktop, add a `desk:` one. In 2-column grids, wide items (notices, empty states, loading)
+  get `desk:col-span-2`. Check new screens in both views. The phone app has no Desktop view.
+- **Sideways strips** (project cards, filter tabs, thumbnails) take `ref={useSideScroll()}` so a PC
+  mouse wheel/drag can move them; touch is left to the browser.
 - **Typography (2026-11-07):** font is **Inter** everywhere (web `@fontsource/inter` in index.css and
   the splash in index.html; native `@expo-google-fonts/inter`, `fonts` in `lib/theme.ts`). One scale:
   page titles 30/700/1.2 (`PageTitle`), section headings 18–19/600/1.25 (normal case, not small

@@ -12,7 +12,7 @@ export function AccountantProjects() {
   return (
     <TabScreen>
       <PageTitle title="Projects" subtitle="Open a project to see every bill, or its Drive folder" />
-      <div className="px-5 stagger flex flex-col gap-3">
+      <div className="px-5 stagger flex flex-col gap-3 desk:grid desk:grid-cols-2 xl:desk:grid-cols-3">
         {loading && <div className="text-[15px] text-ink-muted">Loading projects…</div>}
         {error && <div className="text-[15px] text-warning-text">{error}</div>}
         {data?.projects.map((project) => {

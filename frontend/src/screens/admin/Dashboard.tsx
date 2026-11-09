@@ -97,6 +97,9 @@ export function AdminDashboard() {
 
   return (
     <AdminShell title="Overview">
+      {/* Desktop view: the Drive and payment-sheet cards side by side (one after the other on a phone). */}
+      <div className="contents desk:grid desk:grid-cols-2 desk:gap-4 desk:items-start">
+      <div className="contents desk:block">
       <div className="text-[18px] font-semibold text-ink-muted leading-[1.25] mb-2.5">Google Drive</div>
       <div className="glass rounded-card p-4 mb-5">
         {driveError && <div className="text-[13px] font-semibold text-warning-text mb-2">{driveError}</div>}
@@ -185,9 +188,13 @@ export function AdminDashboard() {
         )}
       </div>
 
+      </div>
+      <div className="contents desk:block">
       <PaymentSheetAdmin onReconnect={connectDrive} reconnecting={connecting} />
+      </div>
+      </div>
 
-      <div className="grid grid-cols-2 gap-2.5 mb-5">
+      <div className="grid grid-cols-2 desk:grid-cols-4 desk:order-first gap-2.5 mb-5">
         <Link to="/admin/users" className="clay rounded-card p-3.5 text-left transition-transform duration-150 active:scale-[0.98]">
           <div className="text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums">
             {(overview?.userCounts.supervisor ?? 0) + (overview?.userCounts.accountant ?? 0)}
@@ -222,7 +229,7 @@ export function AdminDashboard() {
         <div className="text-[15px] text-ink-muted">No pending requests — you're all caught up.</div>
       )}
 
-      <div className="stagger flex flex-col gap-2.5">
+      <div className="stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:items-start">
         {pending.map((req) => (
           <div key={req.id} className="glass rounded-card p-4 ring-1 ring-warning-border/70">
             <div className="flex items-start gap-2.5">

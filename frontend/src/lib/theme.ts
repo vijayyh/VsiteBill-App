@@ -53,7 +53,7 @@ function apply() {
   if (state.accent === 'navy') delete root.dataset.accent
   else root.dataset.accent = state.accent
   // The browser bar / Android status bar colour follows the page.
-  const bar = dark ? '#0E141B' : getComputedStyle(root).getPropertyValue('--color-accent').trim() || '#1A3C5E'
+  const bar = dark ? '#0A0A0B' : getComputedStyle(root).getPropertyValue('--color-accent').trim() || '#1A3C5E'
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bar)
 }
 

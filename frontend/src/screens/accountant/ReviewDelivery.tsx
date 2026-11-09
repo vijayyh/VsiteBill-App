@@ -194,7 +194,7 @@ export function ReviewDelivery() {
         <PageTabs tabs={tabs} value={tab} onChange={showTab} />
       </ScreenHeader>
 
-      <div className="flex-grow px-5 pt-2 pb-4 flex flex-col gap-4" hidden={tab !== 'payment'}>
+      <div className="flex-grow px-5 pt-2 pb-4 flex flex-col gap-4 desk:grid desk:grid-cols-2 desk:items-start desk:content-start" hidden={tab !== 'payment'}>
         <PayingCard
           delivery={delivery}
           onSaved={() => {
@@ -212,13 +212,18 @@ export function ReviewDelivery() {
         />
       </div>
 
-      <div className="flex-grow px-5 pt-2 pb-4 flex flex-col gap-4" hidden={tab !== 'bill'}>
+      {/* Desktop view: the photo stays on the left while the details are checked on the right. */}
+      <div
+        className="flex-grow px-5 pt-2 pb-4 flex flex-col gap-4 desk:grid desk:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] desk:gap-5 desk:items-start"
+        hidden={tab !== 'bill'}
+      >
+        <div className="contents desk:block desk:sticky desk:top-[140px]">
         <Card className="p-1.5">
           <button
             type="button"
             onClick={() => delivery.photoUrl && setViewerOpen(true)}
             aria-label="View bill photo"
-            className="relative block w-full aspect-[4/3] rounded-[14px] bg-camera-bg overflow-hidden"
+            className="relative block w-full aspect-[4/3] desk:aspect-[3/4] desk:max-h-[calc(100vh-240px)] rounded-[14px] bg-camera-bg overflow-hidden"
           >
             {delivery.photoUrl ? (
               <AuthImage src={delivery.photoUrl} className="w-full h-full object-cover" />
@@ -263,6 +268,9 @@ export function ReviewDelivery() {
           </div>
           {driveError && <div className="text-[13px] font-semibold text-warning-text px-2.5 pb-1.5">{driveError}</div>}
         </Card>
+        </div>
+
+        <div className="contents desk:flex desk:flex-col desk:gap-4">
 
         <Card className="p-4">
           <div className="flex items-center gap-2">
@@ -389,6 +397,7 @@ export function ReviewDelivery() {
         </div>
 
         <BillHistory history={historyData?.changes} />
+        </div>
       </div>
 
       <div className="sticky bottom-0 z-10 px-3 pb-[calc(0.75rem+var(--safe-bottom))] pt-2" hidden={tab !== 'bill'}>

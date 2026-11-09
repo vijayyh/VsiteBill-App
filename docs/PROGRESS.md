@@ -7,7 +7,12 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: end of 2026-11-06 (new laptop). Read this block first; the dated notes under "Earlier notes"
+_Last updated: 2026-11-09 (new laptop): Desktop view for office/admin, mouse scrolling of sideways
+strips, black dark mode are on `main` (see the Session log). The block below is from 2026-11-06/07.
+**Next:** APK 2.5.9 for the black dark mode when the user asks; converting live Drive bills to PDF
+needs the user's admin login in the browser; OCR plan on hold.
+
+_Previously: end of 2026-11-06 (new laptop). Read this block first; the dated notes under "Earlier notes"
 are history._
 
 ### Current state (end of 2026-11-06; typography update 2026-11-07)
@@ -440,6 +445,33 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-09 — Desktop view for office and admin; mouse scrolling; black dark mode (new laptop)
+
+- **Desktop view (website only, same URL):** `lib/layout.ts` picks Phone view (the phone column, as
+  always) or Desktop view (left sidebar `DesktopNav` instead of the bottom bar, content up to
+  1180 px). Automatic = Desktop view for office and admin on a screen ≥ 1024 px; supervisors and
+  phones get Phone view. Switch: "Desktop view" button (top right, PC only) / "Phone view" in the
+  sidebar / Profile → Appearance → Layout (shown only on screens ≥ 768 px). Never Desktop view below
+  768 px or logged out. Saved per device (`siteverify.layout`).
+- Screens use `desk:` Tailwind classes (apply only under `<html data-layout="desktop">`), so Phone
+  view can't change. Office: Home (counters row, review banner + Drive card side by side, 2-column
+  latest bills), Review / Payments / project bills / Projects in 2 columns (Projects 3 on a wide
+  screen), **a bill opens with its photo on the left (stays in view) and the details on the right**;
+  Payment tab side by side. Admin: Overview counters in one row on top, Drive + Payment sheet side by
+  side, requests in 2 columns; Users, Projects, Bills in 2 columns; Add user / Add project forms
+  ≤ 560 px. Supervisor's add-bill sheet centres over the content in Desktop view.
+- **Sideways strips on a PC** (`lib/useSideScroll.ts`): mouse wheel moves one card per notch (page
+  scrolls on at the ends), mouse drag (no accidental tap after a drag). Project strips, filter tabs,
+  page thumbnails. Touch untouched.
+- **Dark mode is neutral black** (was bluish navy), web and phone app: `#0a0a0b` page, `#161618`
+  cards; accent colours unchanged; light mode unchanged.
+- Checked locally: every office/admin/supervisor screen in Desktop view (no crash, no console
+  errors), light + dark, phone size unchanged (no switch, bottom bar), Profile Layout menu, real
+  mouse wheel and drag. Found and fixed: drag could throw when the button was already released;
+  supervisor project cards were too wide in Desktop view. Tests 291 passed; web lint (no new
+  warnings) and build; native tsc + expo lint. Test bill (no photo, never uploaded) deleted.
+- **Phone app needs a new APK (2.5.9)** for the black dark mode; not built.
 
 ### 2026-11-07 (evening) — Drive: one PDF per bill; old bills converted (new laptop)
 

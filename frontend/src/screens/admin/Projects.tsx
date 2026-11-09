@@ -166,14 +166,14 @@ export function AdminProjects() {
       {!showForm && (
         <button
           onClick={() => setShowForm(true)}
-          className="w-full py-3 rounded-full glass text-ink text-[15px] font-semibold mb-4"
+          className="w-full desk:w-auto desk:self-start desk:px-8 py-3 rounded-full glass text-ink text-[15px] font-semibold mb-4"
         >
           + Add project
         </button>
       )}
 
       {showForm && (
-        <form onSubmit={submit} className="glass rounded-card p-4 mb-4 flex flex-col gap-3">
+        <form onSubmit={submit} className="glass rounded-card p-4 mb-4 flex flex-col gap-3 desk:max-w-[560px]">
           <div>
             <label className="text-[12.5px] font-semibold text-label mb-1 block" htmlFor="new-code">
               Project code
@@ -226,7 +226,7 @@ export function AdminProjects() {
         </form>
       )}
 
-      <div className="stagger flex flex-col gap-2.5">
+      <div className="stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:items-start">
         {projects.map((project) => (
           <ProjectRow key={project.id} project={project} onSaved={refetch} />
         ))}

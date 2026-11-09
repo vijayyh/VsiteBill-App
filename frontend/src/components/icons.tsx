@@ -251,6 +251,16 @@ export function IconInfo(props: IconProps) {
   )
 }
 
+export function IconMonitor(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="2" y="4" width="20" height="13" rx="2" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+    </svg>
+  )
+}
+
 export function IconPhone(props: IconProps) {
   return (
     <svg {...base(props)}>

@@ -124,8 +124,8 @@ export function ProjectGallery() {
         <FilterTabs tabs={tabs} value={filter} onChange={setFilter} />
       </div>
 
-      <div className="px-5 pt-3 pb-8 stagger flex flex-col gap-2.5">
-        {loading && <div className="text-[15px] text-ink-muted text-center mt-4">Loading bills…</div>}
+      <div className="px-5 pt-3 pb-8 stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:items-start">
+        {loading && <div className="text-[15px] text-ink-muted text-center mt-4 desk:col-span-2">Loading bills…</div>}
         {!loading && visible.length === 0 && (
           <EmptyState icon={IconBill} title={EMPTY[filter].title} body={EMPTY[filter].body} />
         )}

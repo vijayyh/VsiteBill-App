@@ -47,8 +47,8 @@ export function AdminDeliveries() {
         <FilterTabs tabs={tabs} value={filter} onChange={setFilter} />
       </div>
 
-      <div className="stagger flex flex-col gap-2.5 mt-3">
-        {loading && <div className="text-[15px] text-ink-muted text-center mt-4">Loading bills…</div>}
+      <div className="stagger flex flex-col gap-2.5 mt-3 desk:grid desk:grid-cols-2 desk:items-start">
+        {loading && <div className="text-[15px] text-ink-muted text-center mt-4 desk:col-span-2">Loading bills…</div>}
         {!loading && visible.length === 0 && (
           <EmptyState icon={IconBill} title={q ? 'No bills match your search' : 'No bills here yet'} />
         )}

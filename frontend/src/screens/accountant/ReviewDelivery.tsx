@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 import { AuthImage } from '../../components/AuthImage'
+import { BillPhotoPanel } from '../../components/BillPhotoPanel'
 import { BillHistory } from '../../components/BillHistory'
 import { PayingCard } from '../../components/PayingCard'
 import { PaymentCard } from '../../components/PaymentCard'
-import { AmountsCard, ItemsEditor, MarkedLabel, NumbersOnly, ReadMark, SectionLabel } from '../../components/BillParts'
+import {
+  AmountsCard,
+  BillTypeSwitch,
+  ItemsEditor,
+  MarkedLabel,
+  NumbersOnly,
+  ReadMark,
+  SectionLabel,
+} from '../../components/BillParts'
 import { PhotoViewer } from '../../components/PhotoViewer'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { StatusBadge } from '../../components/StatusBadge'
@@ -30,7 +39,9 @@ import {
 } from '../../lib/bill'
 import { formatDateTime } from '../../lib/format'
 import { useGoBack } from '../../lib/goBack'
-import type { BillHistoryEntry, Delivery, Project } from '../../lib/types'
+import { useLayout } from '../../lib/layout'
+import { useSession } from '../../lib/session'
+import type { BillHistoryEntry, BillType, Delivery, Project } from '../../lib/types'
 
 type Tab = 'bill' | 'payment'
 
@@ -58,6 +69,7 @@ export function ReviewDelivery() {
   const goBack = useGoBack(backTo)
 
   const [vendor, setVendor] = useState('')
+  const [billType, setBillType] = useState<BillType>('goods')
   const [invoiceNumber, setInvoiceNumber] = useState('')
   const [billDate, setBillDate] = useState('')
   const [orderedQty, setOrderedQty] = useState('')
@@ -69,7 +81,10 @@ export function ReviewDelivery() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [showErrors, setShowErrors] = useState(false)
-  const [viewerOpen, setViewerOpen] = useState(false)
+  // The full-screen viewer, open on this page (null: closed).
+  const [viewerPage, setViewerPage] = useState<number | null>(null)
+  const { user } = useSession()
+  const desktop = useLayout(user?.role) === 'desktop'
   const [savingToDrive, setSavingToDrive] = useState(false)
   const [driveError, setDriveError] = useState<string | null>(null)
   // The bill and its payment are two tabs, so the payment form isn't more scrolling under the bill.
@@ -82,6 +97,7 @@ export function ReviewDelivery() {
   useEffect(() => {
     if (!delivery) return
     setVendor(delivery.vendor)
+    setBillType(delivery.billType ?? 'goods')
     setInvoiceNumber(delivery.invoiceNumber ?? '')
     setBillDate(delivery.billDate ?? '')
     setOrderedQty(delivery.ordered != null ? String(delivery.ordered) : '')
@@ -121,9 +137,15 @@ export function ReviewDelivery() {
 
   const missingFields: string[] = []
   if (!vendor.trim()) missingFields.push('vendor')
-  missingFields.push(...missingItemDetails(rows))
+  missingFields.push(...missingItemDetails(rows, billType))
   if (!orderedQty.trim()) missingFields.push('ordered quantity')
   if (!poNumber.trim()) missingFields.push('PO number')
+
+  // Workers belong to a service bill only: going back to a goods bill clears them.
+  function chooseBillType(type: BillType) {
+    setBillType(type)
+    if (type === 'goods') setRows((current) => current.map((row) => (row.workers ? { ...row, workers: '' } : row)))
+  }
 
   async function saveToDrive() {
     setSavingToDrive(true)
@@ -149,6 +171,7 @@ export function ReviewDelivery() {
     try {
       await api.patch(`/api/deliveries/${deliveryId}`, {
         vendor,
+        billType,
         items: itemsPayload(rows),
         ordered: orderedQty === '' ? null : Number(orderedQty),
         poNumber,
@@ -183,6 +206,41 @@ export function ReviewDelivery() {
       ? { text: 'text-warning-text', bg: 'bg-warning-bg', stroke: 'var(--color-warning-text)' }
       : { text: 'text-success-text', bg: 'bg-success-bg', stroke: 'var(--color-success-text)' }
 
+  // Under the photo: who sent it, when, and Drive.
+  const photoFooter = (
+    <>
+    <div className="flex items-center justify-between gap-2 px-2.5 pt-2.5 pb-1.5">
+      <div className="text-[12.5px] text-ink-muted min-w-0 truncate">
+        {delivery.uploadedBy ? `${delivery.uploadedBy} · ` : ''}
+        {formatDateTime(delivery.uploadedAt)}
+      </div>
+      {delivery.photoUrl &&
+        (delivery.driveFileId ? (
+          <a
+            href={delivery.driveWebViewLink ?? undefined}
+            target="_blank"
+            rel="noreferrer"
+            className="flex-shrink-0 flex items-center gap-1 text-[13px] font-semibold text-success-text bg-success-bg rounded-full px-2.5 py-1"
+          >
+            <IconCheck size={13} stroke="var(--color-success-text)" strokeWidth={2.5} />
+            In Drive ↗
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={saveToDrive}
+            disabled={savingToDrive}
+            className="flex-shrink-0 flex items-center gap-1 text-[13px] font-semibold text-accent-ink bg-info-bg rounded-full px-2.5 py-1 disabled:opacity-60"
+          >
+            <IconCloud size={13} stroke="var(--color-accent-ink)" />
+            {savingToDrive ? 'Saving…' : 'Save to Drive'}
+          </button>
+        ))}
+    </div>
+    {driveError && <div className="text-[13px] font-semibold text-warning-text px-2.5 pb-1.5">{driveError}</div>}
+    </>
+  )
+
   return (
     <div className="flex flex-col flex-grow text-ink">
       <ScreenHeader
@@ -214,19 +272,30 @@ export function ReviewDelivery() {
 
       {/* Desktop view: the photo stays on the left while the details are checked on the right. */}
       <div
-        className="flex-grow px-5 pt-2 pb-4 flex flex-col gap-4 desk:grid desk:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] desk:gap-5 desk:items-start"
+        className="flex-grow px-5 pt-2 pb-4 flex flex-col gap-4 desk:grid desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:gap-5 desk:items-start"
         hidden={tab !== 'bill'}
       >
         <div className="contents desk:block desk:sticky desk:top-[140px]">
+        {desktop && delivery.photoUrl ? (
+          <BillPhotoPanel pages={billPages(delivery)} onFullScreen={setViewerPage} footer={photoFooter} />
+        ) : (
         <Card className="p-1.5">
           <button
             type="button"
-            onClick={() => delivery.photoUrl && setViewerOpen(true)}
+            onClick={() => delivery.photoUrl && setViewerPage(0)}
             aria-label="View bill photo"
             className="relative block w-full aspect-[4/3] desk:aspect-[3/4] desk:max-h-[calc(100vh-240px)] rounded-[14px] bg-camera-bg overflow-hidden"
           >
             {delivery.photoUrl ? (
-              <AuthImage src={delivery.photoUrl} className="w-full h-full object-cover" />
+              <AuthImage
+                src={delivery.photoUrl}
+                className="w-full h-full object-cover"
+                failed={
+                  <span className="absolute inset-0 flex items-center justify-center px-6 text-center text-white/70 text-[14px]">
+                    The photo is not loading. Trying again…
+                  </span>
+                }
+              />
             ) : (
               <span className="absolute inset-0 flex items-center justify-center">
                 <IconCamera size={32} stroke="#8D9A9E" />
@@ -238,36 +307,9 @@ export function ReviewDelivery() {
               </span>
             )}
           </button>
-          <div className="flex items-center justify-between gap-2 px-2.5 pt-2.5 pb-1.5">
-            <div className="text-[12.5px] text-ink-muted min-w-0 truncate">
-              {delivery.uploadedBy ? `${delivery.uploadedBy} · ` : ''}
-              {formatDateTime(delivery.uploadedAt)}
-            </div>
-            {delivery.photoUrl &&
-              (delivery.driveFileId ? (
-                <a
-                  href={delivery.driveWebViewLink ?? undefined}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex-shrink-0 flex items-center gap-1 text-[13px] font-semibold text-success-text bg-success-bg rounded-full px-2.5 py-1"
-                >
-                  <IconCheck size={13} stroke="var(--color-success-text)" strokeWidth={2.5} />
-                  In Drive ↗
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={saveToDrive}
-                  disabled={savingToDrive}
-                  className="flex-shrink-0 flex items-center gap-1 text-[13px] font-semibold text-accent-ink bg-info-bg rounded-full px-2.5 py-1 disabled:opacity-60"
-                >
-                  <IconCloud size={13} stroke="var(--color-accent-ink)" />
-                  {savingToDrive ? 'Saving…' : 'Save to Drive'}
-                </button>
-              ))}
-          </div>
-          {driveError && <div className="text-[13px] font-semibold text-warning-text px-2.5 pb-1.5">{driveError}</div>}
+          {photoFooter}
         </Card>
+        )}
         </div>
 
         <div className="contents desk:flex desk:flex-col desk:gap-4">
@@ -297,7 +339,7 @@ export function ReviewDelivery() {
               <div className="text-[26px] font-bold leading-[1.15] tabular-nums mt-0.5">{orderedQty.trim() ? ordered : '—'}</div>
             </div>
             <div className="py-2.5">
-              <div className="text-[12px] text-ink-muted">Delivered</div>
+              <div className="text-[12px] text-ink-muted">{billType === 'service' ? 'Billed' : 'Delivered'}</div>
               <div className="text-[26px] font-bold leading-[1.15] tabular-nums mt-0.5">{deliveredTotal !== null ? delivered : '—'}</div>
             </div>
             <div className="py-2.5">
@@ -310,6 +352,8 @@ export function ReviewDelivery() {
             </div>
           </div>
         </Card>
+
+        <BillTypeSwitch value={billType} onChange={chooseBillType} mark={markFor('billType', billType, delivery.billType ?? 'goods')} />
 
         <div>
           <SectionLabel title="Bill" />
@@ -373,9 +417,11 @@ export function ReviewDelivery() {
           showErrors={showErrors}
           flagged={delivery.quantityLowConfidence}
           editedFields={earlier}
+          billType={billType}
         />
 
         <AmountsCard
+          rows={rows}
           amounts={amounts}
           marks={amountMarks}
           onChange={(key, value) => setAmounts((current) => ({ ...current, [key]: value }))}
@@ -425,7 +471,7 @@ export function ReviewDelivery() {
         </div>
       </div>
 
-      {viewerOpen && <PhotoViewer src={billPages(delivery)} onClose={() => setViewerOpen(false)} />}
+      {viewerPage !== null && <PhotoViewer src={billPages(delivery)} start={viewerPage} onClose={() => setViewerPage(null)} />}
     </div>
   )
 }

@@ -2,9 +2,10 @@ import { router, type Href } from 'expo-router'
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { formatDateTime, formatQty } from '../lib/format'
+import { PRIORITY_META } from '../lib/payments'
 import { STATUS_META } from '../lib/status'
 import { colors, edge, fonts, glass, radii, ring } from '../lib/theme'
-import type { AdminDelivery, DeliveryStatus } from '../lib/types'
+import type { AdminDelivery, BillType, DeliveryStatus, PaymentPriority } from '../lib/types'
 import { AuthImage } from './AuthImage'
 import { IconCloud } from './icons'
 import { T } from './T'
@@ -20,6 +21,31 @@ export function StatusBadge({ status }: { status: DeliveryStatus }) {
       <T size={13} weight={600} color={meta.text} numberOfLines={1}>
         {meta.label}
       </T>
+    </View>
+  )
+}
+
+/** A small "Service" tag for a service bill, and the payment priority, under a bill's item line. */
+function BillTags({ billType, priority }: { billType?: BillType | string; priority?: PaymentPriority | null }) {
+  if (billType !== 'service' && !priority) return null
+  const meta = priority ? PRIORITY_META[priority] : null
+  return (
+    <View style={styles.tags}>
+      {billType === 'service' ? (
+        <View style={[styles.tag, { backgroundColor: colors.infoBg }]}>
+          <T size={11} weight={600} color={colors.accentInk}>
+            Service
+          </T>
+        </View>
+      ) : null}
+      {meta ? (
+        <View style={[styles.tag, { backgroundColor: meta.bg }]}>
+          <View style={[styles.badgeDot, { backgroundColor: meta.dot }]} />
+          <T size={11} weight={600} color={meta.fg}>
+            {meta.label}
+          </T>
+        </View>
+      ) : null}
     </View>
   )
 }
@@ -49,7 +75,11 @@ export function BillSummary({
   byline,
   timestamp,
   inDrive = false,
+  billType,
+  priority,
 }: {
+  billType?: BillType | string
+  priority?: PaymentPriority | null
   vendor: string
   item: string
   badge: ReactNode
@@ -72,12 +102,13 @@ export function BillSummary({
           <T size={13} color={colors.inkMuted} numberOfLines={1} style={{ marginTop: 1 }}>
             {item || 'No item description'}
           </T>
+          <BillTags billType={billType} priority={priority} />
         </View>
         {badge}
       </View>
 
       <View style={styles.stats}>
-        <Stat label="Delivered" value={formatQty(delivered)} warn={mismatch} />
+        <Stat label={billType === 'service' ? 'Days / hrs' : 'Delivered'} value={formatQty(delivered)} warn={mismatch} />
         {ordered !== undefined ? <Stat label="Ordered" value={formatQty(ordered)} /> : null}
         <Stat label="PO no." value={poNumber || '—'} />
       </View>
@@ -138,6 +169,7 @@ export function BillRow({
           </T>
           {bill.driveFileId ? <IconCloud size={11} stroke={colors.successText} /> : null}
         </View>
+        <BillTags billType={bill.billType} priority={bill.paymentPriority} />
       </View>
       <View style={styles.rowRight}>
         <StatusBadge status={bill.status} />
@@ -188,4 +220,6 @@ const styles = StyleSheet.create({
   },
   rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   rowRight: { alignItems: 'flex-end', gap: 4, flexShrink: 0 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radii.full, paddingHorizontal: 8, paddingVertical: 1 },
 })

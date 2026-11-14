@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { AuthImage } from './AuthImage'
+import { PriorityTag, ServiceTag } from './BillSummary'
 import { StatusBadge } from './StatusBadge'
 import { IconCloud } from './icons'
 import { formatDateTime, formatQty } from '../lib/format'
@@ -34,6 +35,12 @@ export function BillRow({ bill, to, showThumb = false, showUploader = false, fro
           </span>
           {bill.driveFileId && <IconCloud size={11} stroke="var(--color-success-text)" />}
         </div>
+        {(bill.billType === 'service' || bill.paymentPriority) && (
+          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+            <ServiceTag billType={bill.billType} />
+            <PriorityTag priority={bill.paymentPriority} />
+          </div>
+        )}
       </div>
       <div className="flex flex-col items-end gap-1 flex-shrink-0">
         <StatusBadge status={bill.status} />

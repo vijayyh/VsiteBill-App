@@ -33,7 +33,7 @@ def test_a_bill_with_several_items_and_its_amounts(client, login):
     assert res.status_code == 201
     bill = res.get_json()["delivery"]
     assert [i["description"] for i in bill["items"]] == ["M-10", "M-45", "M-60"]
-    assert bill["items"][0] == THREE_GRADES[0]
+    assert bill["items"][0] == {**THREE_GRADES[0], "workers": None}  # workers: service bills only
     # The summary the lists show and the office compares with the PO.
     assert bill["item"] == "M-10, M-45, M-60"
     assert bill["delivered"] == 85.5
@@ -47,7 +47,7 @@ def test_a_bill_with_several_items_and_its_amounts(client, login):
 def test_a_bill_from_an_app_without_the_items_table_gets_one_row(client, login):
     bill = upload_bill(client, login("supervisor")).get_json()["delivery"]
     assert bill["items"] == [
-        {"description": "OPC 53, 50kg bags", "quantity": 480, "unit": None, "rate": None, "amount": None}
+        {"description": "OPC 53, 50kg bags", "quantity": 480, "unit": None, "rate": None, "amount": None, "workers": None}
     ]
     assert bill["delivered"] == 480
 
@@ -107,7 +107,7 @@ def test_editing_the_single_item_the_old_way_keeps_its_row_in_step(client, login
         f"/api/deliveries/{bill['id']}", json={"item": "OPC 53 cement", "delivered": 470}, headers=login("accountant")
     )
     saved = res.get_json()["delivery"]
-    assert saved["items"] == [{"description": "OPC 53 cement", "quantity": 470, "unit": None, "rate": None, "amount": None}]
+    assert saved["items"] == [{"description": "OPC 53 cement", "quantity": 470, "unit": None, "rate": None, "amount": None, "workers": None}]
 
 
 def test_supervisors_still_cant_edit_items(client, login):

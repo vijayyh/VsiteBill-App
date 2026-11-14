@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { SectionLabel } from './BillParts'
+import { PriorityPicker } from './PriorityPicker'
 import { Card } from './ui'
 import { api, ApiError } from '../lib/api'
 import { formatDateTime } from '../lib/format'
-import { PRIORITIES, PRIORITY_META, formatDay } from '../lib/payments'
+import { formatDay } from '../lib/payments'
 import type { Delivery, PaymentPriority } from '../lib/types'
 
-/** The office's payment priority and due date for a bill, saved as soon as they change (on the
- * review screen's Payment tab). They decide the bill's place in the Payments queue. */
+/** How soon the bill should be paid (chosen by the supervisor when sending it) and the due date
+ * that gives, on the review screen's Payment tab. The office can change the priority; it's saved
+ * at once and moves the due date. They decide the bill's place in the Payments queue. */
 export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved: () => void }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -27,8 +29,6 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
     }
   }
 
-  const options: (PaymentPriority | null)[] = [...PRIORITIES, null]
-
   return (
     <div>
       <SectionLabel title="Paying" />
@@ -43,61 +43,24 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
         ) : null}
 
         <div>
-          <div className="text-[13px] font-semibold text-label mb-2">Payment priority</div>
-          <div role="radiogroup" aria-label="Payment priority" className="flex flex-wrap gap-2">
-            {options.map((option) => {
-              const meta = PRIORITY_META[option ?? 'none']
-              const active = option === priority
-              return (
-                <button
-                  key={option ?? 'none'}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  disabled={saving}
-                  onClick={() => !active && void save({ paymentPriority: option })}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-bold ring-1 transition-colors ${
-                    active ? `${meta.bg} ${meta.text} ring-current` : 'bg-card/80 text-ink-muted ring-line/[0.06]'
-                  }`}
-                >
-                  <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
-                  {meta.label}
-                </button>
-              )
-            })}
+          <div className="flex items-baseline justify-between gap-2 mb-2">
+            <div className="text-[13px] font-semibold text-label">Payment priority</div>
+            {!priority && <div className="text-[12.5px] text-ink-faint">Not chosen yet</div>}
           </div>
+          <PriorityPicker value={priority} onChange={(next) => void save({ paymentPriority: next })} disabled={saving} />
         </div>
 
-        <div>
-          <label htmlFor="due-date" className="text-[13px] font-semibold text-label mb-2 block">
-            Due date
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              id="due-date"
-              type="date"
-              value={delivery.dueDate ?? ''}
-              disabled={saving}
-              onChange={(e) => e.target.value && void save({ dueDate: e.target.value })}
-              className="flex-grow rounded-full border border-border bg-surface px-4 py-2.5 text-[15px] text-ink"
-            />
-            {!delivery.dueDateDefault && delivery.billDate && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void save({ dueDate: null })}
-                className="text-[13px] font-semibold text-accent-ink whitespace-nowrap"
-              >
-                Use default
-              </button>
-            )}
+        <div className="rounded-[14px] bg-card/60 ring-1 ring-card px-3.5 py-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="text-[13px] font-semibold text-label">Due date</div>
+            <div className="text-[15px] font-semibold tabular-nums">{formatDay(delivery.dueDate ?? null)}</div>
           </div>
-          <div className="text-[12.5px] text-ink-faint mt-1.5 px-1">
+          <div className="text-[12.5px] text-ink-faint mt-1">
             {delivery.dueDateDefault
-              ? `Default: the bill date (${formatDay(delivery.billDate)}) + 30 days. Change it if the bill says otherwise.`
+              ? `The bill date (${formatDay(delivery.billDate)}) + 30 days.`
               : delivery.dueDate
-                ? 'Set by the office.'
-                : 'No bill date, so no default due date: enter one.'}
+                ? 'Worked out from the priority, from the day it was chosen.'
+                : 'No bill date yet, so no due date: choose a priority, or fill in the bill date.'}
           </div>
         </div>
         {error && <div className="text-[13.5px] font-semibold text-warning-text">{error}</div>}

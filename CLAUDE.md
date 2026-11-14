@@ -163,6 +163,13 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   (`<html data-layout="desktop">`), so Phone view stays exactly as it was: never change a phone class
   for desktop, add a `desk:` one. In 2-column grids, wide items (notices, empty states, loading)
   get `desk:col-span-2`. Check new screens in both views. The phone app has no Desktop view.
+- **Bill type and payment priority (2026-11-14):** a bill is `goods` or `service`
+  (`deliveries.bill_type`; service rows also have `workers`). The supervisor picks the payment
+  priority when sending; it's stored as critical/high/medium/low but shown as Urgent / This week /
+  This month / Later, and it sets `due_date` (`bills.due_date_for`). Sending stays lenient: an
+  unknown type or priority is dropped, never refused.
+- **Photo outages:** if the bucket fails, `/uploads/<key>` answers 503 and the apps retry. Check
+  the bucket itself (a GetObject from the local backend) before suspecting the app.
 - **Native gradients:** never switch `experimental_backgroundImage` on and off on an existing view
   (e.g. `active ? gradient : undefined`): Android crashes (`IllegalArgumentException` in
   `LinearGradient`, RN 0.86). Put the gradient on its own child layer that is mounted/unmounted.

@@ -1,16 +1,19 @@
 """A bill's details beyond its photo: its goods (one row each, any number of rows) and what it says
 about money. Shared by sending a bill and by the office editing it."""
 
+import calendar
 import json
 import math
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .models import DeliveryItem
 
 MAX_ITEMS = 50
-ITEM_NUMBERS = ("quantity", "rate", "amount")
-ROW_FIELDS = ("description", "quantity", "unit", "rate", "amount")
+ITEM_NUMBERS = ("workers", "quantity", "rate", "amount")
+ROW_FIELDS = ("description", "workers", "quantity", "unit", "rate", "amount")
+# What a bill is for. A service bill's rows are work done: workers × days (or hours) × rate.
+BILL_TYPES = ("goods", "service")
 # Digits with at most one decimal point. Commas and spaces are allowed as grouping ("1,750.94");
 # anything else ("1e5", "12abc", "₹10", "-5") is not a number a bill would print.
 PLAIN_NUMBER = re.compile(r"^(?:\d+\.?\d*|\.\d+)$")
@@ -71,21 +74,43 @@ def bill_date(value, name="The bill date"):
     raise BillError(f"{name} must be a date like 2026-08-31")
 
 
-# How urgently the office wants a bill paid, most urgent first. Left empty, it's "Unassigned".
+# How soon a bill should be paid, most urgent first. Left empty, it's "Unassigned". The supervisor
+# picks one when sending the bill; the office sees it and can change it. The stored names are the
+# original ones (so apps from before the renaming keep working); people see PRIORITY_LABELS.
 PRIORITIES = ("critical", "high", "medium", "low")
+PRIORITY_LABELS = {"critical": "Urgent", "high": "This Week", "medium": "This Month", "low": "Later"}
+
+
+def due_date_for(priority, today):
+    """The due date a priority means, counted from the day it's chosen: Urgent is due that day,
+    This Week on its Sunday, This Month on its last day. Later (or none) has no date of its own:
+    the bill is then due on its bill date + the credit period, as before."""
+    if priority == "critical":
+        return today
+    if priority == "high":
+        return today + timedelta(days=6 - today.weekday())
+    if priority == "medium":
+        return today.replace(day=calendar.monthrange(today.year, today.month)[1])
+    return None
 
 
 def priority(value):
     if value is None or value == "":
         return None
     if value not in PRIORITIES:
-        raise BillError("Payment priority must be Critical, High, Medium or Low")
+        raise BillError("Payment priority must be Urgent, This Week, This Month or Later")
+    return value
+
+
+def bill_type(value):
+    if value not in BILL_TYPES:
+        raise BillError("The bill type must be goods or service")
     return value
 
 
 def items(value):
-    """The goods rows: a list (or its JSON text) of {description, quantity, unit, rate, amount}.
-    Completely empty rows are dropped."""
+    """The bill's rows: a list (or its JSON text) of {description, quantity, unit, rate, amount}
+    and, on a service bill, workers. Completely empty rows are dropped."""
     if isinstance(value, str):
         try:
             value = json.loads(value) if value.strip() else []
@@ -126,6 +151,7 @@ def snapshot(delivery):
     """The bill's values as people see them, to compare before and after a save."""
     return {
         "vendor": delivery.vendor or None,
+        "billType": delivery.bill_type or "goods",
         "invoiceNumber": delivery.invoice_number,
         "billDate": delivery.bill_date.isoformat() if delivery.bill_date else None,
         "poNumber": delivery.po_number or None,

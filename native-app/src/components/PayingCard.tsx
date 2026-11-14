@@ -2,15 +2,16 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { api, ApiError } from '../lib/api'
 import { formatDateTime } from '../lib/format'
-import { PRIORITIES, PRIORITY_META, formatDay } from '../lib/payments'
-import { colors, line, ring, surface } from '../lib/theme'
+import { formatDay } from '../lib/payments'
+import { colors, edge, ring, surface } from '../lib/theme'
 import type { Delivery, PaymentPriority } from '../lib/types'
-import { DateField, SectionLabel } from './BillParts'
+import { PriorityPicker, SectionLabel } from './BillParts'
 import { T } from './T'
-import { Card, Tap } from './ui'
+import { Card } from './ui'
 
-// Same as the web app's Paying card (frontend/src/components/PayingCard.tsx): the office's payment
-// priority and due date for a bill, saved as soon as they change.
+// Same as the web app's Paying card (frontend/src/components/PayingCard.tsx): how soon the bill
+// should be paid (chosen by the supervisor when sending it) and the due date that gives. The
+// office can change the priority; it's saved at once and moves the due date.
 export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved: () => void }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -29,8 +30,6 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
       setSaving(false)
     }
   }
-
-  const options: (PaymentPriority | null)[] = [...PRIORITIES, null]
 
   return (
     <View>
@@ -54,58 +53,35 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
         ) : null}
 
         <View>
-          <T size={13} weight={600} color={colors.label} style={{ marginBottom: 8 }}>
-            Payment priority
-          </T>
-          <View accessibilityRole="radiogroup" style={styles.options}>
-            {options.map((option) => {
-              const meta = PRIORITY_META[option ?? 'none']
-              const active = option === priority
-              return (
-                <Tap
-                  key={option ?? 'none'}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active, disabled: saving }}
-                  disabled={saving}
-                  onPress={() => !active && void save({ paymentPriority: option })}
-                  style={[styles.option, active ? { backgroundColor: meta.bg, ...ring(1, meta.fg) } : null]}
-                >
-                  <View style={[styles.dot, { backgroundColor: meta.dot }]} />
-                  <T size={13.5} weight={600} color={active ? meta.fg : colors.inkMuted}>
-                    {meta.label}
-                  </T>
-                </Tap>
-              )
-            })}
-          </View>
-        </View>
-
-        <View>
-          <DateField
-            label={
-              <T size={13} weight={600} color={colors.label}>
-                Due date
-              </T>
-            }
-            value={delivery.dueDate ?? ''}
-            onChange={(value) => value && void save({ dueDate: value })}
-          />
-          <View style={styles.dueFoot}>
-            <T size={12.5} lh={1.4} color={colors.inkFaint} style={{ flex: 1 }}>
-              {delivery.dueDateDefault
-                ? `Default: the bill date (${formatDay(delivery.billDate)}) + 30 days. Change it if the bill says otherwise.`
-                : delivery.dueDate
-                  ? 'Set by the office.'
-                  : 'No bill date, so no default due date: enter one.'}
+          <View style={styles.priorityHead}>
+            <T size={13} weight={600} color={colors.label}>
+              Payment priority
             </T>
-            {!delivery.dueDateDefault && delivery.billDate ? (
-              <Tap disabled={saving} onPress={() => void save({ dueDate: null })} hitSlop={8}>
-                <T size={13} weight={600} color={colors.accentInk}>
-                  Use default
-                </T>
-              </Tap>
+            {!priority ? (
+              <T size={12.5} color={colors.inkFaint}>
+                Not chosen yet
+              </T>
             ) : null}
           </View>
+          <PriorityPicker value={priority} onChange={(next) => void save({ paymentPriority: next })} disabled={saving} />
+        </View>
+
+        <View style={styles.due}>
+          <View style={styles.dueTop}>
+            <T size={13} weight={600} color={colors.label}>
+              Due date
+            </T>
+            <T size={15} weight={600} style={{ fontVariant: ['tabular-nums'] }}>
+              {formatDay(delivery.dueDate ?? null)}
+            </T>
+          </View>
+          <T size={12.5} lh={1.4} color={colors.inkFaint} style={{ marginTop: 4 }}>
+            {delivery.dueDateDefault
+              ? `The bill date (${formatDay(delivery.billDate)}) + 30 days.`
+              : delivery.dueDate
+                ? 'Worked out from the priority, from the day it was chosen.'
+                : 'No bill date yet, so no due date: choose a priority, or fill in the bill date.'}
+          </T>
         </View>
         {error ? (
           <T size={13.5} weight={600} color={colors.warningText}>
@@ -118,17 +94,7 @@ export function PayingCard({ delivery, onSaved }: { delivery: Delivery; onSaved:
 }
 
 const styles = StyleSheet.create({
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: surface(0.8),
-    ...ring(1, line(0.06)),
-  },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  dueFoot: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 6, paddingHorizontal: 4 },
+  priorityHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 8 },
+  due: { borderRadius: 14, backgroundColor: surface(0.6), ...ring(1, edge(1)), paddingHorizontal: 14, paddingVertical: 10 },
+  dueTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
 })

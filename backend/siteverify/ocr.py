@@ -301,6 +301,8 @@ OTHER_DATE = re.compile(r"(?:\bP\.?\s?O\.?|ORDER|ACK|DUE|DELIVERY|SUPPLY)\s*$", 
 DATE_LIKE = re.compile(r"^\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}$")
 MONTHS = {m: i for i, m in enumerate(["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"], 1)}
 QTY_HEADER = re.compile(r"^(?:QTY|QUANTITY|QNTY|QUANT)\b", re.I)
+# A service bill (labour, hire) counts days or hours instead: used only when there is no Qty heading.
+TIME_HEADER = re.compile(r"^(?:DAYS?|MAN\s*-?\s*DAYS?|HOURS?|HRS|SHIFTS?)\b", re.I)
 TOTAL_ROW = re.compile(r"\b(?:TOTAL|SUB\s*TOTAL|GRAND)\b", re.I)
 # Vision often reads the rupee sign as R, Z, ? or `.
 CURRENCY = re.compile(r"^(?:₹|RS\.?|INR|R|Z|\?|`)\s*(?=\d)", re.I)
@@ -390,7 +392,14 @@ def parse_page(page: Page, printed_amounts: set | None = None) -> dict:
     fields["poNumber"] = _po_number(page)
     if rows:
         fields["items"] = _field(
-            [{**{key: row[key] for key in ROW_KEYS}, "confidence": round(row["confidence"], 3)} for row in rows],
+            [
+                {
+                    **{key: row[key] for key in ROW_KEYS},
+                    **({"workers": row["workers"]} if row.get("workers") is not None else {}),
+                    "confidence": round(row["confidence"], 3),
+                }
+                for row in rows
+            ],
             min(row["confidence"] for row in rows),
         )
         named = [row for row in rows if row["description"]]
@@ -735,10 +744,15 @@ class Table:
 
 def _column_kind(text):
     t = text.upper()
-    if re.search(r"\b(?:DESCRIPTION|PARTICULARS|ITEMS?|MATERIALS?|GOODS|PRODUCTS?)\b", t):
+    if re.search(r"\b(?:DESCRIPTION|PARTICULARS|ITEMS?|MATERIALS?|GOODS|PRODUCTS?|SERVICES?)\b", t):
         return "desc"
     if re.search(r"\b(?:QTY|QUANTITY|QNTY|QUANT)\b", t):
         return "qty"
+    # "No. of Workers", "Labour", "Persons" on a service bill (not "Labour Charges" or "Labour Rate").
+    if re.search(r"\b(?:WORKERS?|LABOU?RS?|LABOU?RERS?|PERSONS?|MANPOWER)\b", t) and not re.search(
+        r"\b(?:AMOUNT|AMT|VALUE|RATE|PRICE|CHARGES?|TOTAL)\b", t
+    ):
+        return "workers"
     if re.search(r"\b(?:C?GST|SGST|IGST|UTGST|TAX|CESS)\b", t):
         if re.search(r"\bTYPE\b", t):
             return "tax_type"
@@ -818,6 +832,18 @@ def _goods_table(page):
     # A heading is a word on its own ("Qty"), not a label with its value after it ("Qty: 20").
     headings = [w for line in page.lines if not QTY_LABEL.search(line.text) for w in line.words]
     qty_header = next((w for w in headings if QTY_HEADER.match(w.text)), None)
+    if not qty_header:
+        # No Qty column: a service bill's table counts days or hours, read the same way. The heading
+        # must sit level with a description heading, so "30 Days" of credit isn't taken for a table.
+        named = [w for w in headings if DESC_HEADER_WORD.match(w.text)]
+        qty_header = next(
+            (
+                w
+                for w in headings
+                if TIME_HEADER.match(w.text) and any(abs(d.cy - w.cy) <= 1.5 * max(d.h, w.h) for d in named)
+            ),
+            None,
+        )
     if not qty_header:
         return None
     h = qty_header.h
@@ -1012,6 +1038,9 @@ def _goods_table(page):
             # "480 Bags" in the quantity cell itself.
             unit_words = [w for w in cell(qty_col, value, tilt) if w is not value and _to_number(w.text) is None][:1]
         rate = money_in(by_kind.get("rate"), value, tilt)
+        workers = next(
+            (n for n in (_to_number(w.text) for w in cell(by_kind.get("workers"), value, tilt)) if n is not None), None
+        )
         amount = money_in(by_kind.get("amount"), value, tilt)
         line_total = money_in(by_kind.get("line_total"), value, tilt)
         if amount is None and not any(k.startswith("tax") for k in by_kind):
@@ -1020,6 +1049,7 @@ def _goods_table(page):
         rows.append(
             {
                 "description": description,
+                "workers": workers,
                 "quantity": _to_number(value.text),
                 "unit": _clean(_join(unit_words))[:20] or None,
                 "rate": rate and rate[0],
@@ -1056,7 +1086,7 @@ def _goods_table(page):
     return Table(columns=columns, rows=rows, totals=totals, top=top, bottom=end, slope=foot_slope)
 
 
-DESC_HEADER_WORD = re.compile(r"^(?:DESCRIPTION|PARTICULARS|ITEMS?|MATERIALS?|GOODS|PRODUCTS?)\b", re.I)
+DESC_HEADER_WORD = re.compile(r"^(?:DESCRIPTION|PARTICULARS|ITEMS?|MATERIALS?|GOODS|PRODUCTS?|SERVICES?)\b", re.I)
 # Lines inside a goods table that carry an amount but are not something bought.
 NOT_A_CHARGE = re.compile(r"\b(?:ROUND(?:ED|ING)?\s*OFF|DISCOUNT|LESS|TOTAL|C?GST|SGST|IGST|UTGST|TAX|CESS|ADVANCE)\b", re.I)
 

@@ -143,6 +143,10 @@ class Delivery(db.Model):
     vendor = db.Column(db.String(200), nullable=False, default="")
     item = db.Column(db.String(300), nullable=False, default="")
     status = db.Column(db.String(20), nullable=False, default="PENDING")  # PENDING | REVIEW | MATCHED
+    # What the bill is for: "goods" (materials delivered) or "service" (labour, hire, repairs).
+    # The supervisor says which when sending; the office can correct it. A service bill's rows
+    # also carry a number of workers, and their quantity is days or hours.
+    bill_type = db.Column(db.String(10), nullable=False, default="goods", server_default="goods")
 
     po_number = db.Column(db.String(50), nullable=True)
     ordered = db.Column(db.Float, nullable=True)
@@ -190,6 +194,7 @@ class Delivery(db.Model):
             "vendor": self.vendor,
             "item": self.item,
             "status": self.status,
+            "billType": self.bill_type,
             "poNumber": self.po_number,
             "ordered": self.ordered,
             "delivered": self.delivered,
@@ -232,7 +237,8 @@ class Delivery(db.Model):
 
 
 class DeliveryItem(db.Model):
-    """One line of goods on a bill."""
+    """One line of a bill: goods, or (on a service bill) a piece of work, where `quantity` is
+    the days or hours and `workers` how many people."""
 
     __tablename__ = "delivery_items"
 
@@ -244,10 +250,12 @@ class DeliveryItem(db.Model):
     unit = db.Column(db.String(20), nullable=True)
     rate = db.Column(db.Float, nullable=True)
     amount = db.Column(db.Float, nullable=True)
+    workers = db.Column(db.Float, nullable=True)  # service bills only
 
     def to_dict(self):
         return {
             "description": self.description,
+            "workers": self.workers,
             "quantity": self.quantity,
             "unit": self.unit,
             "rate": self.rate,

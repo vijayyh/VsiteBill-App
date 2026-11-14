@@ -48,6 +48,20 @@ def test_missing_bucket_photo_is_404(app, client, login, monkeypatch):
     assert client.get("/uploads/gone.jpg", headers=login("accountant")).status_code == 404
 
 
+def test_failing_bucket_is_503_not_a_crash(app, client, login, monkeypatch):
+    # The bucket answering with an error of its own is a passing fault: the apps retry on 503.
+    class BrokenBucket:
+        def get_object(self, Bucket, Key):
+            raise ClientError({"Error": {"Code": "InternalError", "Message": "Internal Server Error"}}, "GetObject")
+
+    use_bucket(app, monkeypatch, {})
+    monkeypatch.setattr(storage, "_client", lambda: BrokenBucket())
+    res = client.get("/uploads/abc.jpg", headers=login("accountant"))
+    assert res.status_code == 503
+    assert res.headers["Retry-After"] == "5"
+    assert "error" in res.get_json()
+
+
 def test_bucket_photo_needs_a_login(app, client, monkeypatch):
     use_bucket(app, monkeypatch, {"abc.jpg": PHOTO_BYTES})
     assert client.get("/uploads/abc.jpg").status_code == 401

@@ -90,10 +90,20 @@ export async function fetchAuthedImageUrl(path: string): Promise<string> {
   const headers = new Headers()
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
-  const res = await fetch(`${API_BASE}${path}`, { headers })
-  checkLoginRefused(res, path, token)
-  if (!res.ok) throw new ApiError(res.status, `Could not load image (${res.status})`)
-  return URL.createObjectURL(await res.blob())
+  // The photo store can fail for a moment (the server then answers 503, or 500 on older servers),
+  // and a weak signal drops requests: try three times before giving up.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(`${API_BASE}${path}`, { headers })
+      checkLoginRefused(res, path, token)
+      if (!res.ok) throw new ApiError(res.status, `Could not load image (${res.status})`)
+      return URL.createObjectURL(await res.blob())
+    } catch (err) {
+      const passing = !(err instanceof ApiError) || err.status >= 500
+      if (!passing || attempt >= 2) throw err
+      await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)))
+    }
+  }
 }
 
 /**

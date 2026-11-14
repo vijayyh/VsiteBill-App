@@ -68,6 +68,8 @@ export default function AdminDeliveries() {
               style={{ flex: 1, minWidth: 0 }}
             >
               <BillSummary
+                billType={bill.billType}
+                priority={bill.paymentPriority}
                 vendor={bill.vendor}
                 item={`${bill.project.code} · ${bill.item || 'No item description'}`}
                 badge={<StatusBadge status={bill.status} />}

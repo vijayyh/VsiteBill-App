@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { useLayout, setLayoutChoice, useCanUseDesktop } from '../lib/layout'
+import { SIDEBAR_WIDTH, setLayoutChoice, useCanUseDesktop, useLayout, useSidebarSlim } from '../lib/layout'
 import { useSession } from '../lib/session'
 import { DesktopNav } from './BottomNav'
 import { IconMonitor } from './icons'
@@ -15,18 +15,24 @@ export function PhoneShell({ children }: { children: ReactNode }) {
   const { user } = useSession()
   const layout = useLayout(user?.role)
   const canUseDesktop = useCanUseDesktop()
+  const slim = useSidebarSlim()
 
   // CSS hooks for the few pieces placed relative to the viewport (bottom sheets).
   useEffect(() => {
     document.documentElement.dataset.layout = layout
-  }, [layout])
+    document.documentElement.dataset.sidebar = slim ? 'slim' : 'full'
+  }, [layout, slim])
 
   if (layout === 'desktop') {
     return (
       <div className="min-h-screen w-full bg-page">
         <DesktopNav />
-        <div className="pl-[256px] min-h-screen">
-          <div className="mx-auto w-full max-w-[1180px] min-h-screen flex flex-col px-4">
+        {/* With the sidebar shrunk, the screens may also spread wider (a bill's photo gets the room). */}
+        <div
+          className="min-h-screen transition-[padding] duration-200"
+          style={{ paddingLeft: slim ? SIDEBAR_WIDTH.slim : SIDEBAR_WIDTH.full }}
+        >
+          <div className={`mx-auto w-full ${slim ? 'max-w-[1560px]' : 'max-w-[1180px]'} min-h-screen flex flex-col px-4`}>
             <UpdateBanner />
             {children}
           </div>

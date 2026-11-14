@@ -7,12 +7,14 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-09 (new laptop): supervisor Home tiles open their list, and a phone-app
-crash on filter tabs is fixed (see the Session log). Phone app **2.5.10** (code 115) built:
-`native-app/SiteVerify-Beta-2.5.10.apk`; 2.5.9 has the crash, so phones should move to 2.5.10.
-**Next:** install 2.5.10 on the phone; maybe make the office Home tiles (Pending, Flagged, Matched
-this month) open the Review list the same way; converting live Drive bills to PDF needs the user's
-admin login in the browser; OCR plan on hold.
+_Last updated: 2026-11-14 (new laptop): six fixes from the owner's review of the live site are on
+`main` (website + server), and phone app **2.6.0** (code 116) has them too:
+`native-app/SiteVerify-Beta-2.6.0.apk` (see the Session log). 2.6.0 needs the server from
+2026-11-14 (it sends the bill type and payment priority).
+**Next:** install 2.6.0 on the phone; send the reader a few real service (labour) bill photos to
+tune it; maybe make the office Home tiles open the Review list; the bill form doesn't scroll the
+Vendor box above the phone's keyboard (seen on the emulator); converting live Drive bills to PDF
+needs the user's admin login in the browser.
 
 _Previously: end of 2026-11-06 (new laptop). Read this block first; the dated notes under "Earlier notes"
 are history._
@@ -447,6 +449,38 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-14 — Six fixes from the owner's review; phone app 2.6.0
+
+1. **Photos "could not load":** not a page-2 bug. Supabase Storage answered "Internal Server
+   Error" for every photo for a while (its status page showed nothing), then recovered. Now: the
+   API answers 503 (not 500) when the bucket fails; the web and phone apps retry a photo by
+   themselves (3 s, 6 s, 12 s…), the review screen says "The photo is not loading. Trying again…",
+   and the full-screen viewer has **Try again**.
+2. **Sums check:** each row checks Quantity × Rate = Amount (service rows: Workers × Days × Rate),
+   within ₹1; the Items heading counts rows that don't add up; the Amounts box checks the items'
+   total against the taxable amount. Warnings only (they don't block sending or matching).
+3. **History** on the review screen is a button that opens and closes (closed at first).
+4. **Goods or service bill:** `deliveries.bill_type` (goods | service) and
+   `delivery_items.workers` (migration `1a2117355b19`). The supervisor picks it; the office can
+   correct it (recorded in History). Service rows: workers, days/hours, unit, rate, amount. The
+   reader (ocr.py) also takes a Days/Hours column when there's no Qty column, and a
+   Workers/Labour/Persons column; a reading with workers switches the form to Service. Only tested
+   on a made-up labour layout: real service bill photos still needed.
+5. **Payment priority chosen by the supervisor** before sending: Urgent / This week / This month /
+   Later (stored as the old critical/high/medium/low, so older apps keep working; only the names
+   changed, also in the payment sheet's Priority column). It sets the due date
+   (`bills.due_date_for`, from the day it's chosen, IST): Urgent = that day, This week = its
+   Sunday, This month = its last day, Later/none = bill date + 30 days as before. The office sees
+   it on the lists and the Payment tab and can change it (the due date moves; recorded in History).
+   The office's manual due-date box is gone. Paying order is unchanged (priority, then due date).
+6. **Desktop view:** the sidebar shrinks to icons and back (remembered per PC; the screens spread
+   wider); the review screen shows the bill photo big beside the details (`BillPhotoPanel`: page
+   arrows, thumbnails, zoom by buttons / wheel / double-click, drag, full screen on the same page).
+- Checked: 314 backend tests (23 new); website on this PC against a local server (photos on local
+  disk) as supervisor and office, and on real live demo bills read-only; phone app on the emulator
+  (fresh debug build) against the local server as supervisor and office. Dark mode on both; light
+  mode on the website. Test bills, photos and alerts deleted afterwards.
 
 ### 2026-11-09 (later) — Home tiles open their list; filter-tab crash fixed; phone app 2.5.10
 

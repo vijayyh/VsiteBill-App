@@ -1,13 +1,16 @@
 import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
-import { IconCamera, IconCheck, IconAlertTriangle, IconClose, IconPencil, IconPlus } from './icons'
+import { IconBill, IconCamera, IconCheck, IconAlertTriangle, IconClose, IconPencil, IconPlus, IconUsers } from './icons'
 import {
   AMOUNT_FIELDS,
+  BILL_TYPE_META,
   amountsCheck,
   changedKeys,
   emptyRow,
   formatMoney,
   isEmptyRow,
+  itemsTotalCheck,
   numberOnly,
+  rowCheck,
   rowWasEdited,
   sharedUnit,
   totalQuantity,
@@ -18,6 +21,7 @@ import {
   type RowKey,
 } from '../lib/bill'
 import { formatQty } from '../lib/format'
+import type { BillType } from '../lib/types'
 
 /** The mark beside a value's label (it doesn't change the label's height). */
 export function ReadMark({ mark }: { mark?: Mark }) {
@@ -125,6 +129,7 @@ function SmallField({
   numeric = false,
   mark,
   invalid = false,
+  wide = false,
   ...input
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
   id: string
@@ -134,10 +139,12 @@ function SmallField({
   numeric?: boolean
   mark?: Mark
   invalid?: boolean
+  /** Takes both columns of its grid. */
+  wide?: boolean
 }) {
   const className = `${smallInput} ${invalid ? warnOutline : ''}`
   return (
-    <div className="min-w-0">
+    <div className={`min-w-0 ${wide ? 'col-span-2' : ''}`}>
       <label htmlFor={id} className="flex items-center gap-1.5 text-[12px] font-semibold text-label mb-1 ml-2 min-h-[16px]">
         {label}
         <ReadMark mark={mark} />
@@ -151,16 +158,89 @@ function SmallField({
   )
 }
 
-const ITEM_FIELDS: { key: Exclude<RowKey, 'description'>; label: string; placeholder: string; numeric: boolean }[] = [
-  { key: 'quantity', label: 'Quantity', placeholder: 'e.g. 480', numeric: true },
-  { key: 'unit', label: 'Unit', placeholder: 'e.g. Bags', numeric: false },
+/** One line saying whether a sum on the bill works out: green with a tick, or amber with what's off. */
+function CheckLine({ ok, children }: { ok: boolean; children: ReactNode }) {
+  return (
+    <div
+      role="status"
+      className={`flex items-center justify-center gap-1.5 text-[12px] font-semibold rounded-full py-1.5 px-3 text-center ${
+        ok ? 'text-success-text bg-success-bg' : 'text-warning-text bg-warning-bg'
+      }`}
+    >
+      {ok ? (
+        <IconCheck size={13} stroke="var(--color-success-text)" strokeWidth={2.6} />
+      ) : (
+        <IconAlertTriangle size={13} stroke="var(--color-warning-text)" strokeWidth={2.4} />
+      )}
+      <span>{children}</span>
+    </div>
+  )
+}
+
+type RowField = { key: Exclude<RowKey, 'description'>; label: string; placeholder: string; numeric: boolean }
+const MONEY_FIELDS: RowField[] = [
   { key: 'rate', label: 'Rate (₹)', placeholder: 'If printed', numeric: true },
   { key: 'amount', label: 'Amount (₹)', placeholder: 'If printed', numeric: true },
 ]
+/** A row's boxes after its description: goods are counted; a service is workers for days or hours. */
+const ROW_FIELDS: Record<BillType, RowField[]> = {
+  goods: [
+    { key: 'quantity', label: 'Quantity', placeholder: 'e.g. 480', numeric: true },
+    { key: 'unit', label: 'Unit', placeholder: 'e.g. Bags', numeric: false },
+    ...MONEY_FIELDS,
+  ],
+  service: [
+    { key: 'workers', label: 'No. of workers', placeholder: 'e.g. 6', numeric: true },
+    { key: 'quantity', label: 'Days / hours', placeholder: 'e.g. 12', numeric: true },
+    { key: 'unit', label: 'Unit', placeholder: 'Days or Hours', numeric: false },
+    ...MONEY_FIELDS,
+  ],
+}
 
 /**
- * The goods on a bill, one card per item: a single-item bill has one, a multi-item bill one per
- * line of its table. Rows can be added and removed; the quantities add up to "delivered". A value
+ * Which kind of bill this is: a goods bill (materials delivered) or a service bill (labour, hire,
+ * repairs). The supervisor picks it when sending; the office sees it and can correct it.
+ */
+export function BillTypeSwitch({ value, onChange, mark }: { value: BillType; onChange: (type: BillType) => void; mark?: Mark }) {
+  return (
+    <div>
+      <SectionLabel title="Type of bill" right={<ReadMark mark={mark} />} />
+      <div role="radiogroup" aria-label="Type of bill" className="grid grid-cols-2 gap-2.5">
+        {(['goods', 'service'] as const).map((type) => {
+          const active = type === value
+          const Icon = type === 'goods' ? IconBill : IconUsers
+          return (
+            <button
+              key={type}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange(type)}
+              className={`rounded-[18px] px-3.5 py-3 flex items-center gap-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
+                active ? 'bg-accent text-white shadow-[0_8px_18px_-10px_var(--color-accent)]' : 'glass text-ink'
+              }`}
+            >
+              <span className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${active ? 'bg-white/20' : 'bg-info-bg'}`}>
+                <Icon size={17} stroke={active ? '#FFFFFF' : 'var(--color-accent-ink)'} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-semibold leading-tight">{BILL_TYPE_META[type].label}</span>
+                <span className={`block text-[12.5px] leading-snug mt-0.5 ${active ? 'text-white/85' : 'text-ink-muted'}`}>
+                  {BILL_TYPE_META[type].hint}
+                </span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The rows of a bill, one card each: a single-item bill has one, a multi-item bill one per line
+ * of its table. On a service bill (`billType`) a row is a piece of work: workers, days or hours,
+ * rate and amount. Rows can be added and removed; the quantities add up to "delivered". A value
  * changed from where its row started (the photo reading, or what was saved), or by an earlier
  * save (`editedFields`, from the bill's history), is marked EDITED.
  */
@@ -170,9 +250,11 @@ export function ItemsEditor({
   showErrors = false,
   flagged = false,
   editedFields,
+  billType = 'goods',
 }: {
   rows: ItemRow[]
   onChange: (rows: ItemRow[]) => void
+  billType?: BillType
   showErrors?: boolean
   /** The office was asked to double-check the quantities. */
   flagged?: boolean
@@ -181,6 +263,11 @@ export function ItemsEditor({
   const total = totalQuantity(rows)
   const unit = sharedUnit(rows)
   const nothingYet = rows.every(isEmptyRow)
+  // Rows whose quantity × rate doesn't give the amount printed.
+  const offRows = rows.filter((row) => rowCheck(row)?.addsUp === false).length
+  const words = BILL_TYPE_META[billType]
+  const service = billType === 'service'
+  const fields = ROW_FIELDS[billType]
 
   function edit(index: number, key: RowKey, value: string) {
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)))
@@ -189,15 +276,20 @@ export function ItemsEditor({
   return (
     <div>
       <SectionLabel
-        title={rows.length > 1 ? `Items · ${rows.length}` : 'Item'}
+        title={rows.length > 1 ? `${words.rows} · ${rows.length}` : words.row}
         right={
           <div className="text-[13px] text-ink-muted flex items-center gap-1.5">
             {flagged && (
               <span className="text-[9px] font-semibold text-warning-text bg-warning-bg rounded px-[5px] py-px">DOUBLE-CHECK</span>
             )}
+            {offRows > 0 && (
+              <span className="text-[12px] font-semibold text-warning-text bg-warning-bg rounded-full px-2 py-px">
+                {offRows} {offRows === 1 ? "amount doesn't" : "amounts don't"} add up
+              </span>
+            )}
             {total !== null && (
               <span>
-                Total qty <span className="font-semibold text-ink">{formatQty(total)}</span>
+                {service ? 'Total' : 'Total qty'} <span className="font-semibold text-ink">{formatQty(total)}</span>
                 {unit ? ` ${unit}` : ''}
               </span>
             )}
@@ -213,21 +305,24 @@ export function ItemsEditor({
             changed.has(key) || editedFields?.has(`items.${n}.${key}`) ? 'edited' : undefined
           const rowMark: Mark | undefined =
             changed.size > 0 || (editedFields && rowWasEdited(editedFields, n)) ? 'edited' : row.mark
+          const sum = rowCheck(row)
           return (
             <div
               key={index}
-              className={`glass rounded-[18px] p-3 flex flex-col gap-2.5 ${rowMark === 'check' ? 'ring-1 ring-warning-border' : ''}`}
+              className={`glass rounded-[18px] p-3 flex flex-col gap-2.5 ${
+                rowMark === 'check' || sum?.addsUp === false ? 'ring-1 ring-warning-border' : ''
+              }`}
             >
               <div className="flex items-center justify-between gap-2 min-h-[24px]">
                 <div className="text-[13px] font-semibold text-label flex items-center gap-1.5 ml-1">
-                  {rows.length > 1 ? `Item ${n}` : 'Description'}
+                  {rows.length > 1 ? `${words.row} ${n}` : 'Description'}
                   <ReadMark mark={rowMark} />
                 </div>
                 {rows.length > 1 && (
                   <button
                     type="button"
                     onClick={() => onChange(rows.filter((_, i) => i !== index))}
-                    aria-label={`Remove item ${n}`}
+                    aria-label={`Remove ${words.row.toLowerCase()} ${n}`}
                     className="w-7 h-7 rounded-full bg-card/70 ring-1 ring-line/[0.05] flex items-center justify-center"
                   >
                     <IconClose size={13} stroke="var(--color-ink-muted)" strokeWidth={2.4} />
@@ -237,7 +332,7 @@ export function ItemsEditor({
               <textarea
                 aria-label={`Item ${n} description`}
                 rows={Math.min(4, Math.max(1, Math.ceil(row.description.length / 34)))}
-                placeholder="e.g. OPC 53 Grade Cement, 50kg bags"
+                placeholder={service ? 'e.g. Plastering labour, 2nd floor' : 'e.g. OPC 53 Grade Cement, 50kg bags'}
                 value={row.description}
                 onChange={(e) => edit(index, 'description', e.target.value)}
                 // Grows to fit a long description where the browser can; `rows` is the fallback.
@@ -246,9 +341,11 @@ export function ItemsEditor({
                 }`}
               />
               <div className="grid grid-cols-2 gap-2">
-                {ITEM_FIELDS.map(({ key, label, placeholder, numeric }) => (
+                {fields.map(({ key, label, placeholder, numeric }, position) => (
                   <SmallField
                     key={key}
+                    // An odd number of boxes: the last one (the amount) takes the full width.
+                    wide={fields.length % 2 === 1 && position === fields.length - 1}
                     id={`item-${n}-${key}`}
                     aria-label={`Item ${n} ${key}`}
                     label={label}
@@ -261,6 +358,16 @@ export function ItemsEditor({
                   />
                 ))}
               </div>
+              {sum && (
+                <CheckLine ok={sum.addsUp}>
+                  {(() => {
+                    const product = `${service && row.workers.trim() ? 'Workers × ' : ''}${service ? 'Days/hours' : 'Quantity'} × Rate`
+                    return sum.addsUp
+                      ? `${product} = Amount`
+                      : `${product} is ${formatMoney(sum.expected)}, but the amount says ${formatMoney(sum.expected + sum.difference)}`
+                  })()}
+                </CheckLine>
+              )}
             </div>
           )
         })}
@@ -270,7 +377,7 @@ export function ItemsEditor({
           className="flex items-center justify-center gap-1.5 rounded-[18px] border-2 border-dashed border-line/[0.09] text-accent-ink text-[14px] font-semibold py-3"
         >
           <IconPlus size={15} stroke="var(--color-accent-ink)" strokeWidth={2.6} />
-          Add another item
+          Add another {words.row.toLowerCase()}
         </button>
       </div>
     </div>
@@ -285,12 +392,16 @@ export function AmountsCard({
   amounts,
   onChange,
   marks = {},
+  rows,
 }: {
   amounts: Amounts
   onChange: (key: AmountKey, value: string) => void
   marks?: Partial<Record<AmountKey, Mark>>
+  /** The bill's items, to check that their amounts add up to the taxable amount. */
+  rows?: ItemRow[]
 }) {
   const check = amountsCheck(amounts)
+  const itemsCheck = rows ? itemsTotalCheck(rows, amounts) : null
   return (
     <div>
       <SectionLabel title="Amounts" right={<span className="text-[13px] text-ink-muted">If printed on the bill</span>} />
@@ -323,20 +434,24 @@ export function AmountsCard({
             </div>
           )
         })}
-        {check && (
-          <div
-            className={`flex items-center justify-center gap-1.5 text-[12px] font-semibold rounded-full mt-1.5 mb-1 py-1.5 ${
-              check.addsUp ? 'text-success-text bg-success-bg' : 'text-warning-text bg-warning-bg'
-            }`}
-          >
-            {check.addsUp ? (
-              <IconCheck size={13} stroke="var(--color-success-text)" strokeWidth={2.6} />
-            ) : (
-              <IconAlertTriangle size={13} stroke="var(--color-warning-text)" strokeWidth={2.4} />
+        {(itemsCheck || check) && (
+          <div className="flex flex-col gap-1.5 mt-1.5 mb-1">
+            {itemsCheck && (
+              <CheckLine ok={itemsCheck.addsUp}>
+                {itemsCheck.addsUp
+                  ? 'Item amounts add up to the taxable amount'
+                  : `Item amounts add up to ${formatMoney(itemsCheck.sum)}: ${formatMoney(Math.abs(itemsCheck.difference))} ${
+                      itemsCheck.difference > 0 ? 'less than' : 'more than'
+                    } the taxable amount`}
+              </CheckLine>
             )}
-            {check.addsUp
-              ? 'Taxable amount + GST = total'
-              : `Taxable amount + GST is ${formatMoney(Math.abs(check.difference))} ${check.difference > 0 ? 'less than' : 'more than'} the total`}
+            {check && (
+              <CheckLine ok={check.addsUp}>
+                {check.addsUp
+                  ? 'Taxable amount + GST = total'
+                  : `Taxable amount + GST is ${formatMoney(Math.abs(check.difference))} ${check.difference > 0 ? 'less than' : 'more than'} the total`}
+              </CheckLine>
+            )}
           </div>
         )}
       </div>

@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
-import { setLayoutChoice, useLayout } from '../lib/layout'
+import { setLayoutChoice, setSidebarSlim, SIDEBAR_WIDTH, useLayout, useSidebarSlim } from '../lib/layout'
 import {
   IconBell,
   IconBill,
@@ -103,22 +103,49 @@ const ROLE_LABEL: Record<Role, string> = { supervisor: 'Site supervisor', accoun
 
 /** Desktop view: the same tabs as the bottom bar, down a sidebar on the left (the middle button,
  * Review / Add bill, keeps its accent look). Ends with the switch back to Phone view. */
+/** « or »: the sidebar's shrink / widen button. */
+function SidebarToggleIcon({ slim }: { slim: boolean }) {
+  return (
+    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M9 4v16" />
+      <path d={slim ? 'M13.5 10l2 2-2 2' : 'M15.5 10l-2 2 2 2'} />
+    </svg>
+  )
+}
+
 export function DesktopNav() {
   const { user } = useSession()
   const unread = useUnreadCount()
+  const slim = useSidebarSlim()
   if (!user) return null
   const { items, center } = NAV[user.role]
   const ordered = center ? [...items.slice(0, 2), center, ...items.slice(2)] : items
+  // Slim: icons only (each keeps its name as a tooltip and for screen readers).
+  const hideText = slim ? 'sr-only' : ''
 
   return (
-    <nav className="fixed top-0 left-0 bottom-0 w-[256px] p-4 z-20 flex flex-col">
-      <div className="glass-strong rounded-[26px] flex-grow flex flex-col p-3">
-        <div className="flex items-center gap-2.5 px-2 pt-2 pb-5">
+    <nav
+      className="fixed top-0 left-0 bottom-0 p-4 z-20 flex flex-col transition-[width] duration-200"
+      style={{ width: slim ? SIDEBAR_WIDTH.slim : SIDEBAR_WIDTH.full }}
+    >
+      <div className={`glass-strong rounded-[26px] flex-grow flex flex-col ${slim ? 'p-2' : 'p-3'}`}>
+        <div className={`flex items-center gap-2.5 pt-2 pb-5 ${slim ? 'flex-col px-0' : 'px-2'}`}>
           <img src="/favicon.svg" alt="" width={36} height={36} className="w-9 h-9 flex-shrink-0" />
-          <div className="min-w-0">
+          <div className={`min-w-0 flex-grow ${hideText}`}>
             <div className="text-[16px] font-semibold leading-tight">SiteVerify</div>
-            <div className="text-[12px] text-ink-muted">KH &amp; Sustaniq sites</div>
+            <div className="text-[12px] text-ink-muted truncate">KH &amp; Sustaniq sites</div>
           </div>
+          <button
+            type="button"
+            onClick={() => setSidebarSlim(!slim)}
+            aria-label={slim ? 'Widen the sidebar' : 'Shrink the sidebar'}
+            aria-expanded={!slim}
+            title={slim ? 'Widen the sidebar' : 'Shrink the sidebar'}
+            className="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center text-ink-muted hover:bg-card/60 hover:text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          >
+            <SidebarToggleIcon slim={slim} />
+          </button>
         </div>
 
         <div className="flex flex-col gap-1">
@@ -130,8 +157,9 @@ export function DesktopNav() {
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                title={slim ? item.label : undefined}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-[16px] px-3.5 py-3 text-[14px] transition-[background-color,transform] duration-150 active:scale-[0.98] ${
+                  `flex items-center gap-3 rounded-[16px] ${slim ? 'justify-center px-0' : 'px-3.5'} py-3 text-[14px] transition-[background-color,transform] duration-150 active:scale-[0.98] ${
                     isActive ? 'bg-card/80 ring-1 ring-edge/80 font-semibold text-accent-ink' : 'font-medium text-ink-muted hover:bg-card/50'
                   }`
                 }
@@ -158,7 +186,7 @@ export function DesktopNav() {
                         </span>
                       )}
                     </span>
-                    <span className={primary ? 'ml-1.5' : ''}>{item.label}</span>
+                    <span className={slim ? 'sr-only' : primary ? 'ml-1.5' : ''}>{item.label}</span>
                   </>
                 )}
               </NavLink>
@@ -170,16 +198,20 @@ export function DesktopNav() {
           <button
             type="button"
             onClick={() => setLayoutChoice('phone')}
-            className="flex items-center gap-3 rounded-[16px] px-3.5 py-2.5 text-[13px] font-medium text-ink-muted hover:bg-card/50 transition-transform duration-150 active:scale-[0.98]"
+            title={slim ? 'Phone view' : undefined}
+            className={`flex items-center gap-3 rounded-[16px] ${slim ? 'justify-center px-0' : 'px-3.5'} py-2.5 text-[13px] font-medium text-ink-muted hover:bg-card/50 transition-transform duration-150 active:scale-[0.98]`}
           >
             <IconPhone size={18} stroke="var(--color-ink-faint)" />
-            Phone view
+            <span className={hideText}>Phone view</span>
           </button>
-          <div className="flex items-center gap-2.5 rounded-[16px] bg-card/60 ring-1 ring-edge/70 px-3 py-2.5">
+          <div
+            title={slim ? `${user.name} · ${ROLE_LABEL[user.role]}` : undefined}
+            className={`flex items-center gap-2.5 rounded-[16px] bg-card/60 ring-1 ring-edge/70 ${slim ? 'justify-center px-0 py-2' : 'px-3 py-2.5'}`}
+          >
             <span className="w-9 h-9 rounded-full bg-gradient-to-br from-accent-2 to-accent text-white flex items-center justify-center text-[13px] font-semibold flex-shrink-0">
               {user.initials}
             </span>
-            <div className="min-w-0">
+            <div className={`min-w-0 ${hideText}`}>
               <div className="text-[13.5px] font-semibold truncate">{user.name}</div>
               <div className="text-[12px] text-ink-muted truncate">{ROLE_LABEL[user.role]}</div>
             </div>

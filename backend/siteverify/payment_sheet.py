@@ -19,6 +19,7 @@ from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 
 from . import drive
+from .bills import PRIORITY_LABELS  # Urgent, This Week, This Month, Later
 from .extensions import db
 from .models import DUE_SOON_DAYS, URGENT_DAYS, Delivery, PaymentSheet
 
@@ -53,7 +54,6 @@ REQUIRED = (PAY_ID, DATE_ADDED, SITE, CATEGORY, PAYEE, BANK, BILL_AMOUNT, HOLD, 
 OPTIONAL = (PDF_REF, VIEW_INVOICES, DUPLICATE, STATUS, RECEIPTS, PRIORITY, DUE_DATE, DAYS_LEFT, URGENCY)
 # Other headings that mean the same column.
 ALIASES = {"payment priority": PRIORITY, "days remaining": DAYS_LEFT, "payment urgency": URGENCY}
-PRIORITY_LABELS = {"critical": "Critical", "high": "High", "medium": "Medium", "low": "Low"}
 
 # The Status dropdown, and what the row colours mean (shown as a note on the Status heading).
 STATUSES = ("Pending", "On hold", "Paid", "Rejected")

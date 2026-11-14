@@ -1,5 +1,5 @@
-import { SectionLabel } from './BillParts'
-import { IconBill, IconCamera, IconCheck, IconPencil } from './icons'
+import { useState } from 'react'
+import { IconBill, IconCamera, IconCheck, IconChevronRight, IconPencil } from './icons'
 import { changeLabel, changeValue } from '../lib/bill'
 import { formatDateTime } from '../lib/format'
 import type { Role } from '../lib/session'
@@ -51,12 +51,41 @@ function ChangeLine({ change }: { change: BillChange }) {
  * Who sent the bill and every save since, newest first, with each value from → to: what the
  * supervisor changed from the photo reading, and what the office changed after. For the office
  * and admins (the API doesn't show it to supervisors).
+ *
+ * It is a button that opens and closes, closed to begin with: a long history (a 26-item bill can
+ * have dozens of lines) otherwise pushes everything under it far down the screen.
  */
 export function BillHistory({ history }: { history: BillHistoryEntry[] | undefined }) {
+  const [open, setOpen] = useState(false)
+  const changes = history?.reduce((total, entry) => total + entry.changes.length, 0) ?? 0
+  const saves = history?.length ?? 0
+  const note =
+    history === undefined
+      ? 'Loading…'
+      : saves === 0
+        ? 'Nothing recorded'
+        : `${count(saves, 'save', 'saves')} · ${count(changes, 'change', 'changes')}`
   return (
     <div>
-      <SectionLabel title="History" right={<span className="text-[13px] text-ink-muted">Who changed what</span>} />
-      <div className="glass rounded-[18px] p-3 flex flex-col gap-3.5">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls="bill-history"
+        className="w-full glass rounded-[18px] px-4 py-3 flex items-center justify-between gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+      >
+        <span className="min-w-0">
+          <span className="block text-[16px] font-semibold leading-[1.25]">History</span>
+          <span className="block text-[13px] text-ink-muted mt-0.5 truncate">Who changed what · {note}</span>
+        </span>
+        <span className="flex-shrink-0 flex items-center gap-1.5 text-[13.5px] font-semibold text-accent-ink">
+          {open ? 'Hide' : 'Show'}
+          <span className={`transition-transform duration-200 ${open ? '-rotate-90' : 'rotate-90'}`}>
+            <IconChevronRight size={16} stroke="var(--color-accent-ink)" />
+          </span>
+        </span>
+      </button>
+      <div id="bill-history" hidden={!open} className="glass rounded-[18px] p-3 flex flex-col gap-3.5 mt-2">
         {history === undefined && <div className="text-[13.5px] text-ink-muted">Loading…</div>}
         {history?.length === 0 && (
           <div className="text-[13.5px] text-ink-muted leading-relaxed">

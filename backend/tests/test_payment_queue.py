@@ -7,6 +7,7 @@ from datetime import date, timedelta
 import pytest
 
 from siteverify import payment_queue, payment_sheet
+from siteverify.bills import due_date_for
 from siteverify.extensions import db
 from siteverify.models import DEFAULT_CREDIT_DAYS, PaymentApproval
 from test_payment_sheet import APPROVAL, approve, connect, matched_bill, sheet  # noqa: F401 (fixture)
@@ -240,7 +241,8 @@ def test_approving_fills_in_the_paying_columns_when_the_sheet_has_them(client, l
     set_paying(client, login, bill, paymentPriority="high")
     approve(client, login, bill)
     row = register.rows[4]
-    assert row[16] == "High" and row[17] == "2026-11-19"
+    # "This Week": due on this week's Sunday (counted from the day it was chosen).
+    assert row[16] == "This Week" and row[17] == due_date_for("high", payment_queue.today()).isoformat()
     assert register.formulas["'Sheet1'!S4"] == '=IF(OR(R4="",LOWER(TRIM(M4))="paid"),"",(R4-TODAY()))'
     assert register.formulas["'Sheet1'!T4"].startswith('=IF(LOWER(TRIM(M4))="paid","Paid",IF(R4="","",IF((R4-TODAY())<0,"Past due"')
 
@@ -253,8 +255,8 @@ def test_changing_priority_or_due_date_updates_the_sheet(client, login, register
     queue(client, login)
     register.formulas.clear()
     set_paying(client, login, bill, paymentPriority="critical", dueDate="2026-11-12")
-    assert register.formulas["'Sheet1'!Q4"] == "Critical"
-    assert register.formulas["'Sheet1'!R4"] == "2026-11-12"
+    assert register.formulas["'Sheet1'!Q4"] == "Urgent"
+    assert register.formulas["'Sheet1'!R4"] == "2026-11-12"  # a due date given with it wins
     assert "'Sheet1'!S4" in register.formulas and "'Sheet1'!T4" in register.formulas
 
 
@@ -280,8 +282,8 @@ def test_headings_added_later_are_filled_in_for_bills_already_there(client, logi
     one, two = row_of(register, "PAY-0001"), row_of(register, "PAY-0002")  # first, second
     assert register.formulas[f"'Sheet1'!R{one}"] == "2026-10-31"
     assert register.formulas[f"'Sheet1'!Q{one}"] == ""
-    assert register.formulas[f"'Sheet1'!Q{two}"] == "Critical"
-    assert register.formulas[f"'Sheet1'!R{two}"] == "2026-11-19"
+    assert register.formulas[f"'Sheet1'!Q{two}"] == "Urgent"
+    assert register.formulas[f"'Sheet1'!R{two}"] == payment_queue.today().isoformat()  # Urgent: due the day it was chosen
     assert f"'Sheet1'!S{two}" in register.formulas and f"'Sheet1'!T{two}" in register.formulas
 
     # Styled like the rest of the sheet: row colours reach column T, headings copy Pay ID's style.

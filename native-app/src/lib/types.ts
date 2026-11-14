@@ -78,9 +78,14 @@ export interface PaymentSheetStatus {
   categories: string[]
 }
 
+/** What a bill is for: goods delivered, or a service (labour, hire, repairs). */
+export type BillType = 'goods' | 'service'
+
 /** One line of goods on a bill. */
 export interface DeliveryItem {
   description: string
+  /** Service bills only: how many workers. Missing from an older server. */
+  workers?: number | null
   quantity: number | null
   unit: string | null
   rate: number | null
@@ -97,6 +102,8 @@ export interface Delivery {
   /** Set once the office has approved it for payment (a row in the payment sheet). */
   payment: PaymentApproval | null
   status: DeliveryStatus
+  /** Said by the supervisor when sending; the office can correct it. Missing from an older server (goods). */
+  billType?: BillType
   poNumber: string | null
   invoiceNumber: string | null
   /** YYYY-MM-DD, as printed on the bill. */

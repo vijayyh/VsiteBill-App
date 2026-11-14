@@ -4,7 +4,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.orm import joinedload
 from werkzeug.utils import secure_filename
 
-from .. import bills, drive, notify, ocr, payment_sheet, storage
+from .. import bills, drive, notify, ocr, payment_queue, payment_sheet, storage
 from ..access import NOT_ASSIGNED, can_use_project
 from ..auth import login_required, require_role
 from ..extensions import db
@@ -89,11 +89,17 @@ def create_delivery(project_id):
         invoice_number=lenient(bills.text, form.get("invoiceNumber"), "invoiceNumber", 60),
         bill_date=lenient(bills.bill_date, form.get("billDate")),
         status="PENDING",
+        # Goods unless the supervisor said it's a service bill (older apps don't say).
+        bill_type=lenient(bills.bill_type, form.get("billType")) or "goods",
+        # How soon the supervisor says it should be paid, and the due date that means (counted from
+        # today; the office can change both).
+        payment_priority=lenient(bills.priority, form.get("paymentPriority")),
         photo_filename=filenames[0],
         more_photo_filenames=filenames[1:],
     )
     for key, column in bills.AMOUNT_FIELDS.items():
         setattr(delivery, column, lenient(bills.number, form.get(key), key))
+    delivery.due_date = bills.due_date_for(delivery.payment_priority, payment_queue.today())
     rows = lenient(bills.items, form.get("items")) if form.get("items") else None
     if not rows:
         # A bill from an app without the items table: its one item and quantity become one row.
@@ -184,6 +190,8 @@ def update_delivery(delivery_id):
             details["invoice_number"] = bills.text(data["invoiceNumber"], "invoiceNumber", 60)
         if "billDate" in data:
             details["bill_date"] = bills.bill_date(data["billDate"])
+        if "billType" in data:
+            details["bill_type"] = bills.bill_type(data["billType"])
         for key, column in bills.AMOUNT_FIELDS.items():
             if key in data:
                 details[column] = bills.number(data[key], key)
@@ -191,6 +199,9 @@ def update_delivery(delivery_id):
             details["payment_priority"] = bills.priority(data["paymentPriority"])
         if "dueDate" in data:  # empty: back to the bill date + the credit period
             details["due_date"] = bills.bill_date(data["dueDate"], "The due date")
+        elif "paymentPriority" in data:
+            # A new priority means a new due date (counted from today), unless one was given with it.
+            details["due_date"] = bills.due_date_for(details["payment_priority"], payment_queue.today())
         numbers = {key: bills.number(data[key], key) for key in NUMBER_FIELDS if key in data}
     except bills.BillError as e:
         return jsonify({"error": str(e)}), 400

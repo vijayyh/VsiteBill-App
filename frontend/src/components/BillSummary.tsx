@@ -1,6 +1,30 @@
 import type { ReactNode } from 'react'
 import { IconCloud } from './icons'
 import { formatDateTime, formatQty } from '../lib/format'
+import { PRIORITY_META } from '../lib/payments'
+import type { BillType, PaymentPriority } from '../lib/types'
+
+/** The bill's payment priority as a small tag (none while it's unassigned). */
+export function PriorityTag({ priority }: { priority?: PaymentPriority | null }) {
+  if (!priority) return null
+  const meta = PRIORITY_META[priority]
+  return (
+    <span className={`flex-shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold rounded-full px-2 py-px leading-[18px] whitespace-nowrap ${meta.text} ${meta.bg}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
+      {meta.label}
+    </span>
+  )
+}
+
+/** A small "Service" tag for a service bill (goods bills, the usual kind, carry none). */
+export function ServiceTag({ billType }: { billType?: BillType | string }) {
+  if (billType !== 'service') return null
+  return (
+    <span className="flex-shrink-0 text-[11px] font-semibold text-accent-ink bg-info-bg rounded-full px-2 py-px leading-[18px]">
+      Service
+    </span>
+  )
+}
 
 /** The text body of a bill card: vendor/item, a badge, quantities, PO, note and a footer line. */
 export function BillSummary({
@@ -14,7 +38,11 @@ export function BillSummary({
   byline,
   timestamp,
   inDrive = false,
+  billType,
+  priority,
 }: {
+  billType?: BillType | string
+  priority?: PaymentPriority | null
   vendor: string
   item: string
   badge: ReactNode
@@ -34,13 +62,21 @@ export function BillSummary({
         <div className="min-w-0">
           <div className="text-[15px] font-semibold truncate">{vendor || 'Vendor not entered'}</div>
           <div className="text-[13px] text-ink-muted truncate mt-px">{item || 'No item description'}</div>
+          {(billType === 'service' || priority) && (
+            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+              <ServiceTag billType={billType} />
+              <PriorityTag priority={priority} />
+            </div>
+          )}
         </div>
         {badge}
       </div>
 
       <div className={`grid gap-2 mt-2.5 ${ordered === undefined ? 'grid-cols-2' : 'grid-cols-3'}`}>
         <div>
-          <div className="text-[12px] font-semibold text-ink-faint uppercase tracking-wide">Delivered</div>
+          <div className="text-[12px] font-semibold text-ink-faint uppercase tracking-wide">
+            {billType === 'service' ? 'Days / hrs' : 'Delivered'}
+          </div>
           <div className={`text-[15px] font-semibold tabular-nums ${mismatch ? 'text-warning-text' : ''}`}>{formatQty(delivered)}</div>
         </div>
         {ordered !== undefined && (

@@ -59,7 +59,16 @@ def create_app(test_config: dict | None = None) -> Flask:
         # it for a week instead of downloading it again each time a list is opened.
         cache = "private, max-age=604800, immutable"
         if storage.configured():
-            photo = storage.open_photo(filename)
+            try:
+                photo = storage.open_photo(filename)
+            except Exception:
+                # The bucket itself is failing (it answered "Internal Server Error" for a while on
+                # 2026-11-14). That passes: say so, and the apps try the photo again by themselves.
+                app.logger.exception("Photo storage failed for %s", filename)
+                res = jsonify({"error": "Photos are unavailable for a moment. Try again shortly."})
+                res.status_code = 503
+                res.headers["Retry-After"] = "5"
+                return res
             if photo is None:
                 abort(404)
             chunks, content_type, size = photo

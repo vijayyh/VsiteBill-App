@@ -30,6 +30,7 @@ export function PagesBadge({ count }: { count: number }) {
 export function PhotoViewer({ src: pagesOrPhoto, onClose }: { src: string | string[] | null; onClose: () => void }) {
   const insets = useSafeAreaInsets()
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [tries, setTries] = useState(0) // "Try again" remounts the image, which asks for it again
   const pages = pagesOrPhoto === null ? [] : Array.isArray(pagesOrPhoto) ? pagesOrPhoto : [pagesOrPhoto]
   // The page shown, for this set of pages (a new set starts at page 1).
   const pagesKey = pages.join('|')
@@ -124,6 +125,7 @@ export function PhotoViewer({ src: pagesOrPhoto, onClose }: { src: string | stri
             <GestureDetector gesture={gestures}>
               <Animated.View style={[StyleSheet.absoluteFill, zoomStyle]}>
                 <Image
+                  key={tries}
                   source={authedImageSource(src)}
                   style={StyleSheet.absoluteFill}
                   contentFit="contain"
@@ -135,10 +137,24 @@ export function PhotoViewer({ src: pagesOrPhoto, onClose }: { src: string | stri
               </Animated.View>
             </GestureDetector>
             {state !== 'ready' ? (
-              <View pointerEvents="none" style={styles.message}>
+              <View pointerEvents="box-none" style={styles.message}>
                 <T size={15} lh={20 / 14} color="rgba(255,255,255,0.7)">
                   {state === 'failed' ? 'Could not load this photo.' : 'Loading…'}
                 </T>
+                {state === 'failed' ? (
+                  <Tap
+                    onPress={() => {
+                      setState('loading')
+                      setTries(tries + 1)
+                    }}
+                    accessibilityRole="button"
+                    style={styles.retry}
+                  >
+                    <T size={14} weight={600} color={colors.white}>
+                      Try again
+                    </T>
+                  </Tap>
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -194,5 +210,6 @@ const styles = StyleSheet.create({
   },
   // Margins, not padding: the photo fills the stage absolutely, and absolute children ignore padding.
   stage: { flex: 1, marginHorizontal: 16, marginBottom: 32, overflow: 'hidden' },
-  message: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  message: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  retry: { borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.15)', paddingHorizontal: 20, paddingVertical: 10 },
 })

@@ -54,6 +54,7 @@ function WaitingCard({ item }: { item: QueuedUpload }) {
         </div>
         <div className="flex-grow min-w-0">
           <BillSummary
+            billType={item.billType}
             vendor={item.vendor}
             item={item.item}
             badge={null}
@@ -82,6 +83,8 @@ function SentCard({ delivery, onViewPhoto }: { delivery: Delivery; onViewPhoto: 
       </button>
       <div className="flex-grow min-w-0">
         <BillSummary
+          billType={delivery.billType}
+          priority={delivery.paymentPriority}
           vendor={delivery.vendor}
           item={delivery.item}
           badge={<StatusBadge status={delivery.status} />}

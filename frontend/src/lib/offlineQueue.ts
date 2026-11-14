@@ -10,6 +10,10 @@ export interface QueuedUploadDetails {
   poNumber: string
   /** The goods rows, as JSON text (see bill.ts). Missing on bills queued before items existed. */
   items?: string
+  /** "goods" or "service". Missing on bills queued before bills had a type (goods). */
+  billType?: string
+  /** How soon to pay it (critical | high | medium | low). Missing on bills queued before this. */
+  paymentPriority?: string
   invoiceNumber?: string
   billDate?: string
   taxableAmount?: string
@@ -23,6 +27,8 @@ export interface QueuedUploadDetails {
 
 const OPTIONAL_DETAILS = [
   'items',
+  'billType',
+  'paymentPriority',
   'invoiceNumber',
   'billDate',
   'taxableAmount',

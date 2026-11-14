@@ -3,12 +3,15 @@ import { useState, type ReactNode } from 'react'
 import { Platform, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
 import {
   AMOUNT_FIELDS,
+  BILL_TYPE_META,
   amountsCheck,
   changedKeys,
   emptyRow,
   formatMoney,
   isEmptyRow,
+  itemsTotalCheck,
   numberOnly,
+  rowCheck,
   rowWasEdited,
   sharedUnit,
   totalQuantity,
@@ -19,8 +22,10 @@ import {
   type RowKey,
 } from '../lib/bill'
 import { formatQty } from '../lib/format'
+import { PRIORITIES, PRIORITY_META } from '../lib/payments'
+import type { BillType, PaymentPriority } from '../lib/types'
 import { alpha, colors, fonts, glass, glassStrong, line, radii, ring, surface } from '../lib/theme'
-import { IconAlertTriangle, IconCalendar, IconCamera, IconCheck, IconClose, IconPencil, IconPlus } from './icons'
+import { IconAlertTriangle, IconBill, IconCalendar, IconCamera, IconCheck, IconClose, IconPencil, IconPlus, IconUsers } from './icons'
 import { T } from './T'
 import { Tap } from './ui'
 
@@ -271,16 +276,135 @@ function SmallField({
   )
 }
 
-const ITEM_FIELDS: { key: Exclude<RowKey, 'description'>; label: string; placeholder: string; numeric: boolean }[] = [
-  { key: 'quantity', label: 'Quantity', placeholder: 'e.g. 480', numeric: true },
-  { key: 'unit', label: 'Unit', placeholder: 'e.g. Bags', numeric: false },
+type RowField = { key: Exclude<RowKey, 'description'>; label: string; placeholder: string; numeric: boolean }
+const MONEY_FIELDS: RowField[] = [
   { key: 'rate', label: 'Rate (₹)', placeholder: 'If printed', numeric: true },
   { key: 'amount', label: 'Amount (₹)', placeholder: 'If printed', numeric: true },
 ]
+/** A row's boxes after its description: goods are counted; a service is workers for days or hours. */
+const ROW_FIELDS: Record<BillType, RowField[]> = {
+  goods: [
+    { key: 'quantity', label: 'Quantity', placeholder: 'e.g. 480', numeric: true },
+    { key: 'unit', label: 'Unit', placeholder: 'e.g. Bags', numeric: false },
+    ...MONEY_FIELDS,
+  ],
+  service: [
+    { key: 'workers', label: 'No. of workers', placeholder: 'e.g. 6', numeric: true },
+    { key: 'quantity', label: 'Days / hours', placeholder: 'e.g. 12', numeric: true },
+    { key: 'unit', label: 'Unit', placeholder: 'Days or Hours', numeric: false },
+    ...MONEY_FIELDS,
+  ],
+}
+
+/** One line saying whether a sum on the bill works out: green with a tick, or amber with what's off. */
+function CheckLine({ ok, children }: { ok: boolean; children: ReactNode }) {
+  return (
+    <View accessibilityRole="text" style={[st.addsUp, { marginTop: 0, marginBottom: 0, backgroundColor: ok ? colors.successBg : colors.warningBg }]}>
+      {ok ? (
+        <IconCheck size={13} stroke={colors.successText} strokeWidth={2.6} />
+      ) : (
+        <IconAlertTriangle size={13} stroke={colors.warningText} strokeWidth={2.4} />
+      )}
+      <T size={12.5} weight={600} color={ok ? colors.successText : colors.warningText} style={{ flexShrink: 1, textAlign: 'center' }}>
+        {children}
+      </T>
+    </View>
+  )
+}
 
 /**
- * The goods on a bill, one card per item: a single-item bill has one, a multi-item bill one per
- * line of its table. Rows can be added and removed; the quantities add up to "delivered". A value
+ * Which kind of bill this is: a goods bill (materials delivered) or a service bill (labour, hire,
+ * repairs). The supervisor picks it when sending; the office sees it and can correct it.
+ */
+export function BillTypeSwitch({ value, onChange, mark }: { value: BillType; onChange: (type: BillType) => void; mark?: Mark }) {
+  return (
+    <View>
+      <SectionLabel title="Type of bill" right={<ReadMark mark={mark} />} />
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 10 }}>
+        {(['goods', 'service'] as const).map((type) => {
+          const active = type === value
+          const Icon = type === 'goods' ? IconBill : IconUsers
+          return (
+            <Tap
+              key={type}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: active }}
+              onPress={() => onChange(type)}
+              style={[st.typeOption, active ? { backgroundColor: colors.accent } : glass]}
+            >
+              <View style={[st.typeIcon, { backgroundColor: active ? 'rgba(255,255,255,0.2)' : colors.infoBg }]}>
+                <Icon size={17} stroke={active ? colors.white : colors.accentInk} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T size={15} weight={600} lh={1.2} color={active ? colors.white : colors.ink}>
+                  {BILL_TYPE_META[type].label}
+                </T>
+                <T size={12.5} lh={1.3} color={active ? 'rgba(255,255,255,0.85)' : colors.inkMuted} style={{ marginTop: 2 }}>
+                  {BILL_TYPE_META[type].hint}
+                </T>
+              </View>
+            </Tap>
+          )
+        })}
+      </View>
+    </View>
+  )
+}
+
+/**
+ * How soon the bill should be paid: Urgent, This week, This month or Later, as four buttons in a
+ * 2 × 2 grid. The supervisor picks one before sending; the office can change it.
+ */
+export function PriorityPicker({
+  value,
+  onChange,
+  disabled = false,
+  invalid = false,
+}: {
+  value: PaymentPriority | null
+  onChange: (priority: PaymentPriority) => void
+  disabled?: boolean
+  /** Nothing picked yet when it's needed: outline the choices. */
+  invalid?: boolean
+}) {
+  return (
+    <View accessibilityRole="radiogroup" style={[st.priorityGrid, invalid && st.priorityInvalid]}>
+      {[PRIORITIES.slice(0, 2), PRIORITIES.slice(2)].map((pair, line) => (
+        <View key={line} style={{ flexDirection: 'row', gap: 8 }}>
+          {pair.map((priority) => {
+            const meta = PRIORITY_META[priority]
+            const active = priority === value
+            return (
+              <Tap
+                key={priority}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: active, disabled }}
+                disabled={disabled}
+                onPress={() => !active && onChange(priority)}
+                style={[st.priorityOption, active ? { backgroundColor: meta.bg, ...ring(1, meta.fg) } : glass, disabled && { opacity: 0.6 }]}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View style={[st.priorityDot, { backgroundColor: meta.dot }]} />
+                  <T size={15} weight={600} lh={1.2} color={active ? meta.fg : colors.ink} numberOfLines={1}>
+                    {meta.label}
+                  </T>
+                </View>
+                <T size={12.5} lh={1.3} color={active ? meta.fg : colors.inkMuted} style={{ marginTop: 2, paddingLeft: 16 }}>
+                  {meta.hint}
+                </T>
+              </Tap>
+            )
+          })}
+        </View>
+      ))}
+    </View>
+  )
+}
+
+/**
+ * The rows of a bill, one card each: a single-item bill has one, a multi-item bill one per line
+ * of its table. On a service bill (`billType`) a row is a piece of work: workers, days or hours,
+ * rate and amount. Rows can be added and removed; the quantities add up to "delivered". A value
  * changed from where its row started (the photo reading, or what was saved), or by an earlier
  * save (`editedFields`, from the bill's history), is marked EDITED.
  */
@@ -290,9 +414,11 @@ export function ItemsEditor({
   showErrors = false,
   flagged = false,
   editedFields,
+  billType = 'goods',
 }: {
   rows: ItemRow[]
   onChange: (rows: ItemRow[]) => void
+  billType?: BillType
   showErrors?: boolean
   /** The office was asked to double-check the quantities. */
   flagged?: boolean
@@ -301,6 +427,14 @@ export function ItemsEditor({
   const total = totalQuantity(rows)
   const unit = sharedUnit(rows)
   const nothingYet = rows.every(isEmptyRow)
+  // Rows whose quantity × rate doesn't give the amount printed.
+  const offRows = rows.filter((row) => rowCheck(row)?.addsUp === false).length
+  const words = BILL_TYPE_META[billType]
+  const service = billType === 'service'
+  const fields = ROW_FIELDS[billType]
+  // The boxes two to a line (an odd one out, the amount, takes the whole line).
+  const lines: RowField[][] = []
+  for (let i = 0; i < fields.length; i += 2) lines.push(fields.slice(i, i + 2))
 
   function edit(index: number, key: RowKey, value: string) {
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)))
@@ -309,9 +443,16 @@ export function ItemsEditor({
   return (
     <View>
       <SectionLabel
-        title={rows.length > 1 ? `Items · ${rows.length}` : 'Item'}
+        title={rows.length > 1 ? `${words.rows} · ${rows.length}` : words.row}
         right={
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end', flexShrink: 1 }}>
+            {offRows > 0 ? (
+              <View style={[st.doubleCheck, { borderRadius: radii.full, paddingHorizontal: 8 }]}>
+                <T size={12} weight={600} color={colors.warningText}>
+                  {offRows} {offRows === 1 ? "amount doesn't" : "amounts don't"} add up
+                </T>
+              </View>
+            ) : null}
             {flagged ? (
               <View style={st.doubleCheck}>
                 <T size={9} weight={600} color={colors.warningText}>
@@ -321,7 +462,7 @@ export function ItemsEditor({
             ) : null}
             {total !== null ? (
               <T size={13} color={colors.inkMuted}>
-                Total qty{' '}
+                {service ? 'Total' : 'Total qty'}{' '}
                 <T size={13} weight={600}>
                   {formatQty(total)}
                 </T>
@@ -340,17 +481,22 @@ export function ItemsEditor({
             changed.has(key) || editedFields?.has(`items.${n}.${key}`) ? 'edited' : undefined
           const rowMark: Mark | undefined =
             changed.size > 0 || (editedFields && rowWasEdited(editedFields, n)) ? 'edited' : row.mark
+          const sum = rowCheck(row)
+          const product = `${service && row.workers.trim() ? 'Workers × ' : ''}${service ? 'Days/hours' : 'Quantity'} × Rate`
           return (
-            <View key={index} style={[glass, st.itemCard, rowMark === 'check' && ring(1, colors.warningBorder)]}>
+            <View
+              key={index}
+              style={[glass, st.itemCard, (rowMark === 'check' || sum?.addsUp === false) && ring(1, colors.warningBorder)]}
+            >
               <View style={st.itemHeader}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 4 }}>
                   <T size={13} weight={600} color={colors.label}>
-                    {rows.length > 1 ? `Item ${n}` : 'Description'}
+                    {rows.length > 1 ? `${words.row} ${n}` : 'Description'}
                   </T>
                   <ReadMark mark={rowMark} />
                 </View>
                 {rows.length > 1 ? (
-                  <Tap onPress={() => onChange(rows.filter((_, i) => i !== index))} accessibilityLabel={`Remove item ${n}`} hitSlop={6} style={st.remove}>
+                  <Tap onPress={() => onChange(rows.filter((_, i) => i !== index))} accessibilityLabel={`Remove ${words.row.toLowerCase()} ${n}`} hitSlop={6} style={st.remove}>
                     <IconClose size={13} stroke={colors.inkMuted} strokeWidth={2.4} />
                   </Tap>
                 ) : null}
@@ -358,14 +504,14 @@ export function ItemsEditor({
               <BoxInput
                 multiline
                 accessibilityLabel={`Item ${n} description`}
-                placeholder="e.g. OPC 53 Grade Cement, 50kg bags"
+                placeholder={service ? 'e.g. Plastering labour, 2nd floor' : 'e.g. OPC 53 Grade Cement, 50kg bags'}
                 value={row.description}
                 onChangeText={(value) => edit(index, 'description', value)}
                 invalid={showErrors && filled && !row.description.trim()}
                 inputStyle={st.description}
               />
               <View style={st.grid}>
-                {[ITEM_FIELDS.slice(0, 2), ITEM_FIELDS.slice(2)].map((pair, line) => (
+                {lines.map((pair, line) => (
                   <View key={line} style={{ flexDirection: 'row', gap: 8 }}>
                     {pair.map(({ key, label, placeholder, numeric }) => (
                       <SmallField
@@ -383,13 +529,20 @@ export function ItemsEditor({
                   </View>
                 ))}
               </View>
+              {sum ? (
+                <CheckLine ok={sum.addsUp}>
+                  {sum.addsUp
+                    ? `${product} = Amount`
+                    : `${product} is ${formatMoney(sum.expected)}, but the amount says ${formatMoney(sum.expected + sum.difference)}`}
+                </CheckLine>
+              ) : null}
             </View>
           )
         })}
         <Tap onPress={() => onChange([...rows, emptyRow()])} style={st.addItem}>
           <IconPlus size={15} stroke={colors.accentInk} strokeWidth={2.6} />
           <T size={14} weight={600} color={colors.accentInk}>
-            Add another item
+            Add another {words.row.toLowerCase()}
           </T>
         </Tap>
       </View>
@@ -405,12 +558,16 @@ export function AmountsCard({
   amounts,
   onChange,
   marks = {},
+  rows,
 }: {
   amounts: Amounts
   onChange: (key: AmountKey, value: string) => void
   marks?: Partial<Record<AmountKey, Mark>>
+  /** The bill's items, to check that their amounts add up to the taxable amount. */
+  rows?: ItemRow[]
 }) {
   const check = amountsCheck(amounts)
+  const itemsCheck = rows ? itemsTotalCheck(rows, amounts) : null
   return (
     <View>
       <SectionLabel
@@ -447,18 +604,24 @@ export function AmountsCard({
             </View>
           )
         })}
-        {check ? (
-          <View style={[st.addsUp, { backgroundColor: check.addsUp ? colors.successBg : colors.warningBg }]}>
-            {check.addsUp ? (
-              <IconCheck size={13} stroke={colors.successText} strokeWidth={2.6} />
-            ) : (
-              <IconAlertTriangle size={13} stroke={colors.warningText} strokeWidth={2.4} />
-            )}
-            <T size={13} weight={600} color={check.addsUp ? colors.successText : colors.warningText} style={{ flexShrink: 1 }}>
-              {check.addsUp
-                ? 'Taxable amount + GST = total'
-                : `Taxable amount + GST is ${formatMoney(Math.abs(check.difference))} ${check.difference > 0 ? 'less than' : 'more than'} the total`}
-            </T>
+        {itemsCheck || check ? (
+          <View style={{ gap: 6, marginTop: 6, marginBottom: 4 }}>
+            {itemsCheck ? (
+              <CheckLine ok={itemsCheck.addsUp}>
+                {itemsCheck.addsUp
+                  ? 'Item amounts add up to the taxable amount'
+                  : `Item amounts add up to ${formatMoney(itemsCheck.sum)}: ${formatMoney(Math.abs(itemsCheck.difference))} ${
+                      itemsCheck.difference > 0 ? 'less than' : 'more than'
+                    } the taxable amount`}
+              </CheckLine>
+            ) : null}
+            {check ? (
+              <CheckLine ok={check.addsUp}>
+                {check.addsUp
+                  ? 'Taxable amount + GST = total'
+                  : `Taxable amount + GST is ${formatMoney(Math.abs(check.difference))} ${check.difference > 0 ? 'less than' : 'more than'} the total`}
+              </CheckLine>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -527,6 +690,12 @@ const st = StyleSheet.create({
     paddingVertical: 12,
   },
   doubleCheck: { backgroundColor: colors.warningBg, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  typeOption: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12 },
+  typeIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  priorityGrid: { gap: 8, borderRadius: 20 },
+  priorityInvalid: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: alpha(colors.warningText, 0.7), outlineOffset: 4 },
+  priorityOption: { flex: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
+  priorityDot: { width: 8, height: 8, borderRadius: 4 },
   amounts: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 6 },
   amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 6 },
   totalRow: { borderTopWidth: 1, borderTopColor: line(0.07), marginTop: 4, paddingTop: 10 },

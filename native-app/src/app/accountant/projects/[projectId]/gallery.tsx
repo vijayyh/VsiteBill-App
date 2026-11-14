@@ -36,6 +36,8 @@ function BillCard({ delivery, projectId, onViewPhoto }: { delivery: Delivery; pr
       </Tap>
       <Tap onPress={() => router.push(`/accountant/projects/${projectId}/review/${delivery.id}`)} style={{ flex: 1, minWidth: 0 }}>
         <BillSummary
+          billType={delivery.billType}
+          priority={delivery.paymentPriority}
           vendor={delivery.vendor}
           item={delivery.item}
           badge={<StatusBadge status={delivery.status} />}

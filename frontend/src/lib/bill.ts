@@ -1,5 +1,6 @@
+import { PRIORITY_META } from './payments'
 import { STATUS_META } from './status'
-import type { BillHistoryEntry, Delivery, DeliveryItem, DeliveryStatus } from './types'
+import type { BillHistoryEntry, BillType, Delivery, DeliveryItem, DeliveryStatus } from './types'
 
 /**
  * How a value is marked beside its label: filled in from the photo and read clearly ("read"),
@@ -8,7 +9,8 @@ import type { BillHistoryEntry, Delivery, DeliveryItem, DeliveryStatus } from '.
  */
 export type Mark = 'read' | 'check' | 'edited'
 
-export const ROW_KEYS = ['description', 'quantity', 'unit', 'rate', 'amount'] as const
+/** `workers` is filled in on service bills only (how many people did the work). */
+export const ROW_KEYS = ['description', 'workers', 'quantity', 'unit', 'rate', 'amount'] as const
 export type RowKey = (typeof ROW_KEYS)[number]
 export type RowValues = Record<RowKey, string>
 
@@ -32,7 +34,13 @@ export const AMOUNT_FIELDS: { key: AmountKey; label: string }[] = [
 ]
 
 export function emptyRow(): ItemRow {
-  return { description: '', quantity: '', unit: '', rate: '', amount: '' }
+  return { description: '', workers: '', quantity: '', unit: '', rate: '', amount: '' }
+}
+
+/** The words each kind of bill uses for its rows. */
+export const BILL_TYPE_META: Record<BillType, { label: string; hint: string; row: string; rows: string; quantity: string }> = {
+  goods: { label: 'Goods bill', hint: 'Materials delivered', row: 'Item', rows: 'Items', quantity: 'quantity' },
+  service: { label: 'Service bill', hint: 'Labour, hire, repairs', row: 'Service', rows: 'Services', quantity: 'days / hours' },
 }
 
 export function emptyAmounts(): Amounts {
@@ -110,11 +118,12 @@ export function itemSummary(rows: ItemRow[]) {
 }
 
 /** What's still missing before a bill can be sent or matched, as words for a message. */
-export function missingItemDetails(rows: ItemRow[]): string[] {
+export function missingItemDetails(rows: ItemRow[], billType: BillType = 'goods'): string[] {
   const filled = filledRows(rows)
+  const words = BILL_TYPE_META[billType]
   const missing: string[] = []
-  if (filled.length === 0 || filled.some((row) => !row.description.trim())) missing.push('item description')
-  if (filled.length === 0 || filled.some((row) => !row.quantity.trim())) missing.push('quantity')
+  if (filled.length === 0 || filled.some((row) => !row.description.trim())) missing.push(`${words.row.toLowerCase()} description`)
+  if (filled.length === 0 || filled.some((row) => !row.quantity.trim())) missing.push(words.quantity)
   return missing
 }
 
@@ -122,6 +131,7 @@ export function missingItemDetails(rows: ItemRow[]): string[] {
 export function itemsPayload(rows: ItemRow[]) {
   return filledRows(rows).map((row) => ({
     description: row.description.trim(),
+    workers: row.workers.trim(),
     quantity: row.quantity.trim(),
     unit: row.unit.trim(),
     rate: row.rate.trim(),
@@ -133,6 +143,7 @@ export function itemsPayload(rows: ItemRow[]) {
 export function rowFromItem(item: Partial<Record<keyof DeliveryItem, string | number | null>>): ItemRow {
   const values: RowValues = {
     description: text(item.description),
+    workers: text(item.workers),
     quantity: text(item.quantity),
     unit: text(item.unit),
     rate: text(item.rate),
@@ -170,6 +181,38 @@ export function amountsCheck(amounts: Amounts): { addsUp: boolean; difference: n
   return { addsUp: Math.abs(difference) <= 1, difference }
 }
 
+/** Bills round each line and the total to the rupee, so sums may be this far off and still agree. */
+const ROUNDING = 1
+
+/**
+ * Whether a row's arithmetic holds: quantity × rate against its amount (on a service bill with
+ * workers filled in: workers × days × rate). Null until quantity, rate and amount are filled in
+ * (many bills print no rate, and a challan no amount).
+ */
+export function rowCheck(row: RowValues): { addsUp: boolean; expected: number; difference: number } | null {
+  const quantity = toNumber(row.quantity)
+  const rate = toNumber(row.rate)
+  const amount = toNumber(row.amount)
+  if (quantity === null || rate === null || amount === null) return null
+  const expected = Math.round((toNumber(row.workers) ?? 1) * quantity * rate * 100) / 100
+  const difference = Math.round((amount - expected) * 100) / 100
+  return { addsUp: Math.abs(difference) <= ROUNDING, expected, difference }
+}
+
+/**
+ * Whether the items' amounts add up to the bill's taxable amount. Null unless the taxable amount
+ * and every item's amount are filled in (a missing one would make the sum meaningless).
+ */
+export function itemsTotalCheck(rows: ItemRow[], amounts: Amounts): { addsUp: boolean; sum: number; difference: number } | null {
+  const taxable = toNumber(amounts.taxableAmount)
+  const filled = filledRows(rows)
+  const lineAmounts = filled.map((row) => toNumber(row.amount))
+  if (taxable === null || filled.length === 0 || lineAmounts.some((a) => a === null)) return null
+  const sum = Math.round((lineAmounts as number[]).reduce((total, a) => total + a, 0) * 100) / 100
+  const difference = Math.round((taxable - sum) * 100) / 100
+  return { addsUp: Math.abs(difference) <= ROUNDING, sum, difference }
+}
+
 export function formatMoney(value: number) {
   return `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
@@ -188,6 +231,7 @@ export function rowWasEdited(fields: Set<string>, n: number) {
 
 const FIELD_LABELS: Record<string, string> = {
   vendor: 'Vendor',
+  billType: 'Bill type',
   invoiceNumber: 'Bill no.',
   billDate: 'Bill date',
   poNumber: 'PO number',
@@ -209,8 +253,9 @@ export function changeLabel(field: string) {
 /** A recorded value as people read it. */
 export function changeValue(field: string, value: string | number | null) {
   if (value === null || value === '') return field === 'paymentPriority' ? 'Unassigned' : field === 'dueDate' ? 'Default' : 'empty'
-  if (field === 'paymentPriority') return String(value).charAt(0).toUpperCase() + String(value).slice(1)
+  if (field === 'paymentPriority') return PRIORITY_META[value as keyof typeof PRIORITY_META]?.label ?? String(value)
   if (field === 'status') return STATUS_META[value as DeliveryStatus]?.label ?? String(value)
+  if (field === 'billType') return BILL_TYPE_META[value as BillType]?.label ?? String(value)
   if (typeof value === 'number') {
     const money = AMOUNT_FIELDS.some(({ key }) => key === field) || /\.(rate|amount)$/.test(field)
     return money ? formatMoney(value) : value.toLocaleString('en-IN')

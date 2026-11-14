@@ -1,12 +1,13 @@
+import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { changeLabel, changeValue } from '../lib/bill'
 import { formatDateTime } from '../lib/format'
 import type { Role } from '../lib/session'
 import { colors, edge, glass, ring, surface } from '../lib/theme'
 import type { BillChange, BillHistoryEntry } from '../lib/types'
-import { SectionLabel } from './BillParts'
-import { IconBill, IconCamera, IconCheck, IconPencil } from './icons'
+import { IconBill, IconCamera, IconCheck, IconChevronRight, IconPencil } from './icons'
 import { T } from './T'
+import { Tap } from './ui'
 
 // Same as the web app's bill history (frontend/src/components/BillHistory.tsx).
 
@@ -61,19 +62,43 @@ function ChangeLine({ change }: { change: BillChange }) {
  * Who sent the bill and every save since, newest first, with each value from → to: what the
  * supervisor changed from the photo reading, and what the office changed after. For the office
  * and admins (the API doesn't show it to supervisors).
+ *
+ * It is a button that opens and closes, closed to begin with: a long history otherwise pushes
+ * everything under it far down the screen.
  */
 export function BillHistory({ history }: { history: BillHistoryEntry[] | undefined }) {
+  const [open, setOpen] = useState(false)
+  const changes = history?.reduce((total, entry) => total + entry.changes.length, 0) ?? 0
+  const saves = history?.length ?? 0
+  const note =
+    history === undefined ? 'Loading…' : saves === 0 ? 'Nothing recorded' : `${count(saves, 'save', 'saves')} · ${count(changes, 'change', 'changes')}`
   return (
     <View>
-      <SectionLabel
-        title="History"
-        right={
-          <T size={13} color={colors.inkMuted}>
-            Who changed what
+      <Tap
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={[glass, styles.toggle]}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T size={16} weight={600} lh={1.25}>
+            History
           </T>
-        }
-      />
-      <View style={[glass, styles.card]}>
+          <T size={13} color={colors.inkMuted} numberOfLines={1} style={{ marginTop: 2 }}>
+            Who changed what · {note}
+          </T>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <T size={13.5} weight={600} color={colors.accentInk}>
+            {open ? 'Hide' : 'Show'}
+          </T>
+          <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+            <IconChevronRight size={16} stroke={colors.accentInk} />
+          </View>
+        </View>
+      </Tap>
+      {open ? (
+      <View style={[glass, styles.card, { marginTop: 8 }]}>
         {history === undefined ? (
           <T size={13.5} color={colors.inkMuted}>
             Loading…
@@ -119,12 +144,14 @@ export function BillHistory({ history }: { history: BillHistoryEntry[] | undefin
           )
         })}
       </View>
+      ) : null}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   card: { borderRadius: 18, padding: 12, gap: 14 },
+  toggle: { borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.infoBg, alignItems: 'center', justifyContent: 'center' },
   entryTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
   change: {

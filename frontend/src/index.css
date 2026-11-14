@@ -465,3 +465,6 @@
 :root[data-layout="desktop"] .sv-bottom-sheet {
   left: calc(50% + 128px);
 }
+:root[data-layout="desktop"][data-sidebar="slim"] .sv-bottom-sheet {
+  left: calc(50% + 44px);
+}

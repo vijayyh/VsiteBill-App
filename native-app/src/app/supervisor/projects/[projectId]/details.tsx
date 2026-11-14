@@ -3,7 +3,16 @@ import * as ImagePicker from 'expo-image-picker'
 import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
-import { AmountsCard, DateField, ItemsEditor, MarkedLabel, SectionLabel } from '../../../../components/BillParts'
+import type { BillType, PaymentPriority } from '../../../../lib/types'
+import {
+  AmountsCard,
+  BillTypeSwitch,
+  DateField,
+  ItemsEditor,
+  MarkedLabel,
+  PriorityPicker,
+  SectionLabel,
+} from '../../../../components/BillParts'
 import { ActionBar, Frost, FrostBackdrop, FrostScope } from '../../../../components/Frost'
 import { SCREEN_HEADER_HEIGHT, ScreenHeader } from '../../../../components/headers'
 import { IconCamera, IconClose, IconGallery } from '../../../../components/icons'
@@ -52,6 +61,10 @@ export default function DeliveryDetails() {
   const params = useLocalSearchParams<{ projectId: string; uri: string; width: string; height: string; fileName: string }>()
   const projectId = params.projectId ?? ''
   const [vendor, setVendor] = useState('')
+  // Goods (materials delivered) unless the supervisor says it's a service bill (labour, hire).
+  const [billType, setBillType] = useState<BillType>('goods')
+  // How soon it should be paid: asked last, right before sending.
+  const [priority, setPriority] = useState<PaymentPriority | null>(null)
   const [invoiceNumber, setInvoiceNumber] = useState('')
   const [billDate, setBillDate] = useState('')
   const [poNumber, setPoNumber] = useState('')
@@ -164,6 +177,8 @@ export default function DeliveryDetails() {
           if (fields.items?.value.length && rowsUntouched) {
             const newRows = fields.items.value.map((row) => ({ ...rowFromItem(row), mark: markOf(row.confidence) }))
             setRows(newRows)
+            // A table with a workers column is a labour bill: say so (the supervisor can change it back).
+            if (newRows.some((row) => row.workers.trim())) setBillType('service')
             lastFill.current.rows = rowsKey(newRows)
             readRows = true
           }
@@ -231,7 +246,14 @@ export default function DeliveryDetails() {
 
   const missingFields: string[] = []
   if (!vendor.trim()) missingFields.push('vendor')
-  missingFields.push(...missingItemDetails(rows))
+  missingFields.push(...missingItemDetails(rows, billType))
+  if (!priority) missingFields.push('payment priority')
+
+  // Workers belong to a service bill only: going back to a goods bill clears them.
+  function chooseBillType(type: BillType) {
+    setBillType(type)
+    if (type === 'goods') setRows((current) => current.map((row) => (row.workers ? { ...row, workers: '' } : row)))
+  }
 
   async function handleSubmit() {
     if (missingFields.length > 0) {
@@ -247,6 +269,8 @@ export default function DeliveryDetails() {
       delivered: delivered === null ? '' : String(delivered),
       poNumber,
       items: JSON.stringify(itemsPayload(rows)),
+      billType,
+      paymentPriority: priority ?? undefined,
       invoiceNumber,
       billDate,
       ...amounts,
@@ -380,12 +404,14 @@ export default function DeliveryDetails() {
                 ) : null}
               </View>
 
+              <BillTypeSwitch value={billType} onChange={chooseBillType} />
+
               <View>
                 <SectionLabel title="Bill" />
                 <View style={{ gap: 14 }}>
                   <Field
                     label={<MarkedLabel label="Vendor" mark={markFor('vendor')} />}
-                    placeholder="e.g. UltraTech Cement Ltd"
+                    placeholder={billType === 'service' ? 'e.g. Om Sai Labour Contractor' : 'e.g. UltraTech Cement Ltd'}
                     invalid={markFor('vendor') === 'check' || (showErrors && !vendor.trim())}
                     value={vendor}
                     onChangeText={setVendor}
@@ -417,9 +443,21 @@ export default function DeliveryDetails() {
                 </View>
               </View>
 
-              <ItemsEditor rows={rows} onChange={setRows} showErrors={showErrors} />
+              <ItemsEditor rows={rows} onChange={setRows} showErrors={showErrors} billType={billType} />
 
-              <AmountsCard amounts={amounts} marks={amountMarks} onChange={(key, value) => setAmounts((before) => ({ ...before, [key]: value }))} />
+              <AmountsCard rows={rows} amounts={amounts} marks={amountMarks} onChange={(key, value) => setAmounts((before) => ({ ...before, [key]: value }))} />
+
+              <View>
+                <SectionLabel
+                  title="Payment priority"
+                  right={
+                    <T size={13} color={colors.inkMuted}>
+                      How soon to pay it
+                    </T>
+                  }
+                />
+                <PriorityPicker value={priority} onChange={setPriority} invalid={showErrors && !priority} />
+              </View>
             </ScrollView>
           </FrostBackdrop>
 

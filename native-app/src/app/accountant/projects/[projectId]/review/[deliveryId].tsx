@@ -5,7 +5,16 @@ import { AuthImage } from '../../../../../components/AuthImage'
 import { BillHistory } from '../../../../../components/BillHistory'
 import { PayingCard } from '../../../../../components/PayingCard'
 import { PaymentCard } from '../../../../../components/PaymentCard'
-import { AmountsCard, DateField, ItemsEditor, MarkedLabel, NumberField, ReadMark, SectionLabel } from '../../../../../components/BillParts'
+import {
+  AmountsCard,
+  BillTypeSwitch,
+  DateField,
+  ItemsEditor,
+  MarkedLabel,
+  NumberField,
+  ReadMark,
+  SectionLabel,
+} from '../../../../../components/BillParts'
 import { StatusBadge } from '../../../../../components/bills'
 import { ActionBar, Frost, FrostBackdrop, FrostScope } from '../../../../../components/Frost'
 import { SCREEN_HEADER_HEIGHT, ScreenHeader } from '../../../../../components/headers'
@@ -33,7 +42,7 @@ import {
 } from '../../../../../lib/bill'
 import { formatDateTime, formatQty } from '../../../../../lib/format'
 import { alpha, colors, edge, fonts, glassStrong, line, radii, ring, surface } from '../../../../../lib/theme'
-import type { BillHistoryEntry, Delivery, Project } from '../../../../../lib/types'
+import type { BillHistoryEntry, BillType, Delivery, Project } from '../../../../../lib/types'
 
 type Tab = 'bill' | 'payment'
 
@@ -48,6 +57,7 @@ export default function ReviewDelivery() {
   const historyQuery = useApiGet<{ changes: BillHistoryEntry[] }>(`/api/deliveries/${deliveryId}/changes`)
 
   const [vendor, setVendor] = useState('')
+  const [billType, setBillType] = useState<BillType>('goods')
   const [invoiceNumber, setInvoiceNumber] = useState('')
   const [billDate, setBillDate] = useState('')
   const [orderedQty, setOrderedQty] = useState('')
@@ -78,6 +88,7 @@ export default function ReviewDelivery() {
   if (delivery && delivery.id !== formFor) {
     setFormFor(delivery.id)
     setVendor(delivery.vendor)
+    setBillType(delivery.billType ?? 'goods')
     setInvoiceNumber(delivery.invoiceNumber ?? '')
     setBillDate(delivery.billDate ?? '')
     setOrderedQty(delivery.ordered != null ? String(delivery.ordered) : '')
@@ -119,7 +130,13 @@ export default function ReviewDelivery() {
 
   const missingFields: string[] = []
   if (!vendor.trim()) missingFields.push('vendor')
-  missingFields.push(...missingItemDetails(rows))
+  missingFields.push(...missingItemDetails(rows, billType))
+
+  // Workers belong to a service bill only: going back to a goods bill clears them.
+  function chooseBillType(type: BillType) {
+    setBillType(type)
+    if (type === 'goods') setRows((current) => current.map((row) => (row.workers ? { ...row, workers: '' } : row)))
+  }
   if (!orderedQty.trim()) missingFields.push('ordered quantity')
   if (!poNumber.trim()) missingFields.push('PO number')
 
@@ -146,6 +163,7 @@ export default function ReviewDelivery() {
     try {
       await api.patch(`/api/deliveries/${deliveryId}`, {
         vendor,
+        billType,
         items: itemsPayload(rows),
         ordered: orderedQty === '' ? null : Number(orderedQty),
         poNumber,
@@ -287,7 +305,7 @@ export default function ReviewDelivery() {
                   <View style={styles.compare}>
                     {[
                       { label: 'Ordered', value: orderedQty.trim() ? String(ordered) : '—', color: colors.ink },
-                      { label: 'Delivered', value: deliveredTotal !== null ? formatQty(delivered) : '—', color: colors.ink },
+                      { label: billType === 'service' ? 'Billed' : 'Delivered', value: deliveredTotal !== null ? formatQty(delivered) : '—', color: colors.ink },
                       {
                         label: !comparable ? 'Difference' : diff > 0 ? 'Short by' : diff < 0 ? 'Extra' : 'Difference',
                         value: comparable ? String(Math.abs(diff)) : '—',
@@ -305,6 +323,8 @@ export default function ReviewDelivery() {
                     ))}
                   </View>
                 </Card>
+
+                <BillTypeSwitch value={billType} onChange={chooseBillType} mark={markFor('billType', billType, delivery.billType ?? 'goods')} />
 
                 <View>
                   <SectionLabel title="Bill" />
@@ -353,9 +373,16 @@ export default function ReviewDelivery() {
                   </View>
                 </View>
 
-                <ItemsEditor rows={rows} onChange={setRows} showErrors={showErrors} flagged={delivery.quantityLowConfidence} editedFields={earlier} />
+                <ItemsEditor
+                  rows={rows}
+                  onChange={setRows}
+                  showErrors={showErrors}
+                  flagged={delivery.quantityLowConfidence}
+                  editedFields={earlier}
+                  billType={billType}
+                />
 
-                <AmountsCard amounts={amounts} marks={amountMarks} onChange={(key, value) => setAmounts((before) => ({ ...before, [key]: value }))} />
+                <AmountsCard rows={rows} amounts={amounts} marks={amountMarks} onChange={(key, value) => setAmounts((before) => ({ ...before, [key]: value }))} />
 
                 {/* The 6.4 px under it is the space a browser leaves under a textarea. */}
                 <View style={{ marginBottom: 6.4 }}>

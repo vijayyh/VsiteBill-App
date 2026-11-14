@@ -62,6 +62,35 @@ export function useCanUseDesktop(): boolean {
   return useSyncExternalStore(subscribe, () => window.matchMedia(ROOMY).matches)
 }
 
+// Desktop view's sidebar: full (icons and names) or slim (icons only), for more room on screen.
+const SIDEBAR_KEY = 'siteverify.sidebar'
+let sidebarSlim = (() => {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === 'slim'
+  } catch {
+    return false
+  }
+})()
+
+export function setSidebarSlim(slim: boolean) {
+  sidebarSlim = slim
+  try {
+    if (slim) localStorage.setItem(SIDEBAR_KEY, 'slim')
+    else localStorage.removeItem(SIDEBAR_KEY)
+  } catch {
+    // storage blocked: it still applies until the page is reloaded
+  }
+  notify()
+}
+
+/** Whether Desktop view's sidebar is shrunk to icons. */
+export function useSidebarSlim(): boolean {
+  return useSyncExternalStore(subscribe, () => sidebarSlim)
+}
+
+/** The sidebar's width in Desktop view, full and slim (px). */
+export const SIDEBAR_WIDTH = { full: 256, slim: 88 }
+
 /** The layout to draw for this user on this screen (logged out: always the phone column). */
 export function useLayout(role: Role | null | undefined): Layout {
   const current = useLayoutChoice()

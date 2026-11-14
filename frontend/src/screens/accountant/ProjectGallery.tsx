@@ -45,6 +45,8 @@ function BillCard({
 
       <Link to={`/accountant/projects/${projectId}/review/${delivery.id}`} className="flex-grow min-w-0 block">
         <BillSummary
+          billType={delivery.billType}
+          priority={delivery.paymentPriority}
           vendor={delivery.vendor}
           item={delivery.item}
           badge={<StatusBadge status={delivery.status} />}

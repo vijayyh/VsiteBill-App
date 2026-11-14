@@ -71,8 +71,8 @@ export function PaymentsQueue() {
         )}
         {tab === 'PENDING' && unpaid.length > 0 && (
           <div className="text-[12.5px] text-ink-faint px-1 desk:col-span-2">
-            In paying order: priority first, then the earliest due date. A bill with no due date of its own is due{' '}
-            {data?.creditDays ?? 30} days after its bill date.
+            In paying order: priority first (Urgent, This week, This month, Later), then the earliest due date. A bill
+            marked Later, or with no priority, is due {data?.creditDays ?? 30} days after its bill date.
           </div>
         )}
         {loading && !data && <div className="text-[15px] text-ink-muted text-center mt-4 desk:col-span-2">Loading payments…</div>}

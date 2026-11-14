@@ -21,17 +21,27 @@ let pendingHistoryBack: number | undefined
  * page order). Renders nothing when `src` is null. While it's open, the phone's back button (and
  * the browser's) closes it, as on the native app, instead of leaving the screen behind it.
  */
-export function PhotoViewer({ src, onClose }: { src: string | string[] | null; onClose: () => void }) {
+export function PhotoViewer({
+  src,
+  onClose,
+  start = 0,
+}: {
+  src: string | string[] | null
+  onClose: () => void
+  /** The page to open on (0 = the first). */
+  start?: number
+}) {
   const pages = src === null ? [] : Array.isArray(src) ? src : [src]
   const open = pages.length > 0
   // The page shown, for this set of pages (a new set starts at page 1).
   const pagesKey = pages.join('|')
   const [shown, setShown] = useState({ key: '', index: 0 })
-  const index = shown.key === pagesKey ? Math.min(shown.index, pages.length - 1) : 0
+  const index = shown.key === pagesKey ? Math.min(shown.index, pages.length - 1) : Math.min(start, Math.max(0, pages.length - 1))
   const page = open ? pages[index] : null
 
   const [objectUrl, setObjectUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
+  const [tries, setTries] = useState(0) // "Try again" loads the same page once more
 
   useEffect(() => {
     if (!page) {
@@ -61,7 +71,7 @@ export function PhotoViewer({ src, onClose }: { src: string | string[] | null; o
       cancelled = true
       if (created) URL.revokeObjectURL(created)
     }
-  }, [page])
+  }, [page, tries])
 
   const onCloseRef = useRef(onClose)
   useEffect(() => {
@@ -108,7 +118,18 @@ export function PhotoViewer({ src, onClose }: { src: string | string[] | null; o
       </div>
       <div className="flex-grow flex items-center justify-center px-4 pb-8 overflow-hidden">
         {objectUrl && <img src={objectUrl} alt={`Bill page ${index + 1}`} className="max-w-full max-h-full object-contain" />}
-        {failed && <div className="text-white/70 text-[15px]">Could not load this photo.</div>}
+        {failed && (
+          <div className="flex flex-col items-center gap-4 text-center">
+            <div className="text-white/70 text-[15px]">Could not load this photo.</div>
+            <button
+              type="button"
+              onClick={() => setTries(tries + 1)}
+              className="rounded-full bg-white/15 hover:bg-white/25 text-white text-[14px] font-semibold px-5 py-2.5"
+            >
+              Try again
+            </button>
+          </div>
+        )}
         {!objectUrl && !failed && <div className="text-white/70 text-[15px]">Loading…</div>}
       </div>
       {pages.length > 1 && (

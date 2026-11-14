@@ -1,15 +1,20 @@
 import type { PaymentEntry, PaymentPriority, PaymentUrgency } from './types'
 
-/** Payment priority, most urgent first (null: Unassigned). Colours: Critical red, High orange,
- * Medium yellow, Low green. */
+/** How soon a bill should be paid, most urgent first (null: Unassigned). The supervisor picks it
+ * when sending the bill; the office can change it. It sets the due date (see the server's
+ * bills.due_date_for). Stored as critical/high/medium/low; people see the labels below.
+ * Colours: Urgent red, This week orange, This month yellow, Later green. */
 export const PRIORITIES: PaymentPriority[] = ['critical', 'high', 'medium', 'low']
 
-export const PRIORITY_META: Record<PaymentPriority | 'none', { label: string; text: string; bg: string; dot: string }> = {
-  critical: { label: 'Critical', text: 'text-red-700 dark:text-red-300', bg: 'bg-red-50 dark:bg-red-950/60', dot: 'bg-red-600' },
-  high: { label: 'High', text: 'text-orange-700 dark:text-orange-300', bg: 'bg-orange-50 dark:bg-orange-950/60', dot: 'bg-orange-500' },
-  medium: { label: 'Medium', text: 'text-amber-700 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950/60', dot: 'bg-amber-400' },
-  low: { label: 'Low', text: 'text-success-text', bg: 'bg-success-bg', dot: 'bg-success-text' },
-  none: { label: 'Unassigned', text: 'text-ink-muted', bg: 'bg-white/80', dot: 'bg-ink-faint' },
+export const PRIORITY_META: Record<
+  PaymentPriority | 'none',
+  { label: string; hint: string; text: string; bg: string; dot: string }
+> = {
+  critical: { label: 'Urgent', hint: 'Pay today', text: 'text-red-700 dark:text-red-300', bg: 'bg-red-50 dark:bg-red-950/60', dot: 'bg-red-600' },
+  high: { label: 'This week', hint: 'By Sunday', text: 'text-orange-700 dark:text-orange-300', bg: 'bg-orange-50 dark:bg-orange-950/60', dot: 'bg-orange-500' },
+  medium: { label: 'This month', hint: 'By the month end', text: 'text-amber-700 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950/60', dot: 'bg-amber-400' },
+  low: { label: 'Later', hint: 'Usual credit period', text: 'text-success-text', bg: 'bg-success-bg', dot: 'bg-success-text' },
+  none: { label: 'Unassigned', hint: '', text: 'text-ink-muted', bg: 'bg-card/80', dot: 'bg-ink-faint' },
 }
 
 /** How soon an unpaid bill is due (the same thresholds as the server and the payment sheet). */

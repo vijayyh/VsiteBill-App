@@ -27,12 +27,13 @@ export function PhoneShell({ children }: { children: ReactNode }) {
     return (
       <div className="min-h-screen w-full bg-page">
         <DesktopNav />
-        {/* With the sidebar shrunk, the screens may also spread wider (a bill's photo gets the room). */}
+        {/* The screens fill the room beside the sidebar with even margins (no empty band on a wide
+            monitor); only past 1680 px of content do they stop growing and stay centred. */}
         <div
           className="min-h-screen transition-[padding] duration-200"
           style={{ paddingLeft: slim ? SIDEBAR_WIDTH.slim : SIDEBAR_WIDTH.full }}
         >
-          <div className={`mx-auto w-full ${slim ? 'max-w-[1560px]' : 'max-w-[1180px]'} min-h-screen flex flex-col px-4`}>
+          <div className="mx-auto w-full max-w-[1680px] min-h-screen flex flex-col px-3 xl:px-6">
             <UpdateBanner />
             {children}
           </div>

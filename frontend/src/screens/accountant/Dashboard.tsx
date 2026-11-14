@@ -7,6 +7,8 @@ import { ProjectCounts } from '../../components/ProjectCounts'
 import { Card, EmptyState, SectionTitle, StatTile, btnPrimary } from '../../components/ui'
 import { IconAlertTriangle, IconBill, IconCheck, IconClipboardCheck, IconClock, IconCloud } from '../../components/icons'
 import { useApiGet } from '../../lib/api'
+import { useLayout } from '../../lib/layout'
+import { useSession } from '../../lib/session'
 import type { AdminDelivery, OfficeDrive, ProjectSummary } from '../../lib/types'
 import { useSideScroll } from '../../lib/useSideScroll'
 
@@ -63,13 +65,16 @@ export function AccountantDashboard() {
   const { data: billsData } = useApiGet<{ deliveries: AdminDelivery[] }>('/api/deliveries')
 
   const toReview = (stats?.pending ?? 0) + (stats?.flagged ?? 0)
-  const latest = (billsData?.deliveries ?? []).slice(0, 4)
+  // Desktop shows three rows of two.
+  const { user } = useSession()
+  const desktop = useLayout(user?.role) === 'desktop'
+  const latest = (billsData?.deliveries ?? []).slice(0, desktop ? 6 : 4)
 
   return (
     <TabScreen>
       <AppHeader />
 
-      <div className="desk:grid desk:grid-cols-2 desk:gap-4 desk:items-start">
+      <div className="desk:grid desk:grid-cols-2 desk:gap-4 desk:items-stretch">
       <div className="desk:contents">
       <div className="px-5 grid grid-cols-3 gap-2.5 desk:col-span-2">
         <StatTile value={stats?.pending ?? '–'} label="Pending" icon={IconClock} tint="bg-info-bg text-info-text" />
@@ -77,8 +82,8 @@ export function AccountantDashboard() {
         <StatTile value={stats?.matchedThisMonth ?? '–'} label="Matched this month" icon={IconCheck} tint="bg-success-bg text-success-text" />
       </div>
 
-      <div className="px-5 mt-4 desk:mt-0 desk:pr-0">
-        <div className="rounded-card p-4 text-white bg-gradient-to-br from-accent-2 to-accent shadow-[0_16px_32px_-18px_color-mix(in_srgb,var(--color-accent)_90%,transparent)] ring-1 ring-white/30 flex items-center gap-3">
+      <div className="px-5 mt-4 desk:mt-0 desk:pr-0 desk:flex">
+        <div className="desk:flex-grow rounded-card p-4 desk:px-5 text-white bg-gradient-to-br from-accent-2 to-accent shadow-[0_16px_32px_-18px_color-mix(in_srgb,var(--color-accent)_90%,transparent)] ring-1 ring-white/30 flex items-center gap-3">
           <span className="w-11 h-11 rounded-full bg-white/15 ring-1 ring-white/30 flex items-center justify-center flex-shrink-0">
             <IconClipboardCheck size={20} stroke="#FFFFFF" />
           </span>
@@ -96,18 +101,22 @@ export function AccountantDashboard() {
         </div>
       </div>
 
-      <div className="px-5 mt-4 desk:mt-0 desk:pl-0">
+      <div className="px-5 mt-4 desk:mt-0 desk:pl-0 desk:flex desk:flex-col desk:[&>*]:flex-grow desk:[&>*]:flex desk:[&>*]:flex-col desk:[&>*]:justify-center">
         <DriveArchiveCard drive={drive} />
       </div>
       </div>
       </div>
 
-      <div className="px-5 mt-6">
+      <div className="px-5 mt-6 desk:mt-8">
         <SectionTitle title="Projects" to="/accountant/projects" />
         {loading && <div className="text-[15px] text-ink-muted">Loading projects…</div>}
         {error && <div className="text-[15px] text-warning-text">{error}</div>}
       </div>
-      <div ref={sideScroll} className="flex gap-3 overflow-x-auto px-5 scroll-px-5 pb-2 snap-x snap-mandatory [scrollbar-width:none]">
+      {/* Phone: a sideways strip. Desktop: every project in a grid, none cut off at the edge. */}
+      <div
+        ref={sideScroll}
+        className="flex gap-3 overflow-x-auto px-5 scroll-px-5 pb-2 snap-x snap-mandatory [scrollbar-width:none] desk:grid desk:grid-cols-3 desk:gap-4 desk:overflow-visible desk:snap-none desk:pb-0"
+      >
         {projectsData?.projects.map((project) => (
           <ProjectCard
             key={project.id}
@@ -115,18 +124,18 @@ export function AccountantDashboard() {
             code={project.code}
             name={project.name}
             accent={project.accent}
-            className="w-[78%] desk:w-[320px] flex-shrink-0 snap-start"
+            className="w-[78%] desk:w-auto flex-shrink-0 snap-start"
             footer={<ProjectCounts project={project} />}
           />
         ))}
       </div>
 
-      <div className="px-5 mt-5">
+      <div className="px-5 mt-5 desk:mt-8">
         <SectionTitle title="Latest bills" to="/accountant/review" linkLabel="Review queue" />
         {latest.length === 0 ? (
           <EmptyState icon={IconBill} title="No bills yet" body="Bills supervisors send from site will appear here." />
         ) : (
-          <div className="stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2">
+          <div className="stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:gap-3">
             {latest.map((bill) => (
               <BillRow
                 key={bill.id}

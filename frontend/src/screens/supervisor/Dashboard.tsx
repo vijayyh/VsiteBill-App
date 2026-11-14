@@ -43,7 +43,10 @@ export function SupervisorDashboard() {
           />
         )}
       </div>
-      <div ref={sideScroll} className="flex gap-3 overflow-x-auto px-5 scroll-px-5 pb-2 snap-x snap-mandatory [scrollbar-width:none]">
+      <div
+        ref={sideScroll}
+        className="flex gap-3 overflow-x-auto px-5 scroll-px-5 pb-2 snap-x snap-mandatory [scrollbar-width:none] desk:grid desk:grid-cols-3 desk:gap-4 desk:overflow-visible desk:snap-none desk:pb-0"
+      >
         {projectsData?.projects.map((project) => (
           <ProjectCard
             key={project.id}
@@ -51,7 +54,7 @@ export function SupervisorDashboard() {
             code={project.code}
             name={project.name}
             accent={project.accent}
-            className="w-[78%] desk:w-[320px] flex-shrink-0 snap-start"
+            className="w-[78%] desk:w-auto flex-shrink-0 snap-start"
             footer={
               <div className="flex items-center justify-between text-[13px]">
                 <span className="text-ink-muted">

@@ -450,6 +450,14 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
 
+### 2026-11-14 (later) — Desktop view fills the screen
+
+- The screens beside the sidebar fill the width with even margins (`PhoneShell`: max 1680 px,
+  was 1180 px centred, which left an empty band on a wide office monitor). Office (and supervisor)
+  Home: projects as a 3-column grid on Desktop instead of a cut-off strip, shorter project cards,
+  the review banner and Drive card the same height, six latest bills. Phone view unchanged.
+- Checked at 1600 and 1920 px wide (light and dark) with the live demo data in a local build.
+
 ### 2026-11-14 — Six fixes from the owner's review; phone app 2.6.0
 
 1. **Photos "could not load":** not a page-2 bug. Supabase Storage answered "Internal Server

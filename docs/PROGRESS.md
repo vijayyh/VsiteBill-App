@@ -7,14 +7,15 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-14 (new laptop): six fixes from the owner's review of the live site are on
-`main` (website + server), and phone app **2.6.0** (code 116) has them too:
-`native-app/SiteVerify-Beta-2.6.0.apk` (see the Session log). 2.6.0 needs the server from
-2026-11-14 (it sends the bill type and payment priority).
-**Next:** install 2.6.0 on the phone; send the reader a few real service (labour) bill photos to
-tune it; maybe make the office Home tiles open the Review list; the bill form doesn't scroll the
-Vendor box above the phone's keyboard (seen on the emulator); converting live Drive bills to PDF
-needs the user's admin login in the browser.
+_Last updated: 2026-11-15: six fixes from the owner's review of the live site, and the Desktop
+layout fix (even margins, projects grid), are live on `main` (see the Session log). Phone app
+**2.6.0** (code 116) has the six fixes: `native-app/SiteVerify-Beta-2.6.0.apk`; it needs the
+server from 2026-11-14 (it sends the bill type and payment priority).
+**Next:** install 2.6.0 on the phones (2.5.10 and older still work, but their bills arrive as goods
+bills with no priority); send the reader a few real service (labour) bill photos to tune it; check
+the other office screens (Projects, Review, Payments) at full width on the office PC; the bill form
+doesn't scroll the Vendor box above the phone's keyboard; maybe make the office Home tiles open the
+Review list; converting live Drive bills to PDF needs the user's admin login in the browser.
 
 _Previously: end of 2026-11-06 (new laptop). Read this block first; the dated notes under "Earlier notes"
 are history._

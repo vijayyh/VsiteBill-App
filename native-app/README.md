@@ -9,7 +9,8 @@ It talks to the **same backend API** (`backend/`, live at `https://vsitebill-api
 Nothing in the backend or the website changed for it.
 
 > Status: built and verified screen by screen against the web app on an Android emulator; in the
-> `main` branch since 2026-10-07. Not yet installed on a real phone.
+> `main` branch since 2026-10-07. Release APKs (beta variant) have been handed out since 2.1.0;
+> the latest is 2.6.0 (code 116, 2026-11-14).
 
 ## Two variants
 
@@ -68,12 +69,14 @@ Checks (run before committing): `npx tsc --noEmit` and `npx expo lint`.
    step fails ("build.ninja still dirty after 100 tries": OneDrive touches the files mid-build).
    `robocopy <project>\native-app C:\sv\native-app /MIR /XD .cxx build .gradle` (the copy at
    `C:\sv\native-app` already exists on the home machine; re-run robocopy to update it).
-3. Build there with the signing key supplied as Gradle properties. On the home PC (7 GB RAM), limit
-   the workers or it runs out of memory ("Insufficient system resources"). Close other heavy apps
-   and the emulator first. Takes about 20 minutes.
+3. Build there with the signing key supplied as Gradle properties. The simplest way is the script
+   `native-app\scripts\build-release.ps1` (reads the alias and password from `PASSWORD.txt`
+   without printing them; `-KeyDir` if the key folder is elsewhere). By hand, it does the
+   following. On a PC with 7–8 GB RAM, limit the workers or it runs out of memory ("Insufficient
+   system resources"). Close other heavy apps and the emulator first. Takes 3–20 minutes.
 
 ```powershell
-$dir = 'C:\Users\vijay\SiteVerify-android-signing'
+$dir = "$env:USERPROFILE\SiteVerify-android-signing"
 $env:ORG_GRADLE_PROJECT_SITEVERIFY_STORE_FILE = "$dir\siteverify-release.jks"
 $env:ORG_GRADLE_PROJECT_SITEVERIFY_KEY_ALIAS = '<alias from PASSWORD.txt>'
 $env:ORG_GRADLE_PROJECT_SITEVERIFY_STORE_PASSWORD = '<password from PASSWORD.txt>'
@@ -115,14 +118,15 @@ Don't set `EXPO_PUBLIC_API_BASE` for a release build: it must use the live API.
 | 2.5.6 | 111 | beta | Admin: type the new password (or let one be made up) when resetting or answering a request; Users split into "Your team" and "Demo accounts" with a search bar; Overview tiles 2×2 on narrow phones (2026-11-06). arm64 only |
 | 2.5.7 | 112 | beta | Admin Users: Show a supervisor's or accountant's current password; Remove user (logged out, can't log in, bills kept) and Restore (2026-11-06). arm64 only |
 | 2.5.8 | 113 | beta | Typography: Inter font and one consistent type scale (titles, headings, cards, numbers, badges, nav) (2026-11-07). arm64 only |
-| 2.6.0 | 116 | beta | Goods or service bill; payment priority (Urgent / This week / This month / Later) chosen when sending; sums check (Qty × Rate = Amount); History opens and closes; photos retry by themselves (2026-11-14). Needs the server from the same day. arm64 only |
-| 2.5.10 | 115 | beta | Fixes a crash when tapping a filter tab (My bills, Review, gallery); Home's number tiles open their list (2026-11-09). arm64 only |
 | 2.5.9 | 114 | beta | Dark mode is neutral black instead of bluish navy (light mode and colour themes unchanged) (2026-11-09). arm64 only |
+| 2.5.10 | 115 | beta | Fixes a crash when tapping a filter tab (My bills, Review, gallery); Home's number tiles open their list (2026-11-09). arm64 only |
+| 2.6.0 | 116 | beta | Goods or service bill; payment priority (Urgent / This week / This month / Later) chosen when sending; sums check (Qty × Rate = Amount); History opens and closes; photos retry by themselves (2026-11-14). Needs the server from the same day. arm64 only |
 
 ## Signing
 
-The same key as the browser-based app: `C:\Users\vijay\SiteVerify-android-signing\`
-(`siteverify-release.jks` + `PASSWORD.txt`), outside the repo. **Never commit it.** Without the
+The same key as the browser-based app: `<your user folder>\SiteVerify-android-signing\`
+(`siteverify-release.jks` + `PASSWORD.txt`), outside the repo. **Never commit it, and keep two
+copies** (it can't be recovered; see [docs/HANDOVER.md](../docs/HANDOVER.md)). Without the
 four properties above, a release build falls back to the debug key, which is fine on the emulator
 but can't update an installed app.
 

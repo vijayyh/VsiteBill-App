@@ -10,6 +10,10 @@ between them — this file and `docs/PROGRESS.md` are the shared memory. Treat t
 
 ## Every session
 
+**On a new machine:** read [docs/HANDOVER.md](docs/HANDOVER.md) first (where every service and
+secret lives, the signing key, and the owner's working notes), then README → "Setting up a new
+machine".
+
 **At the start:**
 1. Run `git pull` before touching anything.
 2. Read the "Where we left off" section of [docs/PROGRESS.md](docs/PROGRESS.md) and tell the user,
@@ -58,7 +62,8 @@ A React Native + Expo version of the app (same screens, same API), in `main` sin
 see [native-app/README.md](native-app/README.md). While it exists, **a change
 to a web screen needs the same change in its native twin** (each native screen names the web file
 it mirrors). Verify it on the Android emulator against the local backend, never the live one.
-Run `npx tsc --noEmit` and `npx expo lint` in `native-app/` before committing. `native-app/android/`
+Run `npx tsc --noEmit` and `npx expo lint` in `native-app/` before committing. Release APKs:
+`native-app/scripts/build-release.ps1` (needs the signing key folder, never in git; see HANDOVER). `native-app/android/`
 is generated (`npx expo prebuild`) and git-ignored; release signing comes from Gradle properties
 (see the README), never from files in the repo.
 

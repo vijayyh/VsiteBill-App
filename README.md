@@ -8,6 +8,8 @@ project.
 - **Live app:** https://vsitebill-app.onrender.com
 - **What it is and how it's built:** [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md)
 - **What's been done and what's next:** [docs/PROGRESS.md](docs/PROGRESS.md)
+- **Where every service, account and secret lives (start here on a new machine):**
+  [docs/HANDOVER.md](docs/HANDOVER.md)
 - **In-depth technical guide + production roadmap:**
   https://claude.ai/code/artifact/b63f0fa5-c550-4459-85e0-6646b4a24850
 
@@ -24,7 +26,9 @@ GitHub is the sync point. Three things do **not** travel through git, by design:
 |---|---|---|
 | `backend/.env` (secrets) | Must never be in a public repo | Create it once per machine (see setup step 3) |
 | Local database (`backend/siteverify.db`) | Each machine has its own throwaway dev data | Created by `flask db upgrade`; the real data lives in production Postgres |
-| Claude's memory | Stored per machine | `CLAUDE.md` + `docs/PROGRESS.md` hold everything Claude needs |
+| Android signing key (`SiteVerify-android-signing\`) | Secret; can't be recovered if lost | Keep two copies outside git; see [docs/HANDOVER.md](docs/HANDOVER.md) |
+| Built APKs (`native-app/*.apk`) | Large build outputs | Rebuild from git with the signing key, or keep the latest |
+| Claude's memory | Stored per machine | `CLAUDE.md`, `docs/PROGRESS.md` and `docs/HANDOVER.md` hold everything Claude needs |
 
 **Work on `main`.** Feature branches (e.g. `payment-sheet`) are merged into `main` before a
 session ends, so `main` is always the latest. If a machine is still on an old branch:
@@ -46,7 +50,9 @@ your changes.
 
 ## Setting up a new machine
 
-Install first: **Git**, **Python 3.14**, **Node.js 22+**, and Claude Code (desktop app).
+Install first: **Git**, **Python 3.13 or newer** (CI tests on 3.14), **Node.js 22+**, and Claude Code
+(desktop app). Read [docs/HANDOVER.md](docs/HANDOVER.md) first: it lists the secrets you need and
+where each one is kept.
 
 ### 1. Get the code
 
@@ -155,9 +161,10 @@ There are two Android apps:
   to run it on an emulator against the local backend, and how to build a signed release APK. To
   work on it on a machine, also install **JDK 17** and **Android Studio** (Android SDK + an
   emulator), then `cd native-app && npm install`. Building a release APK also needs the signing
-  key folder `C:\Users\vijay\SiteVerify-android-signing\` (`siteverify-release.jks` +
+  key folder `C:\Users\<you>\SiteVerify-android-signing\` (`siteverify-release.jks` +
   `PASSWORD.txt`), which is **not in git**: copy it to the other machine by USB or a private
-  drive, never by email or chat. Built APKs (`native-app/*.apk`) are also not in git.
+  drive, never by email or chat. `native-app/scripts/build-release.ps1` builds the signed APK.
+  Built APKs (`native-app/*.apk`) are also not in git.
 - **The browser-based app** (older, a Trusted Web Activity of the live site) is in
   [`android/`](android/README.md).
 

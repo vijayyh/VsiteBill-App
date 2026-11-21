@@ -7,15 +7,20 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-15: six fixes from the owner's review of the live site, and the Desktop
-layout fix (even margins, projects grid), are live on `main` (see the Session log). Phone app
-**2.6.0** (code 116) has the six fixes: `native-app/SiteVerify-Beta-2.6.0.apk`; it needs the
-server from 2026-11-14 (it sends the bill type and payment priority).
-**Next:** install 2.6.0 on the phones (2.5.10 and older still work, but their bills arrive as goods
-bills with no priority); send the reader a few real service (labour) bill photos to tune it; check
-the other office screens (Projects, Review, Payments) at full width on the office PC; the bill form
-doesn't scroll the Vendor box above the phone's keyboard; maybe make the office Home tiles open the
-Review list; converting live Drive bills to PDF needs the user's admin login in the browser.
+_Last updated: 2026-11-21: the "new laptop" (Windows user `Vedx6`, where most work since
+2026-10-27 and every APK was built) is being handed over. Everything is on `main` and pushed; all
+old branches (`native-app`, `ocr-bill-reading`, `payment-sheet`, `ui-redesign`) are fully merged.
+**Read [HANDOVER.md](HANDOVER.md) on the next machine**: where every service, account and secret
+lives, the signing-key backup (never in git, can't be recovered), and the working notes Claude kept
+on that laptop. Live: website + server from 2026-11-14 (six review fixes + Desktop layout); phone
+app **2.6.0** (code 116), rebuildable from git with the signing key
+(`native-app/scripts/build-release.ps1`).
+**Next:** set up the next machine (README → Setting up a new machine); install 2.6.0 on the phones
+(older versions still work, but their bills arrive as goods bills with no priority); send the
+reader a few real service (labour) bill photos to tune it; check Projects / Review / Payments at
+full width on the office PC; the phone bill form doesn't scroll the Vendor box above the keyboard;
+maybe make the office Home tiles open the Review list; converting live Drive bills to PDF needs the
+user's admin login in the browser; lock away the starter admin "Vijay" once the real admins work.
 
 _Previously: end of 2026-11-06 (new laptop). Read this block first; the dated notes under "Earlier notes"
 are history._
@@ -450,6 +455,24 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-11-21 — Laptop handover: everything in GitHub, docs brought up to date
+
+- Checked: `main` is pushed (nothing unpushed, no stashes); the four old remote branches have no
+  commits that aren't in `main`. Only git-ignored files are left on the laptop: `backend/.env`
+  (master copy on Render), the local test database, `native-app/*.apk` (rebuildable), and the
+  generated `native-app/android/`, `frontend/dist/`, caches. Outside the repo: the signing key
+  folder (the one thing that can't be recovered: back it up) and `C:\sv
+ative-app` (build copy).
+- New `docs/HANDOVER.md`: what lives where (GitHub, Render ids, Supabase, Google Cloud, Drive, the
+  payment sheet, admins), the secrets and where their master copies are, a checklist before handing
+  a laptop over, setting up the next machine, and Claude's per-machine notes from this laptop
+  (owner's working style, UI taste, decisions, lessons).
+- New `native-app/scripts/build-release.ps1` (was only in a temporary folder): builds the signed
+  APK, reading the key alias/password from `PASSWORD.txt` without printing them.
+- README (handover link, signing key and APKs in the "not in git" table, Python 3.13+), native
+  README (build script, version table in order, status), PROJECT_OVERVIEW (bill type, workers,
+  supervisor's priority and the due date it gives, Desktop view, one PDF per bill), CLAUDE.md.
 
 ### 2026-11-14 (later) — Desktop view fills the screen
 

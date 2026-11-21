@@ -15,15 +15,24 @@ with a paper bill (delivery challan). Those bills have to be checked against the
 
 SiteVerify replaces the paper chase:
 
-1. The **site supervisor** photographs the bill on their phone. When there's signal the app reads
-   the photo (OCR) and fills in the form: vendor, bill no. and date, PO no., every item on the bill
-   (description, quantity, unit, rate, amount) and the amounts (taxable, CGST/SGST/IGST, total).
-   The supervisor checks and corrects it, or types it in. It works with no signal: the bill waits on
-   the phone and sends itself once the phone is back online.
+1. The **site supervisor** photographs the bill on their phone (one or more pages) and says whether
+   it is a **goods bill** (materials delivered) or a **service bill** (labour, hire, repairs). When
+   there's signal the app reads the photo (OCR) and fills in the form: vendor, bill no. and date, PO
+   no., every row on the bill (goods: description, quantity, unit, rate, amount; services: also the
+   number of workers, with days or hours as the quantity) and the amounts (taxable, CGST/SGST/IGST,
+   total). The supervisor checks and corrects it, or types it in; each row checks Quantity × Rate =
+   Amount (services: Workers × Days × Rate), and the rows against the taxable amount. Before
+   sending, the supervisor picks the **payment priority**: Urgent, This week, This month or Later.
+   It works with no signal: the bill waits on the phone and sends itself once back online.
 2. The **office / accountant** sees every bill per project, compares delivered vs ordered quantity,
-   and marks it **Matched** or **Flagged** for follow-up, with a note.
+   and marks it **Matched** or **Flagged** for follow-up, with a note. They can correct anything,
+   including the bill type and priority; every change is kept in the bill's **History** (who, when,
+   from → to). On a PC the website switches to a **Desktop view**: a sidebar (which shrinks to
+   icons), the screens across the whole width, and on the review screen the bill photo shown big
+   beside the details, with page arrows, thumbnails and zoom.
 3. The accountant can save any bill to a company **Google Drive** archive, sorted into one folder
-   per project and numbered in sequence (`KH-PRJ-014-001-UltraTech-2026-10-02.jpg`).
+   per project and numbered in sequence, one PDF per bill with all its pages
+   (`KH-PRJ-014-001-UltraTech-2026-10-02.pdf`).
 4. A matched bill is **approved for payment**: it becomes a row in the **payment sheet** (a Google
    Sheet, the payment register) with its Pay ID, site, category, payee, bank details, amounts held
    back (on hold, advance, TDS), the payable amount and a link to the bill photo. The payment
@@ -31,8 +40,10 @@ SiteVerify replaces the paper chase:
    = On hold, green = Paid with the receipt attached, grey = Rejected) and they set Paid and attach
    the payment slip there. The app never writes Status or Pay Receipts.
    The office's **Payments** queue (Review → Payments) lists the approved bills in paying order:
-   priority (Critical / High / Medium / Low / Unassigned, set by the office) then the earliest due
-   date (the bill date + 30 days unless the office sets one), in Pending / Due soon (≤ 7 days) /
+   priority (Urgent / This week / This month / Later / Unassigned: chosen by the supervisor,
+   changeable by the office) then the earliest due date (set by the priority: Urgent that day,
+   This week its Sunday, This month its last day; Later or none the bill date + 30 days), in
+   Pending / Due soon (≤ 7 days) /
    Past due / Completed tabs. A bill is **Completed** when its Status in the sheet is Paid (read
    back at most once a minute), with the Pay Receipts value as its reference. If the sheet has
    Priority / Due Date / Days Left / Urgency headings, the app fills them in.
@@ -116,8 +127,8 @@ the bill don't change that row).
 | `project_assignments` | which projects each supervisor may see and send bills to |
 | `login_locks` | wrong-password count per phone number and the 15-minute wait after 5 |
 | `projects` | id (`kh-014`), code (`KH-PRJ-014`), name, colour; Drive folder id + next bill number |
-| `deliveries` | one bill: project, uploader, vendor, bill no. and date, PO no., taxable amount, CGST/SGST/IGST, total, ordered qty, note, status, photo filename, upload time, Drive file id/link/sync time, payment priority and due date (empty = Unassigned / bill date + 30 days). `item` and `delivered` are a summary of its items (names joined, quantities added up) |
-| `delivery_items` | the goods on a bill, one row per line of its table (one for a single-item bill): description, quantity, unit, rate, amount, in printed order |
+| `deliveries` | one bill: project, uploader, type (`goods` or `service`), vendor, bill no. and date, PO no., taxable amount, CGST/SGST/IGST, total, ordered qty, note, status, photo filename, upload time, Drive file id/link/sync time, payment priority (chosen by the supervisor when sending; stored as critical/high/medium/low, shown as Urgent / This week / This month / Later) and the due date it gives (Urgent: that day; This week: its Sunday; This month: its last day; Later or none: bill date + 30 days). `item` and `delivered` are a summary of its items (names joined, quantities added up) |
+| `delivery_items` | the rows of a bill, one per line of its table (one for a single-item bill): description, quantity (on a service bill: days or hours), unit, rate, amount, and on a service bill the number of workers, in printed order |
 | `bill_changes` | each save of a bill, only ever added to: who, when, and each value from → to ("sent": what the supervisor changed from the photo reading; "edited": an office/admin save, including status and note) |
 | `ocr_scans` | each reading of a bill photo (all the text found, plus everything read off it and how sure it was), linked to the bill it became once sent, so OCR output can be compared with what the office confirmed |
 | `password_reset_requests` | "forgot password" requests and who resolved them |
@@ -143,7 +154,7 @@ Schema changes go through Flask-Migrate (`backend/migrations/`); see the README.
 | `/api/payments` | `GET` the payment queue in paying order, with paid status read back from the sheet (`?refresh=1` forces a read; accountant + admin) |
 | `/api/office` | `GET /stats` (pending, flagged, matched this month), `GET /drive` (read-only Drive links; accountant + admin) |
 | `/api/admin` | overview, all bills, users (create, projects, reset password, view password, remove `DELETE`, restore), password-reset requests, projects (create, edit), Drive (status, connect, callback, disconnect, shared drives) |
-| `/uploads/<file>` | login-protected photo access (streams the photo from storage) |
+| `/uploads/<file>` | login-protected photo access (streams the photo from storage; 503 when the bucket is failing, and the apps retry) |
 | `/api/health` | uptime check used by Render and the opening splash |
 | `/api/keepalive` | runs `SELECT 1`; called every 10 min by the API itself (`siteverify/keepalive.py`) so the free Render service and Supabase don't sleep |
 
@@ -214,5 +225,6 @@ native-app/                 native mobile app (React Native + Expo), same screen
                             beta, not yet on phones; see native-app/README.md
 render.yaml                 Render setup (documentation; see note above)
 CLAUDE.md                   working instructions for Claude Code
-docs/                       this overview + the progress log
+docs/                       this overview, the progress log, HANDOVER.md (where everything and
+                            every secret lives), OCR_AI_PLAN.md
 ```

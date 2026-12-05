@@ -4,7 +4,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from .. import bills, drive, payment_queue, payment_sheet
-from ..access import assigned_project_ids, can_use_project
+from ..access import DEMO_PROJECT_IDS, assigned_project_ids, can_use_project
 from ..auth import require_role
 from ..extensions import db
 from ..models import (
@@ -204,7 +204,7 @@ def approve_payment(delivery_id):
         current_app.logger.exception("Saving the approval of bill %s failed after its sheet row was written", delivery.id)
         if row:
             try:
-                payment_sheet.clear_row(sheet, row)
+                payment_sheet.clear_row(sheet, row, demo=delivery.project_id in DEMO_PROJECT_IDS)
             except Exception:
                 current_app.logger.exception("Couldn't blank payment sheet row %s", row)
         db.session.rollback()

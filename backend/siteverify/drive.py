@@ -32,6 +32,7 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaIoBaseUpload
 
 from . import bill_pdf, storage
+from .access import DEMO_PROJECT_IDS
 from .extensions import db
 from .models import Delivery, DriveOAuthState, GoogleDriveAccount, Project
 
@@ -250,14 +251,35 @@ def _ensure_root_folder(service, account: GoogleDriveAccount) -> str:
     return folder_id
 
 
+def _ensure_demo_folder(service, account: GoogleDriveAccount, root_id: str) -> str:
+    """Subfolder `SiteVerify/Demo` where all demo project folders live."""
+    return _find_folder(service, account, "Demo", root_id) or _create_folder(service, account, "Demo", root_id)
+
+
 def _ensure_project_folder(service, account: GoogleDriveAccount, project: Project) -> str:
+    root_id = _ensure_root_folder(service, account)
+    is_demo = project.id in DEMO_PROJECT_IDS
+    parent_id = _ensure_demo_folder(service, account, root_id) if is_demo else root_id
+
     if project.drive_folder_id:
+        if is_demo:
+            try:
+                meta = service.files().get(fileId=project.drive_folder_id, fields="parents", supportsAllDrives=True).execute()
+                parents = meta.get("parents") or []
+                if root_id in parents and parent_id not in parents:
+                    service.files().update(
+                        fileId=project.drive_folder_id,
+                        addParents=parent_id,
+                        removeParents=root_id,
+                        supportsAllDrives=True,
+                    ).execute()
+            except Exception:
+                current_app.logger.exception("Couldn't move demo folder %s into Demo/", project.code)
         return project.drive_folder_id
 
-    root_id = _ensure_root_folder(service, account)
     folder_name = f"{project.code} — {project.name}"
-    folder_id = _find_folder(service, account, folder_name, root_id) or _create_folder(
-        service, account, folder_name, root_id
+    folder_id = _find_folder(service, account, folder_name, parent_id) or _create_folder(
+        service, account, folder_name, parent_id
     )
     project.drive_folder_id = folder_id
     db.session.commit()

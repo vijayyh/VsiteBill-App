@@ -19,7 +19,9 @@ def drive_links():
     account = drive.get_account()
     if account is None:
         return jsonify({"connected": False})
-    folders = Project.query.filter(Project.drive_folder_id.isnot(None)).all()
+    folders = filter_by_visible_projects(
+        Project.query.filter(Project.drive_folder_id.isnot(None)), g.current_user, Project.id
+    ).all()
     return jsonify(
         {
             "connected": True,

@@ -458,3 +458,97 @@ def test_the_app_still_never_writes_the_payment_managers_columns(client, login, 
     approve(client, login, matched_bill(client, login))
     cell = dict(zip(HEADINGS, sheet.rows[4]))
     assert cell["Status"] is None and cell["Pay Receipts"] is None
+
+
+def test_real_and_demo_bills_route_to_their_own_tabs(app, client, login, monkeypatch):
+    demo_admin = login("admin")
+    client.post("/api/admin/projects", json={"code": "REAL-01", "name": "Real Site"}, headers=demo_admin)
+    real_acc_res = client.post(
+        "/api/admin/users",
+        json={"name": "Real Acc", "phone": "+91 90000 10011", "role": "accountant"},
+        headers=demo_admin,
+    )
+    real_acc_tok = client.post(
+        "/api/auth/login",
+        json={"phone": "+91 90000 10011", "password": real_acc_res.get_json()["temporaryPassword"]},
+    ).get_json()["token"]
+    real_acc = {"Authorization": f"Bearer {real_acc_tok}"}
+
+    real_sup_res = client.post(
+        "/api/admin/users",
+        json={"name": "Real Sup", "phone": "+91 90000 10012", "role": "supervisor", "projectIds": ["real-01"]},
+        headers=demo_admin,
+    )
+    real_sup_tok = client.post(
+        "/api/auth/login",
+        json={"phone": "+91 90000 10012", "password": real_sup_res.get_json()["temporaryPassword"]},
+    ).get_json()["token"]
+    real_sup = {"Authorization": f"Bearer {real_sup_tok}"}
+
+    tabs = {
+        "Real": {1: ["PAYMENT REGISTER"], 2: ["Yellow"], 3: list(HEADINGS)},
+        "Demo": {1: ["PAYMENT REGISTER"], 2: ["Yellow"], 3: list(HEADINGS)},
+    }
+
+    def tab_of(cell_range):
+        name = cell_range.split("!")[0].strip("'")
+        return tabs[name]
+
+    monkeypatch.setattr(
+        payment_sheet,
+        "_metadata",
+        lambda sid: {
+            "properties": {"title": "Register"},
+            "sheets": [
+                {"properties": {"sheetId": 0, "title": "Real"}},
+                {"properties": {"sheetId": 1, "title": "Demo"}},
+            ],
+        },
+    )
+    monkeypatch.setattr(
+        payment_sheet,
+        "_read",
+        lambda sid, cr: [tab_of(cr).get(n, []) for n in range(1, 16)]
+        if cr.endswith("A1:AZ15")
+        else [[tab_of(cr)[n][0]] for n in sorted(tab_of(cr)) if n >= 4],
+    )
+
+    def append(sid, cr, row):
+        t = tab_of(cr)
+        n = max(t) + 1
+        t[n] = row
+        return n
+
+    monkeypatch.setattr(payment_sheet, "_append", append)
+    monkeypatch.setattr(payment_sheet, "_update", lambda sid, cells: None)
+    monkeypatch.setattr(payment_sheet, "_conditional_formats", lambda sid, gid: [])
+    monkeypatch.setattr(payment_sheet, "_batch", lambda sid, reqs: None)
+    monkeypatch.setattr(drive, "_ensure_project_folder", lambda service, account, project: "folder")
+    monkeypatch.setattr(drive, "upload_delivery_photo", lambda project, delivery: delivery)
+
+    with app.app_context():
+        admin_user = db.session.query(payment_sheet.PaymentSheet).first()
+        assert admin_user is None
+        from siteverify.models import User
+
+        u = User.query.filter_by(role="admin").first()
+        db.session.add(GoogleDriveAccount(email="b@e.com", refresh_token="r", scopes=payment_sheet.SHEETS_SCOPE, connected_by_id=u.id))
+        db.session.commit()
+
+    assert client.post("/api/payment-sheet", json={"link": LINK}, headers=demo_admin).status_code == 200
+
+    # Demo bill goes to Demo tab; real bill goes to Real tab.
+    demo_bill = matched_bill(client, login)
+    approve(client, login, demo_bill)
+    assert tabs["Demo"][4][0] == "PAY-0001"
+    assert 4 not in tabs["Real"]
+
+    real_bill = upload_bill(client, real_sup, project_id="real-01").get_json()["delivery"]["id"]
+    client.patch(f"/api/deliveries/{real_bill}", json={"status": "MATCHED", "totalAmount": 5000}, headers=real_acc)
+    res = client.post(
+        f"/api/deliveries/{real_bill}/payment",
+        json={"category": "Material"},
+        headers=real_acc,
+    )
+    assert res.status_code == 200
+    assert tabs["Real"][4][0] == "PAY-0002"

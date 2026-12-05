@@ -48,6 +48,49 @@ def test_connected_drive_links_without_secrets(app, client, login, role):
     assert "secret-refresh-token" not in res.get_data(as_text=True)
 
 
+def test_demo_projects_create_folder_under_demo_subfolder(app, monkeypatch):
+    from siteverify import drive
+
+    created = []
+
+    class FakeFiles:
+        def list(self, **kwargs):
+            class Exec:
+                def execute(self_inner):
+                    return {"files": []}
+            return Exec()
+
+        def create(self, body=None, **kwargs):
+            fid = f"id_{len(created) + 1}"
+            created.append((body["name"], body.get("parents"), fid))
+
+            class Exec:
+                def execute(self_inner):
+                    return {"id": fid}
+            return Exec()
+
+    class FakeService:
+        def files(self):
+            return FakeFiles()
+
+    with app.app_context():
+        admin = User.query.filter_by(phone=PHONES["admin"]).first()
+        acc = GoogleDriveAccount(email="b@e.com", refresh_token="r", root_folder_id="root1", connected_by_id=admin.id)
+        db.session.add(acc)
+        real_proj = Project(id="real-01", code="REAL-01", name="Real Site")
+        db.session.add(real_proj)
+        db.session.commit()
+
+        demo_proj = db.session.get(Project, "kh-014")
+        drive._ensure_project_folder(FakeService(), acc, demo_proj)
+        drive._ensure_project_folder(FakeService(), acc, real_proj)
+
+    # Demo project created "Demo" under root1, then kh-014 under Demo; real_proj went directly under root1.
+    assert created[0] == ("Demo", ["root1"], "id_1")
+    assert created[1] == ("KH-PRJ-014 — Andheri Metro Depot, Phase 2", ["id_1"], "id_2")
+    assert created[2] == ("REAL-01 — Real Site", ["root1"], "id_3")
+
+
 @pytest.mark.parametrize(
     "method,path",
     [

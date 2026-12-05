@@ -19,6 +19,7 @@ from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 
 from . import drive
+from .access import DEMO_PROJECT_IDS
 from .bills import PRIORITY_LABELS  # Urgent, This Week, This Month, Later
 from .extensions import db
 from .models import DUE_SOON_DAYS, URGENT_DAYS, Delivery, PaymentSheet
@@ -414,6 +415,27 @@ def _text(value):
     return "'" + value if value else ""
 
 
+def _quote(title: str) -> str:
+    return "'" + title.replace("'", "''") + "'"
+
+
+def _tab_titles(sheet: PaymentSheet) -> tuple[str, str | None]:
+    """Resolves the Real and Demo tab titles in the connected spreadsheet."""
+    tabs = [s["properties"] for s in _metadata(sheet.spreadsheet_id).get("sheets", [])]
+    real_tab = (
+        next((t["title"] for t in tabs if t["title"].strip().lower() == "real"), None)
+        or next((t["title"] for t in tabs if t.get("sheetId") == sheet.gid), None)
+        or sheet.tab_title
+    )
+    demo_tab = next((t["title"] for t in tabs if t["title"].strip().lower() == "demo"), None)
+    return real_tab, demo_tab
+
+
+def _tab_for(sheet: PaymentSheet, demo: bool) -> str:
+    real_tab, demo_tab = _tab_titles(sheet)
+    return (demo_tab or real_tab) if demo else real_tab
+
+
 def _pay_numbers(spreadsheet_id, quoted, columns, header_row):
     """The numbers of the Pay IDs in the sheet (PAY-0007 → 7)."""
     pay_ids = _read(spreadsheet_id, f"{quoted}!{_letter(columns[PAY_ID])}{header_row + 1}:{_letter(columns[PAY_ID])}")
@@ -424,15 +446,17 @@ def next_pay_number(sheet: PaymentSheet) -> int:
     """The next Pay ID's number: the app's own count, or past the highest Pay ID in the sheet if that's
     higher (left by an approval that wrote its row but stopped before it was saved), so no Pay ID is
     ever used twice."""
-    quoted = "'" + sheet.tab_title.replace("'", "''") + "'"
-    used = _pay_numbers(sheet.spreadsheet_id, quoted, sheet.columns, sheet.header_row)
+    real_tab, demo_tab = _tab_titles(sheet)
+    used = _pay_numbers(sheet.spreadsheet_id, _quote(real_tab), sheet.columns, sheet.header_row)
+    if demo_tab:
+        used += _pay_numbers(sheet.spreadsheet_id, _quote(demo_tab), sheet.columns, sheet.header_row)
     return max([sheet.next_pay_number, *(n + 1 for n in used)])
 
 
-def clear_row(sheet: PaymentSheet, number: int):
+def clear_row(sheet: PaymentSheet, number: int, demo: bool = False):
     """Blanks the cells the app wrote in a row, for an approval that failed after writing it (the
     payment manager's columns are left alone)."""
-    quoted = "'" + sheet.tab_title.replace("'", "''") + "'"
+    quoted = _quote(_tab_for(sheet, demo))
     ours = [index for name, index in sheet.columns.items() if name not in (STATUS, RECEIPTS)]
     _clear(sheet.spreadsheet_id, [f"{quoted}!{_letter(index)}{number}" for index in sorted(ours)])
 
@@ -469,7 +493,7 @@ def add_bill(delivery: Delivery, approval):
     if delivery.drive_web_view_link:
         put(VIEW_INVOICES, f'=HYPERLINK("{delivery.drive_web_view_link}","View bill")')
 
-    quoted = "'" + sheet.tab_title.replace("'", "''") + "'"
+    quoted = _quote(_tab_for(sheet, delivery.project_id in DEMO_PROJECT_IDS))
     first, last = _letter(0), _letter(width - 1)
     number = _append(sheet.spreadsheet_id, f"{quoted}!{first}{sheet.header_row}:{last}", row)
     if number:
@@ -528,10 +552,8 @@ def _due_formulas(col, quoted, number):
 # ── Paying: what the payment manager set, and the office's priority / due date ─────────────────
 
 
-def read_payment_statuses(sheet: PaymentSheet):
-    """Each Pay ID's Status and Pay Receipts as the payment manager left them: {pay_id: (status,
-    receipt)}. Also picks up the optional headings added since the sheet was connected."""
-    quoted = "'" + sheet.tab_title.replace("'", "''") + "'"
+def _read_tab_statuses(sheet: PaymentSheet, tab_title: str, update_columns: bool = False):
+    quoted = _quote(tab_title)
     ranges = [f"{quoted}!{sheet.header_row}:{sheet.header_row}"]
     first = sheet.header_row + 1
     for name in (PAY_ID, STATUS, RECEIPTS):
@@ -540,10 +562,11 @@ def read_payment_statuses(sheet: PaymentSheet):
             ranges.append(f"{quoted}!{letter}{first}:{letter}")
     values = _batch_get(sheet.spreadsheet_id, ranges)
 
-    heading_row = values[0][0] if values and values[0] else []
-    columns = _columns({_heading(cell): i for i, cell in enumerate(heading_row) if _heading(cell)})
-    if all(name in columns for name in REQUIRED) and columns != sheet.columns:
-        sheet.columns = columns  # saved with the caller's commit
+    if update_columns:
+        heading_row = values[0][0] if values and values[0] else []
+        columns = _columns({_heading(cell): i for i, cell in enumerate(heading_row) if _heading(cell)})
+        if all(name in columns for name in REQUIRED) and columns != sheet.columns:
+            sheet.columns = columns  # saved with the caller's commit
 
     def column(name):
         if name not in sheet.columns:
@@ -559,6 +582,18 @@ def read_payment_statuses(sheet: PaymentSheet):
             status = str(statuses[i]).strip() if i < len(statuses) else ""
             receipt = str(receipts[i]).strip() if i < len(receipts) else ""
             found[pay_id] = (status, receipt)
+    return found
+
+
+def read_payment_statuses(sheet: PaymentSheet):
+    """Each Pay ID's Status and Pay Receipts as the payment manager left them: {pay_id: (status,
+    receipt)}. Reads both Real and Demo tabs when present."""
+    real_tab, demo_tab = _tab_titles(sheet)
+    if real_tab != sheet.tab_title:
+        sheet.tab_title = real_tab
+    found = _read_tab_statuses(sheet, real_tab, update_columns=True)
+    if demo_tab:
+        found.update(_read_tab_statuses(sheet, demo_tab, update_columns=False))
     return found
 
 
@@ -578,27 +613,31 @@ PAYING_COLUMNS = (PRIORITY, DUE_DATE, DAYS_LEFT, URGENCY)
 
 def fill_paying_columns(sheet: PaymentSheet, deliveries):
     """Writes these approved bills' Priority, Due Date, Days Left and Urgency into their rows, in one
-    request. Used when one bill changes, and for every bill when those headings are added later."""
+    request per tab. Used when one bill changes, and for every bill when those headings are added later."""
     col = {name: _letter(index) for name, index in sheet.columns.items()}
     if PRIORITY not in col and DUE_DATE not in col:
         return
-    quoted = "'" + sheet.tab_title.replace("'", "''") + "'"
     first = sheet.header_row + 1
-    pay_ids = _read(sheet.spreadsheet_id, f"{quoted}!{col[PAY_ID]}{first}:{col[PAY_ID]}")
-    row_of = {}
-    for i, cells in enumerate(pay_ids):
-        if cells and str(cells[0]).strip():
-            row_of.setdefault(str(cells[0]).strip(), first + i)
-    cells = {}
-    for delivery in deliveries:
-        number = row_of.get(delivery.payment.pay_id) if delivery.payment else None
-        if number is None:
+    for is_demo in (False, True):
+        group = [d for d in deliveries if (d.project_id in DEMO_PROJECT_IDS) == is_demo]
+        if not group:
             continue
-        if PRIORITY in col:
-            cells[f"{quoted}!{col[PRIORITY]}{number}"] = PRIORITY_LABELS.get(delivery.payment_priority, "")
-        if DUE_DATE in col:
-            due = delivery.effective_due_date()
-            cells[f"{quoted}!{col[DUE_DATE]}{number}"] = due.isoformat() if due else ""
-        cells.update(_due_formulas(col, quoted, number))
-    if cells:
-        _update(sheet.spreadsheet_id, cells)
+        quoted = _quote(_tab_for(sheet, is_demo))
+        pay_ids = _read(sheet.spreadsheet_id, f"{quoted}!{col[PAY_ID]}{first}:{col[PAY_ID]}")
+        row_of = {}
+        for i, cells in enumerate(pay_ids):
+            if cells and str(cells[0]).strip():
+                row_of.setdefault(str(cells[0]).strip(), first + i)
+        cells = {}
+        for delivery in group:
+            number = row_of.get(delivery.payment.pay_id) if delivery.payment else None
+            if number is None:
+                continue
+            if PRIORITY in col:
+                cells[f"{quoted}!{col[PRIORITY]}{number}"] = PRIORITY_LABELS.get(delivery.payment_priority, "")
+            if DUE_DATE in col:
+                due = delivery.effective_due_date()
+                cells[f"{quoted}!{col[DUE_DATE]}{number}"] = due.isoformat() if due else ""
+            cells.update(_due_formulas(col, quoted, number))
+        if cells:
+            _update(sheet.spreadsheet_id, cells)

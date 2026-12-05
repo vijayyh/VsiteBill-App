@@ -11,7 +11,8 @@ import os
 # Render sets WEB_CONCURRENCY from the instance's CPU count (1 on the free plan).
 workers = int(os.environ.get("WEB_CONCURRENCY", 1))
 worker_class = "gthread"
-threads = int(os.environ.get("GUNICORN_THREADS", 8))
+# 4 threads keeps concurrent I/O waits fast while staying within Render's 512 MB free RAM.
+threads = int(os.environ.get("GUNICORN_THREADS", 4))
 
 # Saving a large bill photo to Google Drive can take longer than gunicorn's
 # 30-second default.

@@ -12,6 +12,7 @@ The same connection also asks for Google Sheets access, for the payment sheet
 drive.file alone can't write to it.
 """
 
+import gc
 import io
 import os
 import re
@@ -29,6 +30,7 @@ from google.oauth2 import id_token as google_id_token
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
 from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaIoBaseUpload
 
 from . import bill_pdf, storage
@@ -137,7 +139,7 @@ def exchange_code(code: str, state: str) -> GoogleDriveAccount:
     # Create the root folder, and one subfolder per existing project, right
     # away — rather than waiting for the first "Save to Drive" per project —
     # so the admin sees the full project list in Drive immediately.
-    service = build("drive", "v3", credentials=creds)
+    service = build("drive", "v3", credentials=creds, cache_discovery=False)
     _ensure_root_folder(service, account)
     for project in Project.query.all():
         _ensure_project_folder(service, account, project)
@@ -171,7 +173,7 @@ def _service():
     account = get_account()
     if account is None:
         raise DriveNotConnected("No Google account connected yet")
-    return build("drive", "v3", credentials=credentials(account))
+    return build("drive", "v3", credentials=credentials(account), cache_discovery=False)
 
 
 def _shared_drive_kwargs(account: GoogleDriveAccount) -> dict:
@@ -186,8 +188,14 @@ def _shared_drive_kwargs(account: GoogleDriveAccount) -> dict:
 
 def list_shared_drives() -> list[dict]:
     service = _service()
-    res = service.drives().list(pageSize=100, fields="drives(id, name)").execute()
-    return res.get("drives", [])
+    try:
+        res = service.drives().list(pageSize=100, fields="drives(id, name)").execute()
+        return res.get("drives", [])
+    except HttpError as e:
+        if getattr(e.resp, "status", 0) == 403:
+            current_app.logger.warning("Shared Drives unavailable (missing metadata scope)")
+            return []
+        raise
 
 
 def set_shared_drive(drive_id: str | None, name: str | None) -> GoogleDriveAccount:
@@ -380,6 +388,10 @@ def upload_delivery_photo(project: Project, delivery: Delivery) -> Delivery:
         )
     else:
         file = _upload_pages_as_images(service, folder_id, project, delivery, sequence, names, photos)
+
+    # Free large image/PDF byte buffers immediately on Render's 512 MB free plan.
+    del photos, pdf
+    gc.collect()
 
     project.drive_next_sequence = sequence + 1
     delivery.drive_file_id = file["id"]

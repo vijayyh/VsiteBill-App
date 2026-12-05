@@ -63,6 +63,53 @@ Never send these by email or chat, never paste them into the repo, issues or Cla
    Build an APK with `native-app/scripts/build-release.ps1` (its header lists the steps before it).
 4. Open Claude Code in the project folder and say "let's continue". It reads `CLAUDE.md`, and
    `docs/PROGRESS.md` says where things stand.
+5. Optional: the Antigravity worker (see 3a). Without it Claude works on its own, as always.
+
+### 3a. Antigravity CLI (`agy`), only for the headmaster + worker workflow
+
+Needed only if you want Claude to hand heavy work to Antigravity (CLAUDE.md → "Worker protocol").
+Skip it and everything else works the same.
+
+1. Install, in PowerShell (official steps: <https://antigravity.google/docs/cli/install>, check
+   there if the command has changed):
+   `irm https://antigravity.google/cli/install.ps1 | iex`
+   (or `winget install Google.AntigravityCLI`). It goes to `C:\Users\<you>\AppData\Local\agy\bin`.
+   If `agy` isn't found afterwards, run `agy install` from that folder (adds it to PATH) and open a
+   new terminal.
+2. Sign in: run `agy` once and log in with your Google account. Check with `agy models` (should list
+   `gemini-4-hydrogen-low/medium/high`) and `agy usage` (quota left).
+3. Permissions: open `C:\Users\<you>\.gemini\antigravity-cli\settings.json` and add this project's
+   rules (paths start at `/Users/...`, no drive letter; change `<you>` and the folder if different):
+   ```json
+   "allow": [
+     "read_file(/Users/<you>/OneDrive/Desktop/Sustaniq Vsite App)",
+     "write_file(/Users/<you>/OneDrive/Desktop/Sustaniq Vsite App)",
+     "command(python)", "command(backend/.venv/Scripts/python)", "command(.venv/Scripts/python)",
+     "command(node)", "command(npx)", "command(npm run)",
+     "command(git status)", "command(git diff)", "command(git log)", "command(git show)"
+   ],
+   "deny": [
+     "command(git push)", "command(git commit)", "command(git reset)", "command(git clean)",
+     "command(git checkout)", "command(git stash)", "command(git switch)",
+     "command(rm)", "command(Remove-Item)", "command(del)", "command(rmdir)",
+     "command(npm install)", "command(npm install -g)", "command(npx expo install)",
+     "command(pip install)", "command(winget)", "command(flask db)",
+     "read_file(/Users/<you>/OneDrive/Desktop/Sustaniq Vsite App/backend/.env)",
+     "write_file(/Users/<you>/OneDrive/Desktop/Sustaniq Vsite App/backend/.env)",
+     "write_file(/Users/<you>/OneDrive/Desktop/Sustaniq Vsite App/.git)",
+     "write_file(/Users/<you>/OneDrive/Desktop/Sustaniq Vsite App/.claude)",
+     "write_file(/Users/<you>/OneDrive/Desktop/Sustaniq Vsite App/.github)",
+     "write_file(/Users/<you>/OneDrive/Desktop/Sustaniq Vsite App/CLAUDE.md)",
+     "write_file(/Users/<you>/OneDrive/Desktop/Sustaniq Vsite App/AGENTS.md)",
+     "write_file(/Users/<you>/OneDrive/Desktop/Sustaniq Vsite App/worker/tasks)",
+     "write_file(/Users/<you>/OneDrive/Desktop/Sustaniq Vsite App/backend/migrations)"
+   ],
+   "trustedWorkspaces": ["C:\\Users\\<you>\\OneDrive\\Desktop\\Sustaniq Vsite App"]
+   ```
+   Merge these into the lists already in the file (other projects keep their own rules). Claude can
+   do this step for you if you ask.
+4. Test: ask Claude to "use the worker" for a small task; watch it live with
+   `powershell -ExecutionPolicy Bypass -File worker\watch.ps1`.
 
 ---
 

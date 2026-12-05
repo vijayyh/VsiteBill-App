@@ -1,5 +1,9 @@
-import pytest
+from types import SimpleNamespace
 
+import pytest
+from googleapiclient.errors import HttpError
+
+from siteverify import drive
 from siteverify.extensions import db
 from siteverify.models import GoogleDriveAccount, Project, User
 
@@ -103,3 +107,57 @@ def test_demo_projects_create_folder_under_demo_subfolder(app, monkeypatch):
 def test_accountants_still_cannot_change_the_drive_connection(client, login, method, path):
     res = getattr(client, method)(path, headers=login("accountant"), json={})
     assert res.status_code == 403
+
+
+def _fake_drives_service(monkeypatch, *, drives=None, error_status=None, error_content=b""):
+    class FakeDrives:
+        def list(self, **kwargs):
+            class Exec:
+                def execute(self_inner):
+                    if error_status is not None:
+                        raise HttpError(SimpleNamespace(status=error_status, reason="Error"), error_content)
+                    return {"drives": drives or []}
+            return Exec()
+
+    class FakeService:
+        def drives(self):
+            return FakeDrives()
+
+    monkeypatch.setattr(drive, "_service", lambda: FakeService())
+
+
+def test_shared_drives_returns_empty_list_when_google_answers_403(app, client, login, monkeypatch):
+    connect_fake_drive(app)
+    _fake_drives_service(monkeypatch, error_status=403, error_content=b"insufficientPermissions")
+
+    res = client.get("/api/admin/drive/shared-drives", headers=login("admin"))
+    assert res.status_code == 200
+    assert res.get_json() == {"sharedDrives": []}
+
+
+def test_shared_drives_does_not_swallow_other_google_errors(app, client, login, monkeypatch):
+    connect_fake_drive(app)
+    _fake_drives_service(monkeypatch, error_status=500, error_content=b"backendError")
+
+    with pytest.raises(HttpError):
+        client.get("/api/admin/drive/shared-drives", headers=login("admin"))
+
+
+def test_shared_drives_lists_two_drives(app, client, login, monkeypatch):
+    connect_fake_drive(app)
+    _fake_drives_service(
+        monkeypatch,
+        drives=[
+            {"id": "sd1", "name": "Sustaniq Bills"},
+            {"id": "sd2", "name": "Archive"},
+        ],
+    )
+
+    res = client.get("/api/admin/drive/shared-drives", headers=login("admin"))
+    assert res.status_code == 200
+    assert res.get_json() == {
+        "sharedDrives": [
+            {"id": "sd1", "name": "Sustaniq Bills"},
+            {"id": "sd2", "name": "Archive"},
+        ]
+    }

@@ -44,6 +44,50 @@ machine".
   shown as the author on GitHub. Only commit/push when the user asks (or at session end, per above).
 - Wording in the UI says **"bill"** (not delivery/challan) for the thing a supervisor uploads.
 
+## Worker protocol: Claude = headmaster, Antigravity = worker (set up 2026-12-05)
+
+**Opt-in only.** By default Claude works on its own, as always. Use this workflow only when the
+user asks for it ("use the worker", "use Antigravity", …), for that task or that session. Never if
+`agy` isn't installed on this machine (install steps: `docs/HANDOVER.md` → 3a); then just carry on
+alone without mentioning it.
+
+When asked, heavy execution goes to the Antigravity CLI `agy` (Gemini 4 Hydrogen, the
+user's Google quota). Claude plans, designs, writes the brief, verifies and decides; the worker
+codes, runs the checks and fixes its own failures in a loop before it reports. **Quality is still
+Claude's job**: the worker's "done" is a first filter, never proof.
+
+- **Delegate** when the job needs many edits or a run-fix-run loop: a feature across several files,
+  writing tests, porting a web change to its native twin, chasing lint/type/test failures, a
+  mechanical refactor. **Do it yourself** when it's small (one or two edits, under ~5 min), needs the
+  user's product judgment, or is high-risk (login/passwords/tokens, permissions in `access.py`,
+  payment sheet, concurrency, migrations, deploys, anything live or secret), and always for git,
+  docs (`PROGRESS.md`, `CLAUDE.md`) and the browser-preview check. Unsure → do it yourself.
+- **Brief:** copy `worker/brief_template.md` to `worker/tasks/NN_name.md` (NN = next number). One
+  focused task per brief. Fill in the **Design** section with the decisions (endpoint, data shape,
+  where the code goes, helpers to reuse, exact UI wording, what must not change): that is where
+  Claude's quality goes in. The worker's own rules (hard limits, work loop, checks, report) are in
+  `AGENTS.md`, which agy loads automatically; don't repeat them in the brief.
+- **Run** with the Bash tool, `run_in_background: true` (you're told when it ends):
+  `powershell -ExecutionPolicy Bypass -File worker/delegate.ps1 worker/tasks/NN_name.md`
+  Options: `-Level low|medium|high` (Hydrogen effort; default `medium`; `low` for mechanical work,
+  `high` for hard debugging), `-Continue` for a fix round in the same worker conversation,
+  `-TimeoutMinutes N` (default 40). The first time in a session, open a Terminal tab running
+  `powershell -ExecutionPolicy Bypass -File worker/watch.ps1` so the user can watch the worker live.
+  Don't edit files the worker is working on while it runs.
+- **Verify** (cheapest first): the delegate output ends with the worker's summary, so read that, not
+  the raw logs (`worker/reports/NN.live.txt` / `.log` only if something failed or was denied). Then
+  `git diff --stat`, then read the diff of the source files (skip generated files) against the brief
+  and CLAUDE.md, run the checks yourself (pytest / lint / build / tsc), and check UI in the browser
+  preview (light + dark, phone + desktop). Restart `siteverify-backend` first if backend code changed.
+- **Fix:** a one- or two-line problem → fix it yourself. Bigger → `worker/tasks/NN_name_fixK.md`
+  (what's wrong, where, what's expected) and re-run with `-Continue`. At most 3 fix rounds, then do it
+  yourself or ask the user.
+- **Log** each task in `worker/LOG.md` (date, task, level, rounds, worker time, result). Commit
+  `worker/tasks/`, the `_summary.md` reports and `LOG.md`; the raw logs are git-ignored.
+- **If `agy` isn't installed** or its quota is used up (`agy usage`), work alone. The worker's permissions live in `C:\Users\vijay\.gemini\antigravity-cli\settings.json`
+  (allow/deny rules per project folder; never `--dangerously-skip-permissions`). If a command the
+  worker needs is denied, ask the user before adding a narrow allow rule.
+
 ## Tests
 
 Backend tests live in `backend/tests/` (pytest). Run `.venv/Scripts/python -m pytest` from
@@ -114,7 +158,7 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   (or mint a token with `issue_token`) and delete it afterwards. SQLite reuses deleted ids, so a
   saved login on the emulator can end up pointing at a different user: log in again if admin
   screens suddenly answer 403.
-- **Production server settings** live in `backend/gunicorn.conf.py` (gthread, 8 threads, 120 s
+- **Production server settings** live in `backend/gunicorn.conf.py` (gthread, 4 threads since 2026-12-05 to stay under Render's 512 MB, 120 s
   timeout), which gunicorn loads automatically. Gunicorn doesn't run on Windows; CI smoke-tests it.
 - **Checking a release APK's text:** the bundle is Hermes bytecode; strings with non-ASCII characters
   (’ …) are stored as UTF-16, so search for them in UTF-16 or pick plain-ASCII strings.

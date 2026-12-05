@@ -463,6 +463,22 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
 
+### 2026-12-05 (evening) — Antigravity worker workflow (opt-in), Shared drives tests
+
+- **Headmaster + worker setup** (same pattern as the video studio): Claude briefs, the Antigravity
+  CLI `agy` (Gemini 4 Hydrogen) codes, runs the checks and fixes its own failures, Claude verifies.
+  **Opt-in only**: used when the user asks; otherwise Claude works alone. Files: `AGENTS.md` (worker
+  rules, auto-loaded by agy), `worker/delegate.ps1` (runs a brief, step-by-step live log),
+  `worker/watch.ps1` (watch the worker live in a terminal), `worker/brief_template.md`,
+  `worker/LOG.md`; CLAUDE.md → "Worker protocol"; install steps in HANDOVER.md → 3a. The worker's
+  permissions are in `~/.gemini/antigravity-cli/settings.json` (per machine, not in git).
+- **First worker task (01):** tests for `GET /api/admin/drive/shared-drives` on Google 403 / 500 /
+  a normal list (`tests/test_office_drive.py`). Worker: Hydrogen Low, 1 round, 8 min, full suite
+  320 passed. Claude reviewed the diff, re-ran the file, moved its imports to the top.
+- CLAUDE.md: gunicorn note corrected to 4 threads.
+- Still open from the morning: are any real bills on the starter projects now treated as demo
+  (KH-PRJ-014, KH-PRJ-021, SUS-PRJ-006)? If so they're hidden from real office/admin views.
+
 ### 2026-12-05 — Sheet cleanup, demo vs real separation, and Render memory fix (Antigravity Hydrogen)
 
 - **Tooling used:** Antigravity (Gemini 4 Hydrogen) with the `gsheets` plugin (`vijay@sustaniq.in`) and Chrome DevTools browser verification. Work was done on branch `issues`, tested locally + in CI, merged to `main`, and verified live on Render.

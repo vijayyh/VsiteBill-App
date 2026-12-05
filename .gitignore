@@ -17,3 +17,9 @@ backend/uploads/*
 
 # Real bill photos used to tune OCR locally (never committed)
 Bill-Samples/
+
+# Antigravity worker: raw run logs (tasks, summaries and LOG.md are committed)
+worker/reports/*.jsonl
+worker/reports/*.log
+worker/reports/*.live.txt
+worker/reports/*.result.json

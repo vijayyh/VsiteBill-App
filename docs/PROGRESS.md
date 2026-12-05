@@ -7,20 +7,27 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-11-21: the "new laptop" (Windows user `Vedx6`, where most work since
-2026-10-27 and every APK was built) is being handed over. Everything is on `main` and pushed; all
-old branches (`native-app`, `ocr-bill-reading`, `payment-sheet`, `ui-redesign`) are fully merged.
-**Read [HANDOVER.md](HANDOVER.md) on the next machine**: where every service, account and secret
-lives, the signing-key backup (never in git, can't be recovered), and the working notes Claude kept
-on that laptop. Live: website + server from 2026-11-14 (six review fixes + Desktop layout); phone
-app **2.6.0** (code 116), rebuildable from git with the signing key
-(`native-app/scripts/build-release.ps1`).
-**Next:** set up the next machine (README → Setting up a new machine); install 2.6.0 on the phones
-(older versions still work, but their bills arrive as goods bills with no priority); send the
-reader a few real service (labour) bill photos to tune it; check Projects / Review / Payments at
-full width on the office PC; the phone bill form doesn't scroll the Vendor box above the keyboard;
-maybe make the office Home tiles open the Review list; converting live Drive bills to PDF needs the
-user's admin login in the browser; lock away the starter admin "Vijay" once the real admins work.
+_Last updated: 2026-12-05 (session with **Antigravity Hydrogen**): everything is on `main` and
+pushed (commits `167069f`, `db02eb0`, `19a0522`); CI is green and Render is live.
+1. **Google Sheet (`SiteVerify_Demo_Register`) fixed & split:** cleaned out stray `IFSC_Code` /
+   `Bank_Account_Number` / duplicate columns & rows, restored `A2:T2` headers, widths, `#,##0.00`
+   formats, `Status` dropdown on `M`, and conditional colour rules; split `Sheet1` into **`Real`**
+   (`PAY-0004`, `PAY-0006`, `PAY-0007`) and **`Demo`** (`PAY-0001`, `PAY-0002`, `PAY-0003`,
+   `PAY-0005`).
+2. **Demo vs real separation (`167069f`, `db02eb0`):** demo accounts (`DEMO_ACCOUNTS`) only see
+   `DEMO_PROJECT_IDS` (`kh-014`, `kh-021`, `sus-006`, `sustaniq-pr-01`); real users never see them
+   across `/api/projects`, `/api/deliveries`, `/api/office/stats`, `/api/office/drive`,
+   `/api/payments`, and `/api/admin/deliveries`. Demo Drive folders go under `SiteVerify/Demo/`,
+   and payment approvals route to the **`Demo`** or **`Real`** sheet tab automatically.
+3. **Render 512 MB memory & Drive 403 fix (`19a0522`):** diagnosed 3:08–3:11 PM OOM restarts in
+   Render logs; lowered default `GUNICORN_THREADS` from `8` to `4`, added `cache_discovery=False`
+   and `gc.collect()` in `drive.py`, and handled `403 insufficientPermissions` in
+   `list_shared_drives()`.
+**Next:** drag the 4 existing demo folders inside `My Drive > SiteVerify Bills` into a `Demo`
+subfolder (or let the next demo Drive upload move them); install **2.6.0** on phones; send real
+service (labour) bill photos to tune OCR; check Projects / Review / Payments at full width on the
+office PC; fix the phone bill form Vendor scroll above the keyboard; convert live Drive bills to
+PDF via admin login; lock away the starter admin "Vijay" once real admins work.
 
 _Previously: end of 2026-11-06 (new laptop). Read this block first; the dated notes under "Earlier notes"
 are history._
@@ -455,6 +462,27 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-12-05 — Sheet cleanup, demo vs real separation, and Render memory fix (Antigravity Hydrogen)
+
+- **Tooling used:** Antigravity (Gemini 4 Hydrogen) with the `gsheets` plugin (`vijay@sustaniq.in`) and Chrome DevTools browser verification. Work was done on branch `issues`, tested locally + in CI, merged to `main`, and verified live on Render.
+- **Google Sheet (`SiteVerify_Demo_Register`) cleanup & split:**
+  - Fixed distorted layout caused by stray `IFSC_Code` / `Bank_Account_Number` / duplicate `Payee Name` columns and stray rows (`B12:E14`), which had shifted `PAY-0006` and `PAY-0007` and broken formulas (`#VALUE!`).
+  - Restored `A2:T2` headers, merged/left-aligned `A1:T1` legend, moved filter to Row 2, moved `Status` dropdown to `M`, cleared invalid validation on `⚠ Duplicate Check` (`P`), restored the 7 conditional colour rules, formatted `G:K` as `#,##0.00`, and filled `PAY-0007` `Date Added` (`2026-12-04`) and `Site` (`SUS-WLS-01 · Walkeshwar-LandSend`).
+  - Renamed `Sheet1` → **`Real`** (`PAY-0004`, `PAY-0006`, `PAY-0007`) and duplicated it as **`Demo`** (`PAY-0001`, `PAY-0002`, `PAY-0003`, `PAY-0005`).
+- **Demo vs real project & bill separation (`167069f`):**
+  - `backend/siteverify/access.py`: added `DEMO_PROJECT_IDS = {"kh-014", "kh-021", "sus-006", "sustaniq-pr-01"}`, `is_demo_user()`, `world_project_ids()`, and `filter_by_visible_projects()`. Demo accounts (`DEMO_ACCOUNTS`) only see `DEMO_PROJECT_IDS`; real users never see `DEMO_PROJECT_IDS` (while supervisors' own bills remain in "My bills").
+  - Updated `routes/deliveries.py`, `routes/office.py`, `routes/payments.py`, and `routes/admin.py` to enforce the same separation across cross-project lists, stats, payments, and admin views.
+  - Updated `tests/test_project_assignments.py` (added `test_demo_and_real_projects_stay_separate`) and `tests/test_bill_permissions.py` (real-world isolation).
+- **Drive `Demo/` subfolder & `Real`/`Demo` sheet tab routing (`db02eb0`):**
+  - `backend/siteverify/drive.py`: `_ensure_project_folder` places `DEMO_PROJECT_IDS` inside `SiteVerify/Demo/` (and moves existing demo folders from root into `Demo/` on next use); `routes/office.py` filters `/api/office/drive` folder links by `world_project_ids`.
+  - `backend/siteverify/payment_sheet.py` & `routes/payments.py`: `_tab_titles()` / `_tab_for()` resolve **`Real`** (matching `"Real"` or `sheet.gid`) and **`Demo`** dynamically without needing a DB schema change or Admin reconnect; `add_bill`, `clear_row`, and `fill_paying_columns` route to **`Demo`** vs **`Real`** by `delivery.project_id in DEMO_PROJECT_IDS`; `next_pay_number` and `read_payment_statuses` check both tabs.
+  - Added tests in `tests/test_payment_sheet.py` and `tests/test_office_drive.py`.
+- **Render 512 MB OOM & Drive `403` fix (`19a0522`):**
+  - Diagnosed 3:08–3:11 PM IST `"Failed to fetch"` / `"Could not reach the server"` errors via Render Events & Logs: two OOM restarts (>512 MB) during `OCR` + upload + Drive/Sheets burst, plus a `500` (`insufficientPermissions`) on `GET /api/admin/drive/shared-drives`.
+  - `backend/gunicorn.conf.py`: lowered default `GUNICORN_THREADS` from `8` to `4`.
+  - `backend/siteverify/drive.py`: added `cache_discovery=False` to `build("drive", "v3", ...)`, added `del photos, pdf; gc.collect()` after Drive upload, and caught `HttpError 403` in `list_shared_drives()` to return `[]`.
+- **Verified:** full backend `pytest` suite (`exit code 0`), `frontend` `npm run lint` & `npm run build`, `native-app` `npx tsc --noEmit` & `npx expo lint`, GitHub Actions CI (`47501712296`, `47504037496`, `47507646291`), Chrome inspection of `SiteVerify_Demo_Register` (`Real` and `Demo` tabs), and live site `https://vsitebill-app.onrender.com` via **Try the demo → Office / Accountant** (`200` on `/api/health`, `/api/auth/login`, `/api/payments`, `/api/office/drive`, `0` console errors).
 
 ### 2026-11-21 — Laptop handover: everything in GitHub, docs brought up to date
 

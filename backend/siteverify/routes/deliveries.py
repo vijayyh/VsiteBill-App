@@ -5,7 +5,7 @@ from sqlalchemy.orm import joinedload
 from werkzeug.utils import secure_filename
 
 from .. import bills, drive, notify, ocr, payment_queue, payment_sheet, storage
-from ..access import NOT_ASSIGNED, can_use_project
+from ..access import NOT_ASSIGNED, can_use_project, filter_by_visible_projects, world_project_ids
 from ..auth import login_required, require_role
 from ..extensions import db
 from ..models import BillChange, Delivery, OcrScan, Project
@@ -22,8 +22,10 @@ MAX_BILL_PAGES = 10
 
 
 def _visible_to_current_user(delivery):
-    """Supervisors only ever see the bills they sent themselves."""
+    """Supervisors only ever see the bills they sent themselves; everyone stays within demo/real."""
     user = g.current_user
+    if delivery.project_id not in world_project_ids(user):
+        return False
     return user.role != "supervisor" or delivery.uploaded_by_id == user.id
 
 
@@ -33,7 +35,7 @@ def list_deliveries_across_projects():
     """Bills across every project, newest first, each with its project's code/name.
     Supervisors only ever see their own; ?mine=1 narrows anyone else to theirs."""
     user = g.current_user
-    query = Delivery.query.options(joinedload(Delivery.project))
+    query = filter_by_visible_projects(Delivery.query.options(joinedload(Delivery.project)), user)
     if user.role == "supervisor" or request.args.get("mine") == "1":
         query = query.filter(Delivery.uploaded_by_id == user.id)
     status_param = request.args.get("status")
@@ -150,7 +152,7 @@ def list_bill_changes(delivery_id):
     """The bill's history, newest first: who sent it (and what they changed from the photo
     reading), and every later save by the office, with each value from → to."""
     delivery = db.session.get(Delivery, delivery_id)
-    if delivery is None:
+    if delivery is None or not _visible_to_current_user(delivery):
         return jsonify({"error": "Delivery not found"}), 404
     entries = (
         BillChange.query.filter_by(delivery_id=delivery.id)
@@ -175,7 +177,7 @@ def get_delivery(delivery_id):
 def update_delivery(delivery_id):
     """Reviewing a bill (editing it, flagging, matching) is the office's job, not the supervisor's."""
     delivery = db.session.get(Delivery, delivery_id)
-    if delivery is None:
+    if delivery is None or not _visible_to_current_user(delivery):
         return jsonify({"error": "Delivery not found"}), 404
 
     data = request.get_json(silent=True) or {}
@@ -254,7 +256,7 @@ def update_delivery(delivery_id):
 @require_role("accountant", "admin")
 def save_delivery_to_drive(delivery_id):
     delivery = db.session.get(Delivery, delivery_id)
-    if delivery is None:
+    if delivery is None or not _visible_to_current_user(delivery):
         return jsonify({"error": "Delivery not found"}), 404
     if delivery.drive_file_id:
         return jsonify({"error": "This delivery is already saved to Drive", "delivery": delivery.to_dict()}), 409

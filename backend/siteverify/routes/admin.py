@@ -2,6 +2,7 @@ from flask import Blueprint, current_app, g, jsonify, redirect, request
 from sqlalchemy import func
 
 from .. import drive
+from ..access import assigned_project_ids, filter_by_visible_projects
 from ..auth import generate_password, require_role
 from .auth import MIN_PASSWORD_LENGTH
 from ..extensions import db
@@ -19,6 +20,9 @@ VALID_ACCENTS = {"accent", "forest", "clay"}
 @bp.get("/overview")
 @require_role("admin")
 def overview():
+    visible = assigned_project_ids(g.current_user)
+    project_count = len(visible) if visible is not None else Project.query.count()
+    delivery_count = filter_by_visible_projects(Delivery.query, g.current_user).count()
     return jsonify(
         {
             "userCounts": {
@@ -26,8 +30,8 @@ def overview():
                 "accountant": User.active().filter_by(role="accountant").count(),
                 "admin": User.active().filter_by(role="admin").count(),
             },
-            "projectCount": Project.query.count(),
-            "deliveryCount": Delivery.query.count(),
+            "projectCount": project_count,
+            "deliveryCount": delivery_count,
             "pendingPasswordResets": PasswordResetRequest.query.filter_by(status="PENDING").count(),
         }
     )
@@ -36,7 +40,7 @@ def overview():
 @bp.get("/deliveries")
 @require_role("admin")
 def list_all_deliveries():
-    deliveries = Delivery.query.order_by(Delivery.uploaded_at.desc()).all()
+    deliveries = filter_by_visible_projects(Delivery.query, g.current_user).order_by(Delivery.uploaded_at.desc()).all()
     result = []
     for d in deliveries:
         data = d.to_dict()

@@ -1,8 +1,9 @@
 from datetime import datetime, timedelta, timezone
 
-from flask import Blueprint, jsonify
+from flask import Blueprint, g, jsonify
 
 from .. import drive
+from ..access import filter_by_visible_projects
 from ..auth import login_required, require_role
 from ..extensions import db
 from ..models import Delivery, Project, drive_folder_url
@@ -33,8 +34,9 @@ def drive_links():
 @bp.get("/stats")
 @login_required
 def stats():
-    pending = Delivery.query.filter_by(status="PENDING").count()
-    flagged = Delivery.query.filter_by(status="REVIEW").count()
+    base = filter_by_visible_projects(Delivery.query, g.current_user)
+    pending = base.filter_by(status="PENDING").count()
+    flagged = base.filter_by(status="REVIEW").count()
 
     # A plain >= / < range on the timestamp column (rather than e.g. SQLite's
     # strftime()) so this query works unchanged on both SQLite (dev) and
@@ -42,7 +44,7 @@ def stats():
     now = datetime.now(timezone.utc)
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     next_month_start = (month_start.replace(day=28) + timedelta(days=4)).replace(day=1)
-    matched_mtd = Delivery.query.filter(
+    matched_mtd = base.filter(
         Delivery.status == "MATCHED",
         Delivery.uploaded_at >= month_start,
         Delivery.uploaded_at < next_month_start,

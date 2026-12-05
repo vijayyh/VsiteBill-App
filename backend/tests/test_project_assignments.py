@@ -123,16 +123,18 @@ def test_only_the_admin_assigns_projects(client, login):
 
 
 def test_a_new_supervisor_gets_the_projects_chosen_when_created(client, login):
+    admin = login("admin")
+    client.post("/api/admin/projects", json={"code": "KH-PRJ-030", "name": "Pune Plant"}, headers=admin)
     res = client.post(
         "/api/admin/users",
-        json={"name": "Suresh Kale", "phone": "+91 98200 00077", "role": "supervisor", "projectIds": ["kh-021"]},
-        headers=login("admin"),
+        json={"name": "Suresh Kale", "phone": "+91 98200 00077", "role": "supervisor", "projectIds": ["kh-prj-030"]},
+        headers=admin,
     )
     assert res.status_code == 201
-    assert res.get_json()["user"]["projectIds"] == ["kh-021"]
+    assert res.get_json()["user"]["projectIds"] == ["kh-prj-030"]
     password = res.get_json()["temporaryPassword"]
     token = client.post("/api/auth/login", json={"phone": "+91 98200 00077", "password": password}).get_json()["token"]
-    assert project_ids(client, {"Authorization": f"Bearer {token}"}) == ["kh-021"]
+    assert project_ids(client, {"Authorization": f"Bearer {token}"}) == ["kh-prj-030"]
 
     # Without a choice, a new supervisor starts with none (the admin assigns them later).
     res = client.post(
@@ -165,3 +167,53 @@ def test_the_migration_gives_existing_supervisors_every_project(tmp_path):
         assert [tuple(r) for r in rows] == [("supervisor", p) for p in ALL]
         db.session.remove()
         db.engine.dispose()
+
+
+def test_demo_and_real_projects_stay_separate(client, login):
+    demo_admin, demo_acc, demo_sup = login("admin"), login("accountant"), login("supervisor")
+    # Create a real project, a real accountant, and a real supervisor.
+    assert client.post(
+        "/api/admin/projects",
+        json={"code": "REAL-001", "name": "Real Site"},
+        headers=demo_admin,
+    ).status_code == 201
+    acc_res = client.post(
+        "/api/admin/users",
+        json={"name": "Real Acc", "phone": "+91 90000 10001", "role": "accountant"},
+        headers=demo_admin,
+    )
+    real_acc_tok = client.post(
+        "/api/auth/login",
+        json={"phone": "+91 90000 10001", "password": acc_res.get_json()["temporaryPassword"]},
+    ).get_json()["token"]
+    real_acc = {"Authorization": f"Bearer {real_acc_tok}"}
+
+    sup_res = client.post(
+        "/api/admin/users",
+        json={"name": "Real Sup", "phone": "+91 90000 10002", "role": "supervisor", "projectIds": ["real-001", "kh-014"]},
+        headers=demo_admin,
+    )
+    real_sup_tok = client.post(
+        "/api/auth/login",
+        json={"phone": "+91 90000 10002", "password": sup_res.get_json()["temporaryPassword"]},
+    ).get_json()["token"]
+    real_sup = {"Authorization": f"Bearer {real_sup_tok}"}
+
+    # Upload one demo bill and one real bill.
+    demo_bill = upload_bill(client, demo_sup, project_id="kh-014").get_json()["delivery"]["id"]
+    real_bill = upload_bill(client, real_sup, project_id="real-001").get_json()["delivery"]["id"]
+
+    # Real accountant sees only real-001; demo accountant sees only starter demo projects.
+    assert project_ids(client, real_acc) == ["real-001"]
+    assert project_ids(client, demo_acc) == ALL
+    assert project_ids(client, real_sup) == ["real-001"]
+
+    # Cross-project deliveries and office stats stay separated.
+    real_deliveries = [d["id"] for d in client.get("/api/deliveries", headers=real_acc).get_json()["deliveries"]]
+    demo_deliveries = [d["id"] for d in client.get("/api/deliveries", headers=demo_acc).get_json()["deliveries"]]
+    assert real_deliveries == [real_bill]
+    assert demo_deliveries == [demo_bill]
+    assert client.get(f"/api/deliveries/{demo_bill}", headers=real_acc).status_code == 404
+    assert client.get(f"/api/deliveries/{real_bill}", headers=demo_acc).status_code == 404
+    assert client.get("/api/office/stats", headers=real_acc).get_json()["pending"] == 1
+    assert client.get("/api/office/stats", headers=demo_acc).get_json()["pending"] == 1

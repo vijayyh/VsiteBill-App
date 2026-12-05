@@ -4,6 +4,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from .. import bills, drive, payment_queue, payment_sheet
+from ..access import assigned_project_ids, can_use_project
 from ..auth import require_role
 from ..extensions import db
 from ..models import (
@@ -66,9 +67,13 @@ def list_payments():
     then due date), each with its days left and urgency; paid ones (Paid in the sheet) after them.
     Reads the sheet's Status first (at most once a minute; ?refresh=1 reads it now)."""
     sheet_error = payment_queue.sync_from_sheet(force=request.args.get("refresh") == "1")
+    visible = assigned_project_ids(g.current_user)
+    queue = payment_queue.payment_queue()
+    if visible is not None:
+        queue = [entry for entry in queue if entry["projectId"] in visible]
     return jsonify(
         {
-            "payments": payment_queue.payment_queue(),
+            "payments": queue,
             "today": payment_queue.today().isoformat(),
             "dueSoonDays": DUE_SOON_DAYS,
             "urgentDays": URGENT_DAYS,
@@ -84,7 +89,7 @@ def list_payments():
 def payment_defaults(delivery_id):
     """What the approval form starts from: the vendor's bank details as last entered."""
     delivery = db.session.get(Delivery, delivery_id)
-    if delivery is None:
+    if delivery is None or not can_use_project(g.current_user, delivery.project_id):
         return jsonify({"error": "Delivery not found"}), 404
     remembered = VendorBankDetails.query.filter_by(vendor_key=_vendor_key(delivery.vendor)).first()
     return jsonify(
@@ -104,7 +109,7 @@ def approve_payment(delivery_id):
     # UPDATE: saving an approval checks the bill still exists, and with FOR UPDATE that check would
     # wait on the second tap's lock while the second tap waits on the first: a deadlock.
     delivery = db.session.get(Delivery, delivery_id, with_for_update={"key_share": True})
-    if delivery is None:
+    if delivery is None or not can_use_project(g.current_user, delivery.project_id):
         return jsonify({"error": "Delivery not found"}), 404
     if delivery.payment:
         return jsonify({"error": f"Already approved for payment as {delivery.payment.pay_id}"}), 409

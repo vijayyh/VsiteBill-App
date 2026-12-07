@@ -516,6 +516,10 @@ def _to_number(text):
 def _money(text):
     """An amount of money: "₹1,750.94", "Rs. 711,450.00", "54263.13", "2,000/-"."""
     text = CURRENCY.sub("", text.strip()).rstrip(".").removesuffix("/-")
+    # A comma misread as a dot: "3.996.20" is 3,996.20. Only one such group, so two amounts read as
+    # one word ("315.182.066.12") stay unreadable.
+    if re.fullmatch(r"\d{1,2}\.\d{3}\.\d{2}", text):
+        text = text[:-3].replace(".", ",") + text[-3:]
     if not NUMBER.match(text):
         return None
     return float(text.replace(",", ""))
@@ -868,7 +872,23 @@ def _goods_table(page):
     )
     if first_qty:
         bottom = min(bottom, first_qty.y0 - 0.1 * h)
-    columns = _columns([w for w in page.words if top <= w.cy <= bottom], h)
+    # A heading's second line ("Description of" over "Goods and Services") can sit a little lower
+    # than the band reaches: it is still heading, not the first item's name.
+    limit = first_qty.y0 - 0.3 * h if first_qty else bottom + h
+    for line in page.lines:
+        line_words = [w for w in line.words if bottom < w.cy <= min(bottom + h, limit)]
+        if line_words and len(line_words) == len(line.words) and _column_kind(line.text) != "other" and not any(
+            _money(w.text) is not None for w in line_words
+        ):
+            bottom = max(bottom, max(w.cy for w in line_words) + 0.1 * h)
+    # A "Label : value" line just above the table ("State Name : Maharashtra") is not a heading.
+    not_heading = {
+        id(w)
+        for line in page.lines
+        if re.search(r"\w\s*:\s*\S", line.text) and min(w.cy for w in line.words) < qty_header.cy - 0.5 * h
+        for w in line.words
+    }
+    columns = _columns([w for w in page.words if top <= w.cy <= bottom and id(w) not in not_heading], h)
     qty_col = next(c for c in columns if qty_header in c.words)
     qty_col.kind = "qty"
     by_kind = {}
@@ -954,6 +974,7 @@ def _goods_table(page):
     # A photo taken at an angle tilts rows more towards the foot of the page than the heading row
     # shows. A row's own serial number (left) and quantity (right) give its tilt.
     slopes = [slope] * len(values)
+    serial_of = {}
     if serial_col is not None:
         serials = [
             w
@@ -971,7 +992,10 @@ def _goods_table(page):
             ]
             if near:
                 s = min(near, key=lambda s: abs(s.cy - (value.cy + slope * (s.cx - value.cx))))
+                # The serial number starts the row ("16 7 Cutting Wheel": 16, not 7).
+                s = min((t for t in near if _on_row(t, s, slope)), key=lambda t: t.x0)
                 matched[i] = id(s)
+                serial_of[i] = s
                 slopes[i] = (s.cy - value.cy) / (s.cx - value.cx)
         if matched:
             known = sorted(matched)
@@ -1021,7 +1045,17 @@ def _goods_table(page):
     rows = []
     for i, value in enumerate(values):
         tilt = slopes[i]
-        description, desc_words = _description(page, desc, desc_word, in_row(i), serials_apart=serial_col is not None)
+        # On a tilted photo the column edge drifts down the page; the row's own serial number says
+        # where its name starts.
+        serial = serial_of.get(i)
+        description, desc_words = _description(
+            page,
+            desc,
+            desc_word,
+            in_row(i),
+            serials_apart=serial_col is not None,
+            left=serial.x1 + 0.1 * h if serial is not None else None,
+        )
         if id(value) not in quantity_of:
             # A charge line: its amount, nothing to count.
             name_confidence = _mean_confidence(desc_words) if desc_words else 0.7
@@ -1123,18 +1157,24 @@ NOT_A_CHARGE = re.compile(r"\b(?:ROUND(?:ED|ING)?\s*OFF|DISCOUNT|LESS|TOTAL|C?GS
 TAX_IN_TABLE = re.compile(
     r"\b(?:CGST|SGST|IGST|UTGST|(?:CENTRAL|STATE|INTEGRATED)\s+(?:GST|TAX)|ROUND(?:ED|ING)?\s*OFF)\b", re.I
 )
+# An HSN/SAC code or GST rate at the end of an item's name: "Hsn @18%", "HSN: 996791", "SAC 9954 @ 18 %".
+HSN_TAIL = re.compile(
+    r"\s*\b(?:HSN|SAC)\b\s*(?:CODE\s*)?[:\-]?\s*(?:\d{4,8}\s*)?(?:(?:@|GST)\s*\d{1,2}(?:\.\d+)?\s*%)?\s*$", re.I
+)
 
 
-def _description(page, desc, desc_word, in_row, serials_apart=False):
+def _description(page, desc, desc_word, in_row, serials_apart=False, left=None):
     """A row's description: its lines in the Description column on that row (`in_row`), in
-    reading order, without the serial number or an HSN/SAC code line."""
+    reading order, without the serial number or an HSN/SAC code line. `left`: where this row's
+    name starts, just after its serial number, when that is known."""
     if desc is None:
         return "", []
+    start = desc.left if left is None else left
     picked, parts = [], []
     for line in sorted(page.lines, key=lambda l: (l.y0, l.x0)):
         words = []
         for w in line.words:
-            if not (desc.left <= w.cx < desc.reach and in_row(w)):
+            if not (start <= w.cx < desc.reach and in_row(w)):
                 continue
             # With no Sr. No. column of its own, a plain number starting the row left of the heading
             # is its serial number. With one, a number here is part of the name ("32 Amp Top").
@@ -1151,7 +1191,9 @@ def _description(page, desc, desc_word, in_row, serials_apart=False):
             continue
         picked += words
         parts.append(_join(words))
-    text = _clean(" ".join(parts))[:300]
+    text = _clean(" ".join(parts))
+    # "Transport Charges Hsn @18%": the HSN code and GST rate printed after a name are not part of it.
+    text = _clean(HSN_TAIL.sub("", text))[:300]
     # Codes like "M-10" (a concrete grade) count as an item; a bare number doesn't.
     if not any(c.isalpha() for c in text):
         return "", []

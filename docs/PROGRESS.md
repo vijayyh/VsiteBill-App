@@ -7,7 +7,11 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-12-07: bill reader fix pushed: GST / round-off lines printed **inside** the
+_Last updated: 2026-12-07 (late): second reader fix, for tilted e-invoices whose names were cut on
+the left (Mehta Trading bill): names start after each row's own serial number, a "State Name :"
+line above the table is no heading, "Hsn @18%" is dropped from names, "3.996.20" reads as 3,996.20.
+Photo outage at 22:15 IST was Supabase's own (passed by itself); bucket location fixed in HANDOVER.
+Earlier the same day: bill reader fix pushed: GST / round-off lines printed **inside** the
 goods table (Tally e-invoices) are read as CGST/SGST/IGST, not as an item; a quantity printed twice
 counts once; the table's Total row is then the bill total. Tested end to end locally with a real
 MCPL tile bill (send → office review → flag). Since 2026-12-05 evening there is also an opt-in
@@ -470,6 +474,29 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-12-07 (late) — Bill reader: cut-off item names on a tilted e-invoice; photo outage
+
+- **Live check of the earlier fix** (demo office): fine. Then the real Mehta Trading bill (live
+  bill 26, 2 pages, read on 4 Dec by the old reader) showed names cut on the left ("Pvc Pipe 10'"
+  for "25mm Black Pvc Pipe 10'", "Helmet", "Machine Arc", one empty), "Goods and Services" glued to
+  item 1, "Charges Hsn @18%", and no CGST.
+- **Causes and fixes (`ocr.py`):** the buyer's "State Name : Maharashtra" line sat in the table's
+  heading band, and its ":" was taken for the column before Description, so names started at
+  x≈250. "Label : value" lines above the Qty heading are now never headings. A heading's second line
+  ("Goods and Services") a little lower than the band joins the heading. Each row's name now starts
+  just after that row's own serial number (the leftmost number on the row, nearest in height), so
+  a leaning photo neither cuts names nor eats a leading "7" ("7 Cutting Wheel"). A trailing
+  "Hsn @18%" / "HSN: 996791" is dropped from names. "3.996.20" (comma read as a dot, one group
+  only) is read as 3,996.20; "R315.182.066.12" (two cells in one word) still isn't.
+- **Verified:** the real bill (both pages, read once with Vision; photos downloaded from the
+  Supabase bucket with a 1-day signed link into `Bill-Samples/`) now gives all 17 lines with full
+  names, CGST = SGST = 3,996.20, taxable 46,930, total 54,922. The other three real samples read
+  exactly as before. 2 new tests (made-up names; both fail on the old reader); full suite passes.
+  Bill 26 on the live site keeps its old reading (bills are read once, when sent).
+- **Photo outage 22:15–22:21 IST:** Supabase Storage answered GetObject with InternalError; it
+  recovered by itself (no quota near, S3 on, key present). HANDOVER corrected: the bucket is in the
+  **VsiteBilll App** project, not VsiteBilll-DB; quick-check steps added.
 
 ### 2026-12-07 — End-to-end test with a real bill; bill reader fix for GST lines inside the table
 

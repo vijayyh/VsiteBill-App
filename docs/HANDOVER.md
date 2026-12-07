@@ -17,7 +17,7 @@ Read this first on any new machine, then [README.md](../README.md) (setup) and
 | **API (server)** | Render web service `vsitebill-api` (id `srv-dan76j8ae00c73doirig`) → https://vsitebill-api.onrender.com. Logs: dashboard.render.com/web/srv-dan76j8ae00c73doirig/logs | Render dashboard |
 | **Server settings and secrets** | Render → `vsitebill-api` → **Environment** (the master copy of every secret below except the signing key) | Render dashboard |
 | **Database** | Supabase project **VsiteBilll-DB** (Singapore, free plan), Postgres via the session pooler | Supabase dashboard |
-| **Bill photos** | Supabase Storage bucket `siteverify-bills` (S3 API); the app streams them through `/uploads/…` | Supabase dashboard |
+| **Bill photos** | Supabase Storage bucket `siteverify-bills` (S3 API) in the **other** project, **VsiteBilll App** (Sydney, `bzgyucwwkhcjinchtglg`), not VsiteBilll-DB; the app streams them through `/uploads/…` | Supabase dashboard → VsiteBilll App → Storage (S3 settings: Storage → `/storage/s3`; logs: Logs → Storage) |
 | **Bill reading (OCR)** | Google Cloud Vision API key (`GOOGLE_VISION_API_KEY`); the app caps it at 990 pages/month (free 1,000) | Google Cloud Console |
 | **Google sign-in for Drive + payment sheet** | OAuth client in Google Cloud Console (Workspace `sustaniq.in`, consent screen "Internal") | Google Cloud Console |
 | **Bills archive** | Google Drive of vijay@sustaniq.in (one PDF per bill, a folder per project) | the connected Google account |
@@ -150,7 +150,12 @@ These were Claude's per-machine notes; the next machine's Claude won't have them
   web service may run in that workspace (Vijay's `resumepro-backend` was to be moved out; check
   Render → Billing → Free Instance Hours if hours look high). Render's free bandwidth is 5 GB/month.
 - When photos stop loading, check the bucket itself first (a GetObject from the local backend):
-  on 2026-11-14 Supabase Storage failed for a while with nothing on its status page.
+  on 2026-11-14 Supabase Storage failed for a while with nothing on its status page. Again on
+  2026-12-07 (until 22:21 IST): Render logs said `ClientError (InternalError) when calling the
+  GetObject operation (reached max retries: 4)`, while the dashboard's own preview opened the same
+  files, the S3 connection was on and the key present, and no usage limit was near. It passed by
+  itself. Quick check: Render → vsitebill-api → Logs, search "GetObject"; then Supabase → VsiteBilll
+  App → Logs → Storage.
 - The emulator's installed debug build can go stale; rebuild it (`gradlew assembleDebug
   -PreactNativeArchitectures=x86_64` in the build copy) before trusting a crash seen on it.
 - Some networks can't resolve `*.supabase.co`, which is why photos go through the API.

@@ -362,3 +362,72 @@ def test_two_items_with_the_same_quantity_on_a_challan_stay_two_items(app):
     )
     assert [r["description"] for r in rows(fields)] == ["OPC 53 Grade Cement", "PPC Cement"]
     assert value(fields, "delivered") == 100
+
+
+# ── A tilted e-invoice with a centred, two-line Description heading (2026-12-07) ────────────────
+# Mehta Trading's bill: the buyer's "State Name : Maharashtra" line sits just above the table, the
+# "Description of / Goods and Services" heading is centred over a wide column, and the photo leans so
+# each row starts a little further left. Names lost their first words ("Pvc Pipe" for "25mm Black
+# Pvc Pipe"), the heading's second line joined the first item, "Hsn @18%" stayed on the charge
+# lines, and a CGST amount read as "3.996.20" was lost.
+
+
+def leaning_invoice(*extra):
+    def row(i, serial, name, qty="", rate="", amount=""):
+        y, x = 840 + 25 * i, 92 - 4 * i  # each row a little further left
+        cells = [cell(x, y, serial, h=15), cell(x + 22, y, name, h=15)]
+        if qty:
+            cells += [cell(885, y, qty, h=15), cell(1008, y, rate, h=15)]
+        return cells + [cell(1280, y, amount, h=15)]
+
+    return (
+        cell(91, 756, "State Name : Maharashtra , Code : 27", h=17),
+        cell(89, 778, "SI", h=14),
+        cell(88, 800, "No.", h=13),
+        cell(333, 778, "Description of", h=17),
+        cell(306, 800, "Goods and Services", h=16),
+        cell(700, 776, "HSN/SAC", h=15),
+        cell(816, 776, "GST", h=15),
+        cell(816, 800, "Rate", h=12),
+        cell(890, 777, "Quantity", h=15),
+        cell(1022, 776, "Rate", h=14),
+        cell(1110, 776, "per", h=15),
+        cell(1262, 777, "Amount", h=14),
+        *row(0, "1", "PUDDLE FLANGE", "6.00 nos", "1,100.00", "6,600.00"),
+        *row(1, "2", "Transport Charges Hsn @18%", amount="300.00"),
+        *row(2, "3", "25mm Black Pvc Pipe 10'", "100.00 nos", "35.00", "3,500.00"),
+        *row(3, "4", "7 Cutting Wheel", "50.00 nos", "60.00", "3,000.00"),
+        *row(4, "5", "Transport Charges Hsn @18%", amount="250.00"),
+        cell(1277, 975, "13,650.00", h=15),
+        cell(516, 1000, "Output CGST", h=15),
+        cell(1294, 1000, "1.228.50", h=15),
+        cell(516, 1025, "Output SGST", h=15),
+        cell(1294, 1025, "1,228.50", h=15),
+        *extra,
+        cell(628, 1060, "Total", h=15),
+        cell(1278, 1060, "16,107.00", h=15),
+    )
+
+
+def test_names_on_a_leaning_e_invoice_start_after_their_serial_number(app):
+    fields = read(app, *leaning_invoice())
+    assert [(r["description"], r["quantity"], r["amount"]) for r in rows(fields)] == [
+        ("PUDDLE FLANGE", 6, 6600),
+        ("Transport Charges", None, 300),  # "Hsn @18%" is the tax code, not the name
+        ("25mm Black Pvc Pipe 10'", 100, 3500),
+        ("7 Cutting Wheel", 50, 3000),  # serial 4, then a name that starts with a number
+        ("Transport Charges", None, 250),
+    ]
+    assert value(fields, "delivered") == 156
+    assert value(fields, "cgst") == 1228.5  # "1.228.50": a comma misread as a dot
+    assert value(fields, "sgst") == 1228.5
+    assert value(fields, "taxableAmount") == 13650
+    assert value(fields, "totalAmount") == 16107
+
+
+def test_two_amounts_read_as_one_word_are_not_one_big_amount():
+    from siteverify.ocr import _money
+
+    assert _money("3.996.20") == 3996.2
+    assert _money("R315.182.066.12") is None
+    assert _money("12.05.2026") is None

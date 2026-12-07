@@ -10,6 +10,7 @@ The running record of what's been done and what's next, so work can continue on 
 _Last updated: 2026-12-07 (late): second reader fix, for tilted e-invoices whose names were cut on
 the left (Mehta Trading bill): names start after each row's own serial number, a "State Name :"
 line above the table is no heading, "Hsn @18%" is dropped from names, "3.996.20" reads as 3,996.20.
+Pushed (`c59510b`), CI green, live on Render, demo login checked. Nothing half-done.
 Photo outage at 22:15 IST was Supabase's own (passed by itself); bucket location fixed in HANDOVER.
 Earlier the same day: bill reader fix pushed: GST / round-off lines printed **inside** the
 goods table (Tally e-invoices) are read as CGST/SGST/IGST, not as an item; a quantity printed twice
@@ -494,6 +495,9 @@ Newest first. Each entry: what changed, what was verified, anything left half-do
   names, CGST = SGST = 3,996.20, taxable 46,930, total 54,922. The other three real samples read
   exactly as before. 2 new tests (made-up names; both fail on the old reader); full suite passes.
   Bill 26 on the live site keeps its old reading (bills are read once, when sent).
+- **Live:** pushed as `c59510b`; CI green; Render "Deploy live" ~23:03 IST; a "Try the demo"
+  login (Site Supervisor) worked afterwards. Supabase storage logs: last 500 at 22:21:05, all
+  requests fine after that; both bill-26 photos load through the live API (22:55).
 - **Photo outage 22:15–22:21 IST:** Supabase Storage answered GetObject with InternalError; it
   recovered by itself (no quota near, S3 on, key present). HANDOVER corrected: the bucket is in the
   **VsiteBilll App** project, not VsiteBilll-DB; quick-check steps added.

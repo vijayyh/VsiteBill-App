@@ -7,7 +7,15 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-12-05 (session with **Antigravity Hydrogen**): everything is on `main` and
+_Last updated: 2026-12-07: bill reader fix pushed: GST / round-off lines printed **inside** the
+goods table (Tally e-invoices) are read as CGST/SGST/IGST, not as an item; a quantity printed twice
+counts once; the table's Total row is then the bill total. Tested end to end locally with a real
+MCPL tile bill (send → office review → flag). Since 2026-12-05 evening there is also an opt-in
+Antigravity worker workflow (CLAUDE.md → "Worker protocol"). Small open items from the test: the
+bill history doesn't list values typed into boxes the photo left empty; desktop view is 11 px too
+wide at ~1024 px (sideways scrollbar).
+
+_2026-12-05 (session with **Antigravity Hydrogen**): everything is on `main` and
 pushed (commits `167069f`, `db02eb0`, `19a0522`); CI is green and Render is live.
 1. **Google Sheet (`SiteVerify_Demo_Register`) fixed & split:** cleaned out stray `IFSC_Code` /
    `Bank_Account_Number` / duplicate columns & rows, restored `A2:T2` headers, widths, `#,##0.00`
@@ -462,6 +470,25 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-12-07 — End-to-end test with a real bill; bill reader fix for GST lines inside the table
+
+- **Local end-to-end test** with a real MCPL (Manoj Ceramic) tile e-invoice as the demo supervisor
+  on KH-PRJ-014: photo read in ~5 s, sent, office saw it at once (alert, pending count, Urgent),
+  history listed the supervisor's corrections, Confirm match correctly refused (no PO), Flag worked.
+  No console or server errors. Test bill, photo and alerts deleted afterwards; the photo is kept in
+  `Bill-Samples/` (git-ignored) for tuning.
+- **Reader bugs found and fixed (`ocr.py`):** the GST and round-off lines inside the goods table
+  (above its Total row) were glued into a fake second item; the item's quantity printed twice
+  ("55 pc / 55 pc") doubled the delivered quantity; CGST/SGST stayed empty; the Total row (GST
+  included) became the taxable amount. Now: GST lines are read wherever they are (inside the table
+  only left of the Qty column, so a "Tax Type: IGST" cell isn't one; "Central/State/Integrated GST"
+  wording too); they never join an item's name or give a quantity; a repeated quantity with no
+  rate/amount right under an item merges into it; with GST inside the table, taxable = the items'
+  sum and total = the Total row.
+- **Verified:** 4 new tests in `tests/test_ocr_layouts.py` (made-up names; the 3 bug ones fail on
+  the old reader); all 46 reader tests and the full suite (324) pass; the other two real samples in
+  `Bill-Samples/` read exactly as before; the MCPL bill re-read in the app fills every box correctly.
 
 ### 2026-12-05 (evening) — Antigravity worker workflow (opt-in), Shared drives tests
 

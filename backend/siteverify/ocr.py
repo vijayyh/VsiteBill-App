@@ -307,8 +307,12 @@ TOTAL_ROW = re.compile(r"\b(?:TOTAL|SUB\s*TOTAL|GRAND)\b", re.I)
 # Vision often reads the rupee sign as R, Z, ? or `.
 CURRENCY = re.compile(r"^(?:₹|RS\.?|INR|R|Z|\?|`)\s*(?=\d)", re.I)
 TAX_LINE = re.compile(
-    r"^(?:ADD\s*[:\-]?\s*)?(?:@?\s*\d{1,2}(?:\.\d+)?\s*%\s*)?(?:OUTPUT\s+)?(CGST|SGST|UTGST|IGST)\b", re.I
+    r"^(?:ADD\s*[:\-]?\s*)?(?:@?\s*\d{1,2}(?:\.\d+)?\s*%\s*)?(?:OUTPUT\s+)?"
+    r"(CGST|SGST|UTGST|IGST|(?:CENTRAL|STATE|INTEGRATED)\s+(?:GST|TAX))\b",
+    re.I,
 )
+# Which amount a TAX_LINE fills in, by the first letter of its tax ("Central GST" is CGST).
+TAX_KEY = {"C": "cgst", "S": "sgst", "U": "sgst", "I": "igst"}
 GRAND_TOTAL = re.compile(
     r"\b(?:TOTAL\s+(?:INVOICE\s+)?(?:AMOUNT|VALUE)|GRAND\s+TOTAL|NET\s+(?:AMOUNT|PAYABLE|TOTAL)|"
     r"INVOICE\s+(?:TOTAL|VALUE|AMOUNT)|AMOUNT\s+PAYABLE|BILL\s+AMOUNT)\b",
@@ -915,6 +919,10 @@ def _goods_table(page):
         # A long table runs on row after row; a number well past the last row is something else.
         if values and w.cy - values[-1].cy > 10 * h:
             break
+        # A number on a GST or rounding line ("CGST 9 %") is not a quantity of anything.
+        label = _join(sorted((x for x in page.words if x.x1 <= w.x0 and _on_row(x, w, slope)), key=lambda x: x.x0))
+        if TAX_IN_TABLE.search(label):
+            continue
         values.append(w)
     if not values:
         return None
@@ -1064,6 +1072,27 @@ def _goods_table(page):
             }
         )
 
+    # Some billing software (Tally among them) prints an item's quantity twice, one under the other
+    # ("55 pc" billed over "55 pc" actual). The second, with no rate or amount of its own, belongs
+    # to the item above: what sits beside it ("Batch : P") is more of that item's name.
+    kept = []
+    for value, row in zip(values, rows):
+        prev = kept[-1] if kept else None
+        if (
+            prev is not None
+            and row["quantity"] is not None
+            and row["quantity"] == prev[1]["quantity"]
+            and (row["unit"] or "").lower() == (prev[1]["unit"] or "").lower()
+            and value.cy - prev[0].cy <= 2.5 * h
+            and all(row[k] is None for k in ("rate", "amount", "line_total"))
+            and (prev[1]["rate"] is not None or prev[1]["amount"] is not None)
+        ):
+            if row["description"]:
+                prev[1]["description"] = _clean(f"{prev[1]['description']} {row['description']}")[:300]
+            continue
+        kept.append((value, row))
+    rows = [row for _, row in kept]
+
     # A "charge line" whose amount is what the rows above it add up to is the table's total line,
     # read as a row because a curved or tilted photo lines its amount up with the last item.
     kept = []
@@ -1089,6 +1118,11 @@ def _goods_table(page):
 DESC_HEADER_WORD = re.compile(r"^(?:DESCRIPTION|PARTICULARS|ITEMS?|MATERIALS?|GOODS|PRODUCTS?|SERVICES?)\b", re.I)
 # Lines inside a goods table that carry an amount but are not something bought.
 NOT_A_CHARGE = re.compile(r"\b(?:ROUND(?:ED|ING)?\s*OFF|DISCOUNT|LESS|TOTAL|C?GST|SGST|IGST|UTGST|TAX|CESS|ADVANCE)\b", re.I)
+# A GST or rounding line printed inside the goods table, under the items, whatever comes before the
+# tax's name ("Output CGST @ 9% - BHW", "Add: SGST", "Round Off (Sale)"). Never part of an item.
+TAX_IN_TABLE = re.compile(
+    r"\b(?:CGST|SGST|IGST|UTGST|(?:CENTRAL|STATE|INTEGRATED)\s+(?:GST|TAX)|ROUND(?:ED|ING)?\s*OFF)\b", re.I
+)
 
 
 def _description(page, desc, desc_word, in_row, serials_apart=False):
@@ -1113,7 +1147,7 @@ def _description(page, desc, desc_word, in_row, serials_apart=False):
         if not words or re.match(r"(?:HSN|SAC)\b", words[0].text, re.I):
             continue
         # "Round Off", "Less: Discount", "Output CGST" under the last item are not part of its name.
-        if NOT_A_CHARGE.match(_join(words)):
+        if NOT_A_CHARGE.match(_join(words)) or TAX_IN_TABLE.search(_join(words)):
             continue
         picked += words
         parts.append(_join(words))
@@ -1234,12 +1268,26 @@ def _amounts(page, table, rows, printed=None):
     outside = [l for l in page.lines if not (table and table.top <= l.cy <= table.bottom)]
     slope = table.slope if table else 0.0
 
+    def in_table(line):
+        return table is not None and table.top <= line.cy <= table.bottom
+
+    # GST lines are read wherever they are printed: below the goods table, or inside it under the
+    # items and above its Total row (Tally and many e-invoices print them there). Inside the table
+    # such a line is written where the items' names are, left of the Qty column; "IGST" further
+    # right is a row's Tax Type cell (the tax as columns of the table, read further down).
+    qty_left = next((c.left for c in table.columns if c.kind == "qty"), None) if table else None
     tax_lines = []
-    for line in outside:
+    taxes_in_table = False
+    for line in sorted(page.lines, key=lambda l: l.y0):
         match = TAX_LINE.match(line.text.strip())
+        if match and in_table(line) and (qty_left is None or line.x0 >= qty_left):
+            continue
         if match:
-            key = {"CGST": "cgst", "SGST": "sgst", "UTGST": "sgst", "IGST": "igst"}[match.group(1).upper()]
-            found[key] = found[key] or _amount_beside(page, line, match, slope)
+            key = TAX_KEY[match.group(1)[0].upper()]
+            if not found[key]:
+                found[key] = _amount_beside(page, line, match, slope)
+                if found[key] and in_table(line):
+                    taxes_in_table = True
             if found[key]:
                 printed.add(key)
             tax_lines.append((line, match))
@@ -1267,7 +1315,19 @@ def _amounts(page, table, rows, printed=None):
             if found["taxableAmount"]:
                 printed.add("taxableAmount")
                 break
-    if not found["taxableAmount"] and rows:
+    taxes = [found[k] for k in ("cgst", "sgst", "igst") if found[k]]
+    # With the GST lines inside the goods table, its Total row comes after them: that is the bill's
+    # total, and the taxable amount is what the items add up to (or that total less the GST).
+    table_total = table.totals.get("amount") if table and taxes_in_table else None
+    if not found["taxableAmount"] and rows and table_total:
+        if all(r["amount"] is not None for r in rows):
+            items = round(sum(r["amount"] for r in rows), 2)
+            confidence = min(r["confidence"] for r in rows) * 0.9
+        else:
+            items = round(table_total[0] - sum(t["value"] for t in taxes), 2)
+            confidence = min(table_total[1], LOW_CONFIDENCE - 0.01)
+        found["taxableAmount"] = _field(items, confidence)
+    elif not found["taxableAmount"] and rows:
         if table and "amount" in table.totals:
             found["taxableAmount"] = _field(*table.totals["amount"])
         elif all(r["amount"] is not None for r in rows):
@@ -1281,7 +1341,9 @@ def _amounts(page, table, rows, printed=None):
             if found["totalAmount"]:
                 printed.add("totalAmount")
                 break
-    taxes = [found[k] for k in ("cgst", "sgst", "igst") if found[k]]
+    if not found["totalAmount"] and table_total:
+        found["totalAmount"] = _field(*table_total)
+        printed.add("totalAmount")
     if not found["totalAmount"] and found["taxableAmount"] and taxes and tax_lines:
         # The grand total printed on the row after the GST lines with no label of its own: taken
         # only when it is exactly the taxable amount plus the GST.

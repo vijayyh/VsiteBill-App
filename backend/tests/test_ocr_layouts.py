@@ -262,3 +262,103 @@ def test_a_long_table_is_read_to_its_last_row(app):
     assert len(found) == 30
     assert found[-1] == {"description": "Item number 30", "quantity": 2, "unit": "nos", "rate": 10, "amount": 20}
     assert value(fields, "delivered") == 60
+
+
+# ── GST lines inside the goods table (2026-12-07) ───────────────────────────────────────────────
+# A Tally e-invoice for tiles: "Output CGST @ 9%" / "SGST" / "Round Off" printed inside the table
+# under the item and above its Total row, and the item's quantity printed twice. The GST lines were
+# read as a second item and the Total row (GST included) as the taxable amount.
+
+
+def tally_invoice(*extra):
+    return (
+        *E_INVOICE_HEADINGS,
+        cell(109, 330, "1 Vitrified Tile 600x600 Matt", h=9),
+        cell(470, 331, "690790", h=9),
+        cell(590, 331, "40 pc", h=10),
+        cell(663, 332, "1,000.25", h=9),
+        cell(713, 332, "pc", h=9),
+        cell(805, 333, "40,010.00", h=10),
+        cell(128, 345, "Batch : A", h=9),
+        cell(590, 346, "40 pc", h=10),
+        cell(160, 380, "Output CGST @ 9% - BHW", h=9),
+        cell(813, 380, "3,600.90", h=9),
+        cell(160, 395, "Output SGST @ 9% - BHW", h=9),
+        cell(813, 395, "3,600.90", h=9),
+        cell(160, 410, "Round Off (Sale) - BHW", h=9),
+        cell(830, 410, "0.20", h=9),
+        *extra,
+        cell(400, 440, "Total", h=10),
+        cell(590, 440, "40 pc", h=10),
+        cell(800, 440, "₹ 47,212.00", h=10),
+    )
+
+
+def test_gst_lines_inside_the_goods_table_are_taxes_not_items(app):
+    fields = read(app, *tally_invoice())
+    assert rows(fields) == [
+        {"description": "Vitrified Tile 600x600 Matt Batch : A", "quantity": 40, "unit": "pc", "rate": 1000.25, "amount": 40010},
+    ]
+    assert value(fields, "delivered") == 40  # the quantity printed twice is counted once
+    assert value(fields, "taxableAmount") == 40010  # what the items add up to, not the Total row
+    assert value(fields, "cgst") == 3600.9
+    assert value(fields, "sgst") == 3600.9
+    assert value(fields, "totalAmount") == 47212  # the Total row, after GST and rounding
+    # Read separately and adding up (within the rounding off): nothing asks to be checked.
+    assert all(fields[k]["confidence"] >= 0.85 for k in ("taxableAmount", "cgst", "sgst", "totalAmount"))
+
+
+def test_a_number_under_qty_on_a_gst_line_is_not_an_item(app):
+    # "9 %" printed so that the 9 falls in the Quantity column.
+    fields = read(
+        app,
+        *E_INVOICE_HEADINGS,
+        cell(109, 330, "1 Floor Tile Adhesive 20kg", h=9),
+        cell(590, 331, "25 bag", h=10),
+        cell(663, 332, "400.00", h=9),
+        cell(805, 333, "10,000.00", h=10),
+        cell(160, 360, "Add : IGST", h=9),
+        cell(592, 360, "18 %", h=9),
+        cell(805, 360, "1,800.00", h=9),
+        cell(400, 390, "Total", h=10),
+        cell(800, 390, "11,800.00", h=10),
+    )
+    assert [r["description"] for r in rows(fields)] == ["Floor Tile Adhesive 20kg"]
+    assert value(fields, "delivered") == 25
+    assert value(fields, "taxableAmount") == 10000
+    assert value(fields, "igst") == 1800
+    assert value(fields, "totalAmount") == 11800
+
+
+def test_central_and_state_gst_written_out_are_read_too(app):
+    fields = read(
+        app,
+        *E_INVOICE_HEADINGS,
+        cell(109, 330, "1 Wall Putty 40kg", h=9),
+        cell(590, 331, "10 bag", h=10),
+        cell(663, 332, "500.00", h=9),
+        cell(805, 333, "5,000.00", h=10),
+        cell(160, 360, "Central GST @ 9%", h=9),
+        cell(813, 360, "450.00", h=9),
+        cell(160, 375, "State GST @ 9%", h=9),
+        cell(813, 375, "450.00", h=9),
+        cell(400, 400, "Total", h=10),
+        cell(800, 400, "5,900.00", h=10),
+    )
+    assert len(rows(fields)) == 1
+    assert (value(fields, "cgst"), value(fields, "sgst")) == (450, 450)
+    assert (value(fields, "taxableAmount"), value(fields, "totalAmount")) == (5000, 5900)
+
+
+def test_two_items_with_the_same_quantity_on_a_challan_stay_two_items(app):
+    # No rates or amounts (a delivery challan): equal quantities one under the other are two items.
+    fields = read(
+        app,
+        *E_INVOICE_HEADINGS,
+        cell(109, 330, "1 OPC 53 Grade Cement", h=9),
+        cell(590, 331, "50 bags", h=10),
+        cell(109, 345, "2 PPC Cement", h=9),
+        cell(590, 346, "50 bags", h=10),
+    )
+    assert [r["description"] for r in rows(fields)] == ["OPC 53 Grade Cement", "PPC Cement"]
+    assert value(fields, "delivered") == 100

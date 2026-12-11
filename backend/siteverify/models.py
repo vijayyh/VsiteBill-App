@@ -475,6 +475,7 @@ class PaymentApproval(db.Model):
     amount_on_hold = db.Column(db.Float, nullable=False, default=0)
     advance = db.Column(db.Float, nullable=False, default=0)
     tds = db.Column(db.Float, nullable=False, default=0)
+    tds_rate = db.Column(db.Float, nullable=True)  # the % picked, if the TDS was worked out from one
     sheet_row = db.Column(db.Integer, nullable=True)
     approved_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     approved_at = db.Column(db.DateTime, nullable=False, default=utcnow)
@@ -494,6 +495,7 @@ class PaymentApproval(db.Model):
             "amountOnHold": self.amount_on_hold,
             "advance": self.advance,
             "tds": self.tds,
+            "tdsRate": self.tds_rate,
             "payable": round(self.bill_amount - self.amount_on_hold - self.advance - self.tds, 2),
             "sheetRow": self.sheet_row,
             "approvedBy": self.approved_by.name if self.approved_by else None,
@@ -505,14 +507,18 @@ class PaymentApproval(db.Model):
 
 
 class VendorBankDetails(db.Model):
-    """A vendor's bank details as the office last entered them, to fill in the next approval."""
+    """A vendor's bank details as the office last entered them, to fill in the next approval.
+    vendor_key is bank.vendor_key (loose, so "M/s. ABC Co." and "ABC" are one vendor); rows saved
+    before that have the plain lower-case name, and are matched on the vendor name instead."""
 
     __tablename__ = "vendor_bank_details"
 
     id = db.Column(db.Integer, primary_key=True)
-    vendor_key = db.Column(db.String(200), nullable=False, unique=True)  # lower-case, single spaces
+    vendor_key = db.Column(db.String(200), nullable=False, unique=True)
     vendor = db.Column(db.String(200), nullable=False)
     bank_details = db.Column(db.Text, nullable=False)
+    # The boxes (bank.FIELDS); None for details saved as one block of text before the boxes.
+    fields = db.Column(db.JSON, nullable=True)
     updated_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
 

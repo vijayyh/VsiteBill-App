@@ -23,6 +23,8 @@ from dataclasses import dataclass, field
 
 from flask import current_app
 
+from . import bank
+
 # Below this, a field the bill form fills in is marked "check this", and a quantity kept as read
 # shows the office the DOUBLE-CHECK badge.
 LOW_CONFIDENCE = 0.85
@@ -374,6 +376,8 @@ FIELD_NAMES = (
     "sgst",
     "igst",
     "totalAmount",
+    "billType",
+    "bank",
 )
 ROW_KEYS = ("description", "quantity", "unit", "rate", "amount")
 ADDS_UP = 0.95  # the confidence of amounts that check out against each other
@@ -418,6 +422,8 @@ def parse_page(page: Page, printed_amounts: set | None = None) -> dict:
                 confidence *= 0.7  # the rows don't add up to the printed total: something was misread
             fields["delivered"] = _field(total, confidence)
     fields.update(_amounts(page, table, rows, printed_amounts))
+    fields["billType"] = _bill_type(_page_text(page), fields["items"]["value"] if fields["items"] else [])
+    fields["bank"] = _bank(page)
     return fields
 
 
@@ -481,6 +487,9 @@ def parse_pages(pages: list[Page]) -> dict:
         taxable = _field(round(sum(s["value"] for s in shares), 2), min(s["confidence"] for s in shares) * 0.9)
     fields["taxableAmount"] = taxable
 
+    fields["bank"] = next((f["bank"] for f, _ in readings if f["bank"]), None)
+    fields["billType"] = _bill_type("\n".join(_page_text(page) for page in pages), rows)
+
     taxes = [fields[key] for key in TAX_FIELDS if fields[key]]
     fields["totalAmount"] = last_printed("totalAmount")
     if not fields["totalAmount"] and taxable:
@@ -489,6 +498,137 @@ def parse_pages(pages: list[Page]) -> dict:
         taxed = taxable["value"] + sum(t["value"] for t in taxes)
         fields["totalAmount"] = _field(round(taxed, 2), min(confidence, LOW_CONFIDENCE - 0.01))
     return fields
+
+
+def _page_text(page):
+    return page.text or "\n".join(line.text for line in page.lines)
+
+
+# What a service bill's lines are for (labour, hire, transport), and words only a labour or hire
+# bill uses anywhere on it. "Services" alone isn't one: e-invoices head their table "Description of
+# Goods and Services", and the HSN/SAC column is on every bill.
+SERVICE_ROW = re.compile(
+    r"\b(?:labou?r\w*|man\s*-?\s*(?:days?|power|hours?)|mandays?|masons?|mistr[iy]s?|helpers?|coolies?|"
+    r"carpent\w*|bar\s*bend\w*|fitters?|plumb(?:er|ing)s?|electricians?|welders?|painters?|wages?|"
+    r"excavation|hire|hiring|rent(?:al)?|transport\w*|freight|cartage|services?\s+charges?|work\s*done|"
+    r"installation)\b",
+    re.I,
+)
+SERVICE_TEXT = re.compile(
+    r"\b(?:labou?r(?:ers?)?|man\s*-?\s*days?|mandays?|manpower|wages|masons?|mistr[iy]s?|helpers|"
+    r"hire\s*charges|labou?r\s*contract\w*)\b",
+    re.I,
+)
+
+
+def _bill_type(text, rows):
+    """Goods (materials delivered) or service (labour, hire): from what the item lines are for,
+    or, with no item lines, from labour words on the bill. Sure only when the lines say so."""
+    if not text.strip() and not rows:
+        return None
+    if any(row.get("workers") for row in rows):
+        return _field("service", 0.95)  # a workers column: a labour bill
+    named = [row for row in rows if row.get("description")]
+    strong = len(SERVICE_TEXT.findall(text))
+    if named:
+        share = sum(1 for row in named if SERVICE_ROW.search(row["description"])) / len(named)
+        if share >= 0.5:
+            return _field("service", 0.92 if share >= 0.75 else 0.8)
+        if strong >= 3 and share > 0:
+            return _field("service", 0.7)
+        return _field("goods", 0.92 if share == 0 and strong == 0 else 0.86)
+    if strong:
+        return _field("service", 0.8 if strong >= 2 else 0.7)
+    return _field("goods", 0.6)
+
+
+ACCOUNT_LABEL = re.compile(r"\b(?:A\s*/\s*C|ACC(?:OUN)?T)\.?\s*(?:NO|NUMBER|NUM)\b\.?\s*[:\-]?\s*", re.I)
+ACCOUNT_INLINE = re.compile(r"\bA\s*/\s*C\.?\s*(?:NO\.?)?\s*[:\-]?\s*(\d[\d\s-]{7,22}\d)", re.I)
+BANK_LABEL = re.compile(r"\bBANK\s*NAME\b\s*[:\-]?\s*", re.I)
+BRANCH_LABEL = re.compile(r"\bBRANCH\b(?:\s*(?:&|AND)\s*IFS\w*(?:\s*CODE)?)?\s*[:\-]?\s*", re.I)
+HOLDER_LABEL = re.compile(
+    r"\b(?:(?:A\s*/\s*C|ACCOUNT)\s*(?:HOLDER'?S?\s*)?NAME|BENEFICIARY(?:\s*NAME)?)\b\s*[:\-]?\s*", re.I
+)
+ACCOUNT_KIND = re.compile(r"\s*[-\u2013,]?\s*(?:(?:OD|CC|CA|SB|CURRENT|SAVINGS?)\s*)?(?:A\s*/\s*C|ACCOUNT)\b.*$", re.I)
+
+
+def _labelled_value(page, label):
+    """The text a label points at: after it on its own line ("Bank Name : Bank of India"), or the
+    nearest piece of the same row to its right (a two-column block). (text, confidence) or None."""
+    lines = sorted(page.lines, key=lambda line: (line.cy, line.x0))
+    for line in lines:
+        found = label.search(line.text)
+        if not found:
+            continue
+        tail = line.text[found.end() :].strip(" :-")
+        if tail:
+            return tail, line.confidence
+        beside = [
+            other
+            for other in lines
+            if other is not line
+            and other.x0 >= line.x1 - 2
+            and abs(other.cy - line.cy) <= 0.8 * max(line.height, other.height)
+        ]
+        if beside:
+            other = min(beside, key=lambda o: (abs(o.cy - line.cy), o.x0))
+            return other.text.strip(" :-"), other.confidence
+        return None
+    return None
+
+
+def _bank(page):
+    """The seller's bank account printed on the bill ("Company's Bank Details"): holder's name,
+    account number, IFSC, bank and branch. The first account, if a bill prints two. None unless an
+    account number or an IFSC was found."""
+    confidences = []
+    number = None
+    value = _labelled_value(page, ACCOUNT_LABEL)
+    if value:
+        digits = re.sub(r"[\s-]", "", re.sub(r"^[^\d]*", "", value[0]))
+        digits = re.match(r"\d+", digits)
+        if digits and 9 <= len(digits.group()) <= 18:
+            number = digits.group()
+            confidences.append(value[1])
+    if number is None:
+        for line in sorted(page.lines, key=lambda line: line.cy):
+            inline = ACCOUNT_INLINE.search(line.text)
+            digits = re.sub(r"\D", "", inline.group(1)) if inline else ""
+            if 9 <= len(digits) <= 18:
+                number = digits
+                confidences.append(line.confidence)
+                break
+
+    # An IFSC has digits in its last six ("CORPORATION" fits the letters but isn't one); one on
+    # the line labelled IFS comes first.
+    codes = [
+        (not re.search(r"IFS", line.text, re.I), line.cy, found.group(1) + "0" + found.group(3), line.confidence)
+        for line in page.lines
+        for found in bank.IFSC_IN_TEXT.finditer(line.text.upper())
+        if sum(c.isdigit() for c in found.group(3)) >= 2
+    ]
+    ifsc = None
+    if codes:
+        _, _, ifsc, confidence = min(codes)
+        confidences.append(confidence)
+    if number is None and ifsc is None:
+        return None
+
+    name = _labelled_value(page, BANK_LABEL)
+    bank_name = ACCOUNT_KIND.sub("", name[0]).strip(" :-,") if name else ""
+    branch = _labelled_value(page, BRANCH_LABEL)
+    branch_name = ""
+    if branch:
+        branch_name = re.sub(r"\b[A-Z]{4}[0O][A-Z0-9]{6}\b", "", branch[0], flags=re.I).strip(" :-&,")
+    holder = _labelled_value(page, HOLDER_LABEL)
+    fields = {
+        "accountName": holder[0][:120] if holder else "",
+        "accountNumber": number or "",
+        "ifsc": ifsc or "",
+        "bankName": (bank_name or bank.bank_for_ifsc(ifsc))[:80],
+        "branch": branch_name[:80],
+    }
+    return _field(fields, min(confidences))
 
 
 def _field(value, confidence):

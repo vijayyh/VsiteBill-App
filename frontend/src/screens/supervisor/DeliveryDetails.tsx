@@ -58,6 +58,9 @@ export function DeliveryDetails() {
   const [vendor, setVendor] = useState('')
   // Goods (materials delivered) unless the supervisor says it's a service bill (labour, hire).
   const [billType, setBillType] = useState<BillType>('goods')
+  // What the reader said the bill is (and how sure), until the supervisor picks one themselves.
+  const [typeRead, setTypeRead] = useState<{ type: BillType; mark: Mark } | null>(null)
+  const typeChosen = useRef(false)
   // How soon it should be paid: asked last, right before sending.
   const [priority, setPriority] = useState<PaymentPriority | null>(null)
   const [invoiceNumber, setInvoiceNumber] = useState('')
@@ -164,9 +167,16 @@ export function DeliveryDetails() {
             const newRows = fields.items.value.map((row) => ({ ...rowFromItem(row), mark: markOf(row.confidence) }))
             setRows(newRows)
             // A table with a workers column is a labour bill: say so (the supervisor can change it back).
-            if (newRows.some((row) => row.workers.trim())) setBillType('service')
+            if (!typeChosen.current && newRows.some((row) => row.workers.trim())) setBillType('service')
             lastFill.current.rows = rowsKey(newRows)
             readRows = true
+          }
+          // Goods or service, as the reader tells from the item lines (labour, hire…), unless the
+          // supervisor already picked one.
+          const readType = fields.billType
+          if (readType && (readType.value === 'goods' || readType.value === 'service') && !typeChosen.current) {
+            setBillType(readType.value)
+            setTypeRead({ type: readType.value, mark: markOf(readType.confidence) })
           }
           lastFill.current.values = { ...lastFill.current.values, ...asRead }
           setMarks((before) => ({ ...before, ...filled }))
@@ -214,6 +224,7 @@ export function DeliveryDetails() {
 
   // Workers belong to a service bill only: going back to a goods bill clears them.
   function chooseBillType(type: BillType) {
+    typeChosen.current = true
     setBillType(type)
     if (type === 'goods') setRows((current) => current.map((row) => (row.workers ? { ...row, workers: '' } : row)))
   }
@@ -374,7 +385,11 @@ export function DeliveryDetails() {
           )}
         </div>
 
-        <BillTypeSwitch value={billType} onChange={chooseBillType} />
+        <BillTypeSwitch
+                value={billType}
+                onChange={chooseBillType}
+                mark={typeRead ? (typeRead.type === billType ? typeRead.mark : 'edited') : undefined}
+              />
 
         <div>
           <SectionLabel title="Bill" />

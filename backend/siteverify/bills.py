@@ -170,8 +170,10 @@ def reading_values(reading):
     None where the photo left it empty, so a value typed into an empty box is listed too."""
     found = {}
     for key, field in (reading or {}).items():
-        if key in ("item", "delivered"):
-            continue  # those two are the items' summary, compared through the items
+        if key in ("item", "delivered", "bank"):
+            continue  # the items' summary (compared through the items), and the payment's bank boxes
+        if key == "billType" and not field:
+            continue  # a bill always has a type: one the reader couldn't tell isn't "empty"
         if not field:
             found[key] = [] if key == "items" else None
         elif key == "items":

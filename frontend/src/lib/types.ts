@@ -26,6 +26,8 @@ export interface PaymentApproval {
   amountOnHold: number
   advance: number
   tds: number
+  /** The TDS % picked, if the TDS was worked out from one. */
+  tdsRate?: number | null
   payable: number
   sheetRow: number | null
   approvedBy: string | null

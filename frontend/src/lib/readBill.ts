@@ -21,6 +21,8 @@ export interface BillReading {
       /** The rows summed up: the item names, and the total quantity. */
       item: ReadValue<string> | null
       delivered: ReadValue<number> | null
+      /** Goods or service, as the reader tells from the bill (missing from older servers). */
+      billType?: ReadValue<'goods' | 'service'> | null
     }
   /** Below this confidence a value is shown as "please check". */
   lowConfidence: number

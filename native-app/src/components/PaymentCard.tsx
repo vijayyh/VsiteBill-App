@@ -3,6 +3,17 @@ import { Linking, StyleSheet, View } from 'react-native'
 import { api, ApiError, useApiGet } from '../lib/api'
 import { formatMoney, toNumber } from '../lib/bill'
 import { formatDateTime } from '../lib/format'
+import {
+  BANK_BOXES,
+  bankProblem,
+  EMPTY_BANK,
+  sameBank,
+  TDS_HINTS,
+  TDS_RATES,
+  tdsAt,
+  type BankBoxes,
+  type PaymentDefaults,
+} from '../lib/payment'
 import { colors, edge, glass, glassStrong, line, radii, ring, surface } from '../lib/theme'
 import type { Delivery, PaymentSheetStatus } from '../lib/types'
 import { NumberField, SectionLabel } from './BillParts'
@@ -13,6 +24,8 @@ import { Field, PrimaryButton, SecondaryButton, Tap } from './ui'
 // Same as the web app's payment card (frontend/src/components/PaymentCard.tsx), the review screen's
 // Payment tab: approving a matched bill for payment adds it as a row to the payment sheet the payment
 // manager pays from.
+
+const BOX = Object.fromEntries(BANK_BOXES.map((b) => [b.key, b])) as Record<keyof BankBoxes, (typeof BANK_BOXES)[number]>
 
 function SmallLabel({ children }: { children: string }) {
   return (
@@ -34,7 +47,11 @@ export function PaymentCard({
 }) {
   const status = useApiGet<PaymentSheetStatus>('/api/payment-sheet').data
   const [category, setCategory] = useState('')
-  const [bankDetails, setBankDetails] = useState('')
+  const [bank, setBank] = useState<BankBoxes>(EMPTY_BANK)
+  const [bankSource, setBankSource] = useState<PaymentDefaults['bankSource']>(null)
+  const [photoBank, setPhotoBank] = useState<BankBoxes | null>(null)
+  // The TDS % picked (0 = no TDS); null when nothing is picked or the ₹ was typed in.
+  const [tdsRate, setTdsRate] = useState<number | null>(null)
   const [hold, setHold] = useState('')
   const [advance, setAdvance] = useState('')
   const [tds, setTds] = useState('')
@@ -47,13 +64,18 @@ export function PaymentCard({
   const payment = delivery.payment
   const approvable = !payment && delivery.status === 'MATCHED'
 
-  // The vendor's bank details as last entered fill in the form.
+  // The vendor's bank details as last entered (or else as on the bill photo) fill in the form.
   useEffect(() => {
     if (!approvable) return
     let current = true
     api
-      .get<{ bankDetails: string }>(`/api/deliveries/${delivery.id}/payment`)
-      .then((defaults) => current && setBankDetails((typed) => typed || defaults.bankDetails))
+      .get<PaymentDefaults>(`/api/deliveries/${delivery.id}/payment`)
+      .then((defaults) => {
+        if (!current || !defaults.bank) return
+        setBank((typed) => (Object.values(typed).some((v) => v.trim()) ? typed : { ...EMPTY_BANK, ...defaults.bank }))
+        setBankSource(defaults.bankSource)
+        setPhotoBank(defaults.photoBank)
+      })
       .catch(() => {
         // Without the remembered details the form still works: they're typed in.
       })
@@ -103,6 +125,7 @@ export function PaymentCard({
                 {payment.payId}
               </T>
               {payment.sheetRow ? ` · row ${payment.sheetRow} in the sheet` : ''} · {payment.category}
+              {payment.tdsRate ? ` · TDS ${payment.tdsRate}%` : ''}
             </T>
             <T size={13.5} style={{ marginTop: 6 }}>
               Payable{' '}
@@ -141,10 +164,27 @@ export function PaymentCard({
 
   const held = (toNumber(hold) ?? 0) + (toNumber(advance) ?? 0) + (toNumber(tds) ?? 0)
   const payable = total == null ? null : Math.round((total - held) * 100) / 100
+  // TDS is on the amount before GST: the taxable amount when the bill has one.
+  const tdsBase = delivery.taxableAmount ?? total
+  const pickedRate = TDS_RATES.find((r) => r.rate === tdsRate)
+
+  function pickRate(rate: number) {
+    setTdsRate(rate)
+    setTds(rate === 0 || tdsBase == null ? '' : String(tdsAt(rate, tdsBase)))
+  }
+
+  function setBox(key: keyof BankBoxes, value: string) {
+    setBank((before) => ({ ...before, [key]: key === 'ifsc' ? value.toUpperCase() : value }))
+  }
 
   async function approve() {
     if (!category) {
       setShowErrors(true)
+      return
+    }
+    const problem = bankProblem(bank)
+    if (problem) {
+      setError(problem)
       return
     }
     if (sending.current) return
@@ -152,7 +192,14 @@ export function PaymentCard({
     setSaving(true)
     setError(null)
     try {
-      await api.post(`/api/deliveries/${delivery.id}/payment`, { category, bankDetails, amountOnHold: hold, advance, tds })
+      await api.post(`/api/deliveries/${delivery.id}/payment`, {
+        category,
+        bank,
+        amountOnHold: hold,
+        advance,
+        tds,
+        tdsRate: tdsRate && toNumber(tds) ? tdsRate : null,
+      })
       onApproved()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not reach the server. Try again.')
@@ -211,25 +258,126 @@ export function PaymentCard({
               ) : null}
             </View>
 
-            <Field
-              label={
+            <View>
+              <View style={{ marginBottom: 6, marginLeft: 4 }}>
                 <T size={12} weight={600} color={colors.label}>
                   Bank details{' '}
                   <T size={12} color={colors.inkFaint}>
-                    (remembered for this vendor)
+                    {bankSource === 'photo'
+                      ? '(read from the bill: check them)'
+                      : bankSource === 'remembered'
+                        ? '(as saved for this vendor)'
+                        : '(saved for this vendor)'}
                   </T>
                 </T>
-              }
-              multiline
-              placeholder="Account no., IFSC, account name"
-              value={bankDetails}
-              onChangeText={setBankDetails}
-            />
+              </View>
+              <View style={{ gap: 8 }}>
+                <Field
+                  key="accountName"
+                  label={<SmallLabel>{BOX.accountName.label}</SmallLabel>}
+                  placeholder={BOX.accountName.placeholder}
+                  value={bank.accountName}
+                  onChangeText={(value) => setBox('accountName', value)}
+                  autoCorrect={false}
+                  autoCapitalize="words"
+                />
+                <Field
+                  key="accountNumber"
+                  label={<SmallLabel>{BOX.accountNumber.label}</SmallLabel>}
+                  placeholder={BOX.accountNumber.placeholder}
+                  value={bank.accountNumber}
+                  onChangeText={(value) => setBox('accountNumber', value)}
+                  autoCorrect={false}
+                  keyboardType="number-pad"
+                />
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Field
+                    key="ifsc"
+                    style={{ flex: 1 }}
+                    label={<SmallLabel>{BOX.ifsc.label}</SmallLabel>}
+                    placeholder={BOX.ifsc.placeholder}
+                    value={bank.ifsc}
+                    onChangeText={(value) => setBox('ifsc', value)}
+                    autoCorrect={false}
+                    autoCapitalize="characters"
+                  />
+                  <Field
+                    key="bankName"
+                    style={{ flex: 1 }}
+                    label={<SmallLabel>{BOX.bankName.label}</SmallLabel>}
+                    placeholder={BOX.bankName.placeholder}
+                    value={bank.bankName}
+                    onChangeText={(value) => setBox('bankName', value)}
+                    autoCorrect={false}
+                    autoCapitalize="words"
+                  />
+                </View>
+                <Field
+                  key="branch"
+                  label={<SmallLabel>{BOX.branch.label}</SmallLabel>}
+                  placeholder={BOX.branch.placeholder}
+                  value={bank.branch}
+                  onChangeText={(value) => setBox('branch', value)}
+                  autoCorrect={false}
+                  autoCapitalize="words"
+                />
+              </View>
+              {photoBank && bankSource === 'remembered' && !sameBank(bank, photoBank) ? (
+                <View style={styles.otherAccount}>
+                  <T size={12.5} lh={1.375} color={colors.warningText} style={{ flex: 1 }}>
+                    {`This bill shows a different account: ${[photoBank.bankName, photoBank.accountNumber].filter(Boolean).join(' ')}`}
+                  </T>
+                  <Tap onPress={() => setBank(photoBank)} hitSlop={8}>
+                    <T size={12.5} weight={600} color={colors.warningText} style={{ textDecorationLine: 'underline' }}>
+                      Use it
+                    </T>
+                  </Tap>
+                </View>
+              ) : null}
+            </View>
+
+            <View>
+              <View style={{ marginBottom: 6, marginLeft: 4 }}>
+                <SmallLabel>TDS rate</SmallLabel>
+              </View>
+              <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="TDS rate">
+                {[{ rate: 0, label: 'No TDS' }, ...TDS_RATES].map((r) => {
+                  const active = tdsRate === r.rate
+                  return (
+                    <Tap
+                      key={r.rate}
+                      onPress={() => pickRate(r.rate)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
+                      style={[styles.chip, active ? { backgroundColor: colors.accent } : glassStrong]}
+                    >
+                      <T size={13.5} weight={600} color={active ? colors.white : colors.ink}>
+                        {r.label}
+                      </T>
+                    </Tap>
+                  )
+                })}
+              </View>
+              <T size={12} lh={1.375} color={colors.inkMuted} style={{ marginTop: 6, marginLeft: 4 }}>
+                {pickedRate && tdsBase != null
+                  ? `${pickedRate.forWhat}. ${pickedRate.label} of ${formatMoney(tdsBase)}${
+                      delivery.taxableAmount != null ? ' (before GST)' : ''
+                    } = ${formatMoney(tdsAt(pickedRate.rate, tdsBase))}.`
+                  : (TDS_HINTS[category] ?? 'Pick a rate to work the TDS out, or type it in below.')}
+              </T>
+            </View>
 
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <NumberField style={{ flex: 1 }} label={<SmallLabel>On hold (₹)</SmallLabel>} placeholder="0" value={hold} onChange={setHold} />
               <NumberField style={{ flex: 1 }} label={<SmallLabel>Advance (₹)</SmallLabel>} placeholder="0" value={advance} onChange={setAdvance} />
-              <NumberField style={{ flex: 1 }} label={<SmallLabel>TDS (₹)</SmallLabel>} placeholder="0" value={tds} onChange={setTds} />
+              <NumberField style={{ flex: 1 }} label={<SmallLabel>TDS (₹)</SmallLabel>}
+                placeholder="0"
+                value={tds}
+                onChange={(value) => {
+                  setTds(value)
+                  setTdsRate(null) // typed in: no longer the picked rate
+                }}
+              />
             </View>
 
             <View style={styles.summary}>
@@ -286,6 +434,16 @@ const styles = StyleSheet.create({
   okIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.successBg, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { borderRadius: radii.full, paddingHorizontal: 12, paddingVertical: 6 },
+  otherAccount: {
+    marginTop: 8,
+    borderRadius: 12,
+    backgroundColor: colors.warningBg,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   summary: { borderRadius: 14, backgroundColor: surface(0.6), ...ring(1, edge(1)), paddingHorizontal: 12, paddingVertical: 10, gap: 4 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
   summaryTotal: { borderTopWidth: 1, borderTopColor: line(0.06), paddingTop: 4, marginTop: 2 },

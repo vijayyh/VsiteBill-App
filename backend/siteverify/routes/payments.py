@@ -1,9 +1,7 @@
-import re
-
 from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
-from .. import bills, drive, payment_queue, payment_sheet
+from .. import bank, bills, drive, payment_queue, payment_sheet
 from ..access import DEMO_PROJECT_IDS, assigned_project_ids, can_use_project
 from ..auth import require_role
 from ..extensions import db
@@ -13,6 +11,7 @@ from ..models import (
     URGENT_DAYS,
     BillChange,
     Delivery,
+    OcrScan,
     PaymentApproval,
     PaymentSheet,
     VendorBankDetails,
@@ -21,8 +20,26 @@ from ..models import (
 bp = Blueprint("payments", __name__, url_prefix="/api")
 
 
-def _vendor_key(vendor):
-    return re.sub(r"\s+", " ", (vendor or "").strip().lower())
+def _remembered(vendor):
+    """The vendor's remembered bank details (the last saved, if the loose name matches several)."""
+    key = bank.vendor_key(vendor)
+    if not key:
+        return None
+    rows = VendorBankDetails.query.order_by(VendorBankDetails.updated_at.desc()).all()
+    return next((row for row in rows if row.vendor_key == key or bank.vendor_key(row.vendor) == key), None)
+
+
+def _photo_bank(delivery):
+    """The bank details read off the bill photo, if any (boxes, as bank.FIELDS)."""
+    scan = OcrScan.query.filter_by(delivery_id=delivery.id).order_by(OcrScan.id.desc()).first()
+    found = (scan.reading or {}).get("bank") if scan else None
+    if not found or not isinstance(found.get("value"), dict):
+        return None
+    fields = {key: str(found["value"].get(key) or "") for key in bank.FIELDS}
+    if not fields["accountName"] and (fields["accountNumber"] or fields["ifsc"]):
+        # "Company's Bank Details" on a bill are the seller's own account.
+        fields["accountName"] = delivery.vendor or ""
+    return None if bank.is_empty(fields) else fields
 
 
 @bp.get("/payment-sheet")
@@ -87,15 +104,29 @@ def list_payments():
 @bp.get("/deliveries/<int:delivery_id>/payment")
 @require_role("accountant", "admin")
 def payment_defaults(delivery_id):
-    """What the approval form starts from: the vendor's bank details as last entered."""
+    """What the approval form starts from: the vendor's bank details as last entered, or else as
+    read off the bill photo. photoBank is what the photo shows, so the form can offer it when it
+    differs from what was remembered (a vendor who changed bank)."""
     delivery = db.session.get(Delivery, delivery_id)
     if delivery is None or not can_use_project(g.current_user, delivery.project_id):
         return jsonify({"error": "Delivery not found"}), 404
-    remembered = VendorBankDetails.query.filter_by(vendor_key=_vendor_key(delivery.vendor)).first()
+    remembered = _remembered(delivery.vendor)
+    photo = _photo_bank(delivery)
+    if remembered:
+        boxes = {**bank.empty(), **(remembered.fields or bank.from_text(remembered.bank_details))}
+        source = "remembered"
+    elif photo:
+        boxes, source = photo, "photo"
+    else:
+        boxes, source = bank.empty(), None
     return jsonify(
         {
             "payment": delivery.payment.to_dict() if delivery.payment else None,
-            "bankDetails": remembered.bank_details if remembered else "",
+            # One block of text, for app versions from before the boxes.
+            "bankDetails": remembered.bank_details if remembered else (bank.as_text(photo) or "" if photo else ""),
+            "bank": boxes,
+            "bankSource": source,
+            "photoBank": photo,
         }
     )
 
@@ -128,9 +159,18 @@ def approve_payment(delivery_id):
             "advance": bills.number(data.get("advance"), "Advance") or 0.0,
             "tds": bills.number(data.get("tds"), "TDS") or 0.0,
         }
-        bank_details = bills.text(data.get("bankDetails"), "Bank details", 500)
-    except bills.BillError as e:
+        tds_rate = bills.number(data.get("tdsRate"), "TDS rate")
+        if "bank" in data:
+            boxes = bank.clean(data.get("bank"))
+            bank_details = bank.as_text(boxes)
+        else:
+            # An app from before the boxes: one block of text, kept as typed.
+            boxes = None
+            bank_details = bills.text(data.get("bankDetails"), "Bank details", 500)
+    except (bills.BillError, bank.BankError) as e:
         return jsonify({"error": str(e)}), 400
+    if tds_rate is not None and not 0 <= tds_rate <= 30:
+        return jsonify({"error": "The TDS rate should be between 0 and 30%"}), 400
     if sum(held.values()) > delivery.total_amount + 0.005:
         return jsonify({"error": "More is held back than the bill amount"}), 400
     if payment_sheet.get_sheet() is None:
@@ -162,6 +202,7 @@ def approve_payment(delivery_id):
         pay_id=f"PAY-{number:04d}",
         category=category,
         bank_details=bank_details,
+        tds_rate=tds_rate if held["tds"] else None,
         bill_amount=delivery.total_amount,
         approved_by_id=g.current_user.id,
         **held,
@@ -182,11 +223,16 @@ def approve_payment(delivery_id):
 
     try:
         approval.sheet_row = row
-        if bank_details:
-            key = _vendor_key(delivery.vendor)
-            remembered = VendorBankDetails.query.filter_by(vendor_key=key).first() or VendorBankDetails(vendor_key=key)
+        key = bank.vendor_key(delivery.vendor)
+        if bank_details and key:
+            remembered = _remembered(delivery.vendor)
+            if remembered is None:
+                remembered = VendorBankDetails(vendor_key=key)
+            elif remembered.vendor_key != key and not VendorBankDetails.query.filter_by(vendor_key=key).first():
+                remembered.vendor_key = key  # saved before the loose key: moved over to it
             remembered.vendor = delivery.vendor
             remembered.bank_details = bank_details
+            remembered.fields = boxes
             remembered.updated_by_id = g.current_user.id
             db.session.add(remembered)
         db.session.add(

@@ -5,6 +5,17 @@ import { btnPrimary, btnSecondary } from './ui'
 import { api, ApiError, useApiGet } from '../lib/api'
 import { formatMoney, toNumber } from '../lib/bill'
 import { formatDateTime } from '../lib/format'
+import {
+  BANK_BOXES,
+  bankProblem,
+  EMPTY_BANK,
+  sameBank,
+  TDS_HINTS,
+  TDS_RATES,
+  tdsAt,
+  type BankBoxes,
+  type PaymentDefaults,
+} from '../lib/payment'
 import type { Delivery, PaymentSheetStatus } from '../lib/types'
 
 const box =
@@ -27,7 +38,11 @@ export function PaymentCard({
 }) {
   const { data: status } = useApiGet<PaymentSheetStatus>('/api/payment-sheet')
   const [category, setCategory] = useState('')
-  const [bankDetails, setBankDetails] = useState('')
+  const [bank, setBank] = useState<BankBoxes>(EMPTY_BANK)
+  const [bankSource, setBankSource] = useState<PaymentDefaults['bankSource']>(null)
+  const [photoBank, setPhotoBank] = useState<BankBoxes | null>(null)
+  // The TDS % picked (0 = no TDS); null when nothing is picked or the ₹ was typed in.
+  const [tdsRate, setTdsRate] = useState<number | null>(null)
   const [hold, setHold] = useState('')
   const [advance, setAdvance] = useState('')
   const [tds, setTds] = useState('')
@@ -40,13 +55,18 @@ export function PaymentCard({
   const payment = delivery.payment
   const approvable = !payment && delivery.status === 'MATCHED'
 
-  // The vendor's bank details as last entered fill in the form.
+  // The vendor's bank details as last entered (or else as on the bill photo) fill in the form.
   useEffect(() => {
     if (!approvable) return
     let current = true
     api
-      .get<{ bankDetails: string }>(`/api/deliveries/${delivery.id}/payment`)
-      .then((defaults) => current && setBankDetails((typed) => typed || defaults.bankDetails))
+      .get<PaymentDefaults>(`/api/deliveries/${delivery.id}/payment`)
+      .then((defaults) => {
+        if (!current || !defaults.bank) return
+        setBank((typed) => (Object.values(typed).some((v) => v.trim()) ? typed : { ...EMPTY_BANK, ...defaults.bank }))
+        setBankSource(defaults.bankSource)
+        setPhotoBank(defaults.photoBank)
+      })
       .catch(() => {
         // Without the remembered details the form still works: they're typed in.
       })
@@ -87,6 +107,7 @@ export function PaymentCard({
             <div className="text-[13.5px] mt-0.5">
               <span className="font-semibold">{payment.payId}</span>
               {payment.sheetRow ? ` · row ${payment.sheetRow} in the sheet` : ''} · {payment.category}
+              {payment.tdsRate ? ` · TDS ${payment.tdsRate}%` : ''}
             </div>
             <div className="text-[13.5px] mt-1.5">
               Payable <span className="font-semibold">{formatMoney(payment.payable)}</span>
@@ -124,10 +145,27 @@ export function PaymentCard({
 
   const held = (toNumber(hold) ?? 0) + (toNumber(advance) ?? 0) + (toNumber(tds) ?? 0)
   const payable = total == null ? null : Math.round((total - held) * 100) / 100
+  // TDS is on the amount before GST: the taxable amount when the bill has one.
+  const tdsBase = delivery.taxableAmount ?? total
+  const pickedRate = TDS_RATES.find((r) => r.rate === tdsRate)
+
+  function pickRate(rate: number) {
+    setTdsRate(rate)
+    setTds(rate === 0 || tdsBase == null ? '' : String(tdsAt(rate, tdsBase)))
+  }
+
+  function setBox(key: keyof BankBoxes, value: string) {
+    setBank((before) => ({ ...before, [key]: key === 'ifsc' ? value.toUpperCase() : value }))
+  }
 
   async function approve() {
     if (!category) {
       setShowErrors(true)
+      return
+    }
+    const problem = bankProblem(bank)
+    if (problem) {
+      setError(problem)
       return
     }
     if (sending.current) return
@@ -137,10 +175,11 @@ export function PaymentCard({
     try {
       await api.post(`/api/deliveries/${delivery.id}/payment`, {
         category,
-        bankDetails,
+        bank,
         amountOnHold: hold,
         advance,
         tds,
+        tdsRate: tdsRate && toNumber(tds) ? tdsRate : null,
       })
       onApproved()
     } catch (err) {
@@ -187,17 +226,78 @@ export function PaymentCard({
             </div>
 
             <div>
-              <label htmlFor="bank-details" className="block text-[12px] font-semibold text-label mb-1 ml-1">
-                Bank details <span className="font-normal text-ink-faint">(remembered for this vendor)</span>
-              </label>
-              <textarea
-                id="bank-details"
-                rows={2}
-                placeholder="Account no., IFSC, account name"
-                value={bankDetails}
-                onChange={(e) => setBankDetails(e.target.value)}
-                className={`${box} resize-none field-sizing-content max-h-[120px] leading-snug`}
-              />
+              <div className="text-[12px] font-semibold text-label mb-1.5 ml-1">
+                Bank details{' '}
+                <span className="font-normal text-ink-faint">
+                  {bankSource === 'photo'
+                    ? '(read from the bill: check them)'
+                    : bankSource === 'remembered'
+                      ? '(as saved for this vendor)'
+                      : '(saved for this vendor)'}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {BANK_BOXES.map((b) => (
+                  <div key={b.key} className={`min-w-0 ${b.wide ? 'col-span-2' : ''}`}>
+                    <label htmlFor={`bank-${b.key}`} className="block text-[12px] text-ink-muted mb-1 ml-1">
+                      {b.label}
+                    </label>
+                    <input
+                      id={`bank-${b.key}`}
+                      value={bank[b.key]}
+                      onChange={(e) => setBox(b.key, e.target.value)}
+                      placeholder={b.placeholder}
+                      inputMode={b.key === 'accountNumber' ? 'numeric' : undefined}
+                      autoCapitalize={b.key === 'ifsc' ? 'characters' : undefined}
+                      autoComplete="off"
+                      spellCheck={false}
+                      className={`${box} ${b.key === 'accountNumber' || b.key === 'ifsc' ? 'tabular-nums tracking-wide' : ''}`}
+                    />
+                  </div>
+                ))}
+              </div>
+              {photoBank && bankSource === 'remembered' && !sameBank(bank, photoBank) && (
+                <div className="mt-2 rounded-[12px] bg-warning-bg px-3 py-2 text-[12.5px] text-warning-text leading-snug flex items-center gap-2">
+                  <span className="min-w-0 flex-grow">
+                    This bill shows a different account:{' '}
+                    {[photoBank.bankName, photoBank.accountNumber].filter(Boolean).join(' ')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setBank(photoBank)}
+                    className="flex-shrink-0 font-semibold underline underline-offset-2"
+                  >
+                    Use it
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <div className="text-[12px] font-semibold text-label mb-1.5 ml-1">TDS rate</div>
+              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="TDS rate">
+                {[{ rate: 0, label: 'No TDS' }, ...TDS_RATES].map((r) => (
+                  <button
+                    key={r.rate}
+                    type="button"
+                    role="radio"
+                    aria-checked={tdsRate === r.rate}
+                    onClick={() => pickRate(r.rate)}
+                    className={`rounded-full px-3 py-1.5 text-[12.5px] font-semibold ${
+                      tdsRate === r.rate ? 'bg-accent text-white' : 'glass-strong text-ink'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+              <div className="text-[12px] text-ink-muted mt-1.5 ml-1 leading-snug">
+                {pickedRate && tdsBase != null
+                  ? `${pickedRate.forWhat}. ${pickedRate.label} of ${formatMoney(tdsBase)}${
+                      delivery.taxableAmount != null ? ' (before GST)' : ''
+                    } = ${formatMoney(tdsAt(pickedRate.rate, tdsBase))}.`
+                  : (TDS_HINTS[category] ?? 'Pick a rate to work the TDS out, or type it in below.')}
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
@@ -210,7 +310,16 @@ export function PaymentCard({
                   <label htmlFor={`pay-${f.id}`} className="block text-[12px] font-semibold text-label mb-1 ml-1">
                     {f.label}
                   </label>
-                  <NumberInput id={`pay-${f.id}`} placeholder="0" value={f.value} onChange={f.set} className={box} />
+                  <NumberInput
+                    id={`pay-${f.id}`}
+                    placeholder="0"
+                    value={f.value}
+                    onChange={(value) => {
+                      f.set(value)
+                      if (f.id === 'tds') setTdsRate(null) // typed in: no longer the picked rate
+                    }}
+                    className={box}
+                  />
                 </div>
               ))}
             </div>

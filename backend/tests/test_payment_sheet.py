@@ -289,12 +289,12 @@ def test_if_saving_fails_after_the_row_is_written_the_row_is_taken_out(app, clie
     connect(client, login)
     bill = matched_bill(client, login)
 
-    vendor_key = payments._vendor_key
+    remembered = payments._remembered
 
     def broken(vendor):  # something after the sheet write fails
         raise RuntimeError("database went away")
 
-    monkeypatch.setattr(payments, "_vendor_key", broken)
+    monkeypatch.setattr(payments, "_remembered", broken)
     res = approve(client, login, bill)
     assert res.status_code == 500
     assert "Try again" in res.get_json()["error"]
@@ -303,7 +303,7 @@ def test_if_saving_fails_after_the_row_is_written_the_row_is_taken_out(app, clie
         assert PaymentApproval.query.count() == 0
         assert PaymentSheet.query.one().next_pay_number == 1
 
-    monkeypatch.setattr(payments, "_vendor_key", vendor_key)
+    monkeypatch.setattr(payments, "_remembered", remembered)
     assert approve(client, login, bill).get_json()["delivery"]["payment"]["payId"] == "PAY-0001"
 
 

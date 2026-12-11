@@ -112,8 +112,8 @@ def test_no_rate_is_kept_without_a_tds(client, login, sheet):
 
 
 def test_bank_details_read_off_the_bill_fill_the_form_for_a_new_vendor(app, client, login, sheet):
-    bill = matched_bill(client, login, vendor="Mehta Trading Co")
-    read = {"accountName": "", "accountNumber": "000920100001768", "ifsc": "BKID0000009", "bankName": "Bank of India", "branch": "Chembur"}
+    bill = matched_bill(client, login, vendor="Patil Hardware Co")
+    read = {"accountName": "", "accountNumber": "31234500098765", "ifsc": "SBIN0004321", "bankName": "State Bank of India", "branch": "Vashi"}
     with app.app_context():
         supervisor = User.query.filter_by(role="supervisor").first()
         db.session.add(
@@ -122,7 +122,7 @@ def test_bank_details_read_off_the_bill_fill_the_form_for_a_new_vendor(app, clie
         db.session.commit()
     found = defaults(client, login, bill)
     assert found["bankSource"] == "photo"
-    assert found["bank"] == {**read, "accountName": "Mehta Trading Co"}  # the seller's own account
+    assert found["bank"] == {**read, "accountName": "Patil Hardware Co"}  # the seller's own account
     assert found["photoBank"] == found["bank"]
 
 

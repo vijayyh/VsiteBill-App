@@ -39,10 +39,23 @@ $env:ORG_GRADLE_PROJECT_SITEVERIFY_STORE_PASSWORD = $pass
 $env:ORG_GRADLE_PROJECT_SITEVERIFY_KEY_PASSWORD = $pass
 # robocopy /MIR deletes android\local.properties (prebuild doesn't make one), so name the SDK here.
 $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
+# Gradle needs a JDK: JDK 17 in <user>\.jdks, or else Android Studio's own, when JAVA_HOME isn't set.
+if (-not $env:JAVA_HOME) {
+    # The JDK may be one folder down (.jdks\jdk-17\jdk-17.0.20+8).
+    $candidates = @((Join-Path $env:USERPROFILE '.jdks\jdk-17'), 'C:\Program Files\Android\Android Studio\jbr')
+    $candidates += Get-ChildItem (Join-Path $env:USERPROFILE '.jdks\jdk-17') -Directory -ErrorAction SilentlyContinue |
+        ForEach-Object { $_.FullName }
+    $jdk = $candidates | Where-Object { Test-Path (Join-Path $_ 'bin\java.exe') } | Select-Object -First 1
+    if (-not $jdk) { throw 'No JDK found: install JDK 17 or set JAVA_HOME.' }
+    $env:JAVA_HOME = $jdk
+}
 # A release build must use the live API, never a local one.
 Remove-Item Env:EXPO_PUBLIC_API_BASE -ErrorAction SilentlyContinue
 
 Set-Location (Join-Path $BuildDir 'android')
+# Windows PowerShell 5.1 turns a native program's stderr lines (Gradle's progress) into errors,
+# which 'Stop' would abort on at the first line: Gradle's own exit code is what counts.
+$ErrorActionPreference = 'Continue'
 # arm64 only (every phone from roughly the last eight years); 2 workers so a 7-8 GB PC copes.
 # The options are quoted: unquoted, PowerShell splits -Pkotlin.compiler... at the first dot.
 .\gradlew.bat assembleRelease '-PreactNativeArchitectures=arm64-v8a' '--max-workers=2' '-Pkotlin.compiler.execution.strategy=in-process' '-Porg.gradle.parallel=false' 2>&1 | Select-Object -Last 25

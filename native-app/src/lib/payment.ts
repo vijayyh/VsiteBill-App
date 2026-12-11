@@ -21,9 +21,9 @@ export const EMPTY_BANK: BankBoxes = { accountName: '', accountNumber: '', ifsc:
 
 export const BANK_BOXES: { key: keyof BankBoxes; label: string; placeholder: string; wide?: boolean }[] = [
   { key: 'accountName', label: 'Account holder', placeholder: 'Name as at the bank', wide: true },
-  { key: 'accountNumber', label: 'Account no.', placeholder: 'e.g. 000920100001768', wide: true },
-  { key: 'ifsc', label: 'IFSC', placeholder: 'e.g. SBIN0001234' },
-  { key: 'bankName', label: 'Bank', placeholder: 'e.g. Bank of India' },
+  { key: 'accountNumber', label: 'Account no.', placeholder: 'e.g. 50100012345678', wide: true },
+  { key: 'ifsc', label: 'IFSC', placeholder: 'SBIN0001234' },
+  { key: 'bankName', label: 'Bank', placeholder: 'Bank of India' },
   { key: 'branch', label: 'Branch', placeholder: 'e.g. Chembur', wide: true },
 ]
 

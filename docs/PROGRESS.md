@@ -7,7 +7,35 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-12-07 (late): second reader fix, for tilted e-invoices whose names were cut on
+_Last updated: 2026-12-11: **payment form and bill type upgrade, phone app 2.7.0.** Live (`a120406`,
+CI green, website + API deployed, migration `c23e6cb88068` ran, demo login checked):
+- **Bank details in boxes** (account holder, account no., IFSC, bank, branch), checked before
+  sending (IFSC format, 6–20 digit account no.). Filled from the vendor's last approval, else from
+  the **bill photo** (the reader now reads the "Company's Bank Details" block, `ocr._bank`); a
+  warning offers the bill's account when it differs from the remembered one. Vendors are matched
+  on a loose name (`bank.vendor_key`: no M/s, Co, Pvt Ltd, case). Old one-block details still work
+  and are split into the boxes; old app versions still send one block.
+- **TDS rate picker** (No TDS / 0.1% / 1% / 2% / 10%), worked out on the taxable amount (before
+  GST), the usual rate per category shown as a hint, never picked for you; the rate is stored
+  (`payment_approvals.tds_rate`). Rates to be confirmed by the accountant.
+- **Bill type read from the photo** (`ocr._bill_type`: labour/hire/transport lines or labour
+  words → service; "Goods and Services" table headings don't count). The supervisor's form takes
+  it (camera / CHECK badge) unless they picked one; history records a change from it. Only tested
+  on made-up labour bills: real labour bill photos are still wanted.
+- Also today: history lists values typed into boxes the photo left empty; Desktop view no longer
+  11 px too wide at 1024 px (`f7d5ff1`). IFSC/Bank placeholders shortened (fit on phones).
+- **Phone app 2.7.0 (code 117)** built: `native-app/SiteVerify-Beta-2.7.0.apk` on this laptop (not
+  in git), signed with the SiteVerify key, arm64. Has everything the website has. `build-release.ps1`
+  now finds JDK 17 by itself and no longer stops on Gradle's progress output (PowerShell 5.1).
+- **Not done: emulator check of 2.7.0's new screens.** This laptop (7.5 GB RAM, ~0.7 GB free with
+  Chrome open) can't run the emulator + Metro: it swapped and the app froze. The same code was
+  checked in the browser (phone + desktop, light + dark) and passes tsc/lint. Next: install 2.7.0 on
+  a phone and look at a matched bill's Payment tab (don't approve demo bills: it writes the sheet),
+  or retry the emulator with Chrome closed.
+- Bill 18 (Mehta, 7 Nov) still has its old reading ("23 Transport Charges Hsn @18%"): bills are read
+  once, when sent. Checking the new reader on its photo needs the user's OK to download it.
+
+_2026-12-07 (late): second reader fix, for tilted e-invoices whose names were cut on
 the left (Mehta Trading bill): names start after each row's own serial number, a "State Name :"
 line above the table is no heading, "Hsn @18%" is dropped from names, "3.996.20" reads as 3,996.20.
 Pushed (`c59510b`), CI green, live on Render, demo login checked. Nothing half-done.
@@ -58,7 +86,7 @@ login), only locally and on the emulator.
 | API | Render web service `vsitebill-api`, free plan, kept awake by the keep-alive |
 | Database | Supabase **VsiteBilll-DB** (Singapore), free; latest migration `a15450605f18` |
 | Photos | Supabase Storage bucket (S3 API), free; **served through the API** (see below) |
-| Phone app | **2.5.8** (code 113, typography) built 2026-11-07: `native-app/SiteVerify-Beta-2.5.8.apk` on the new laptop (not in git); 2.5.7 had the admin tools. The user's phone still had 2.5.3 when last asked; 2.5.4–2.5.6 were built the same day and are superseded |
+| Phone app | **2.7.0** (code 117, 2026-12-11: bank boxes, TDS rate, bill type from photo) `native-app/SiteVerify-Beta-2.7.0.apk`, not in git. Earlier: **2.5.8** (code 113, typography) built 2026-11-07: `native-app/SiteVerify-Beta-2.5.8.apk` on the new laptop (not in git); 2.5.7 had the admin tools. The user's phone still had 2.5.3 when last asked; 2.5.4–2.5.6 were built the same day and are superseded |
 | Payment sheet | Google Sheet **SiteVerify_Demo_Register** (Sheet1), connected on the live site |
 | Admins | The user is adding real admins **Vijay Hanumandla** and **Pujan Jain** (Users → Add user → Admin). The starter admin "Vijay" (+91 98200 00009) has the public demo password unless changed: once the real admins work, Reset its password (or Remove it) from a real admin account |
 
@@ -475,6 +503,23 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-12-11 — History + desktop fixes; payment bank boxes, TDS rate, bill type from photo; app 2.7.0
+
+- **`f7d5ff1`** (live): history lists a value typed into a box the photo left empty ("empty →
+  ₹3,600"); amount/quantity labels wrap their EDITED badge instead of pushing the Desktop view
+  11 px wide at 1024 px. pytest, lint, build; checked in the browser (1024 desktop, 375 phone).
+- **`a120406`** (live, migration `c23e6cb88068`: `payment_approvals.tds_rate`,
+  `vendor_bank_details.fields`, both nullable): new `backend/siteverify/bank.py`; payment defaults
+  return `bank` / `bankSource` / `photoBank` (old `bankDetails` text kept for old apps); approve takes
+  `bank` boxes or the old text, and `tdsRate`. Reader: `_bank` (right on the Mehta and
+  MCPL bills, MCPL's first of two accounts; "CORPORATION" is not an IFSC) and `_bill_type` (all 4 real samples stay goods). 17 new tests
+  (`test_bank_details.py`). Web + native forms; supervisor form takes the read type. Checked in the
+  browser with temporary local records (deleted after: rows and photo): photo fill, remembered vs
+  bill warning + "Use it", wrong IFSC stopped before sending, 1% / 2% TDS, phone + desktop, light +
+  dark. Live: demo office, bill 17's Payment tab (not approved).
+- **App 2.7.0 (code 117)** built and signature-checked; build script fixes (JDK path, PS 5.1).
+  Emulator check not possible on this laptop (out of memory, app froze); see "Where we left off".
 
 ### 2026-12-07 (late) — Bill reader: cut-off item names on a tilted e-invoice; photo outage
 

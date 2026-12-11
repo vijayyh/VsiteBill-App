@@ -121,6 +121,7 @@ Don't set `EXPO_PUBLIC_API_BASE` for a release build: it must use the live API.
 | 2.5.9 | 114 | beta | Dark mode is neutral black instead of bluish navy (light mode and colour themes unchanged) (2026-11-09). arm64 only |
 | 2.5.10 | 115 | beta | Fixes a crash when tapping a filter tab (My bills, Review, gallery); Home's number tiles open their list (2026-11-09). arm64 only |
 | 2.6.0 | 116 | beta | Goods or service bill; payment priority (Urgent / This week / This month / Later) chosen when sending; sums check (Qty × Rate = Amount); History opens and closes; photos retry by themselves (2026-11-14). Needs the server from the same day. arm64 only |
+| 2.7.0 | 117 | beta | Payment: bank details in separate boxes (filled from the vendor's last approval or from the bill photo), TDS rate picker (No TDS / 0.1% / 1% / 2% / 10%, worked out before GST); the bill type is read from the photo when sending (2026-12-11). Needs the server from the same day. arm64 only |
 
 ## Signing
 

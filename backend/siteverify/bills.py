@@ -166,12 +166,15 @@ def snapshot(delivery):
 
 
 def reading_values(reading):
-    """What a photo reading found, in the shape of a snapshot (only the values it found)."""
+    """What a photo reading found, in the shape of a snapshot: each box the reading fills, with
+    None where the photo left it empty, so a value typed into an empty box is listed too."""
     found = {}
     for key, field in (reading or {}).items():
-        if not field or key in ("item", "delivered"):
+        if key in ("item", "delivered"):
             continue  # those two are the items' summary, compared through the items
-        if key == "items":
+        if not field:
+            found[key] = [] if key == "items" else None
+        elif key == "items":
             found[key] = [{k: row.get(k) for k in ROW_FIELDS} for row in field["value"]]
         else:
             found[key] = field["value"]

@@ -51,14 +51,21 @@ def test_what_the_supervisor_changed_from_the_photo_is_recorded(client, login, v
         vendor="Shree Ganesh Traders",
         poNumber="",
         items=json.dumps(rows),
-        totalAmount="5000",  # the photo had no total: typed in, not changed
+        totalAmount="5000",  # the photo had no total: typed into the empty box
     )
     [sent] = history(client, bill["id"], login("admin"))
     assert sent["changes"] == [
         {"field": "vendor", "from": "SHREE GANESH BUILDING MATERIALS PVT LTD", "to": "Shree Ganesh Traders"},
         {"field": "poNumber", "from": "KH/PO/4471", "to": None},
         {"field": "items.1.quantity", "from": 480, "to": 408},
+        {"field": "totalAmount", "from": None, "to": 5000},
     ]
+
+
+def test_boxes_the_photo_left_empty_and_stayed_empty_are_not_changes(client, login, vision_on):
+    bill = send_read_bill(client, login("supervisor"), cgst="", totalAmount="")
+    [sent] = history(client, bill["id"], login("accountant"))
+    assert sent["changes"] == []
 
 
 def test_a_bill_typed_in_without_a_reading_says_so(client, login):

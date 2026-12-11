@@ -145,8 +145,11 @@ function SmallField({
   const className = `${smallInput} ${invalid ? warnOutline : ''}`
   return (
     <div className={`min-w-0 ${wide ? 'col-span-2' : ''}`}>
-      <label htmlFor={id} className="flex items-center gap-1.5 text-[12px] font-semibold text-label mb-1 ml-2 min-h-[16px]">
-        {label}
+      <label
+        htmlFor={id}
+        className="min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] font-semibold text-label mb-1 ml-2 min-h-[16px]"
+      >
+        <span className="whitespace-nowrap">{label}</span>
         <ReadMark mark={mark} />
       </label>
       {numeric ? (
@@ -413,11 +416,13 @@ export function AmountsCard({
               key={key}
               className={`flex items-center justify-between gap-2 py-1.5 ${total ? 'border-t border-line/[0.07] mt-1 pt-2.5' : ''}`}
             >
+              {/* min-w-0 + flex-wrap: where the label and its mark don't fit beside the box (a narrow
+                  Desktop column), the mark goes under the label instead of pushing the box out. */}
               <label
                 htmlFor={`amount-${key}`}
-                className={`flex items-center gap-1.5 whitespace-nowrap text-[14px] ${total ? 'font-semibold' : 'text-label font-semibold'}`}
+                className={`min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[14px] ${total ? 'font-semibold' : 'text-label font-semibold'}`}
               >
-                {label}
+                <span className="whitespace-nowrap">{label}</span>
                 <ReadMark mark={marks[key]} />
               </label>
               <div className="w-[124px] flex-shrink-0">

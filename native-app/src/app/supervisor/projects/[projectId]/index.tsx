@@ -5,15 +5,16 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AuthImage } from '../../../../components/AuthImage'
 import { BillSummary, StatusBadge } from '../../../../components/bills'
-import { IconBill, IconCamera, IconCheck, IconClock, type Icon } from '../../../../components/icons'
+import { IconAlertTriangle, IconBill, IconCamera, IconCheck, IconClock, type Icon } from '../../../../components/icons'
 import { PagesBadge, PhotoViewer } from '../../../../components/PhotoViewer'
 import { ProjectHero } from '../../../../components/projects'
 import { Screen } from '../../../../components/Screen'
 import { T } from '../../../../components/T'
+import { DeleteButton, UnfinishedBills } from '../../../../components/UnfinishedBills'
 import { EmptyState, FilterTabs, ItemIn, PrimaryButton, type TabOption, Tap } from '../../../../components/ui'
 import { useApiGet } from '../../../../lib/api'
 import { billPages } from '../../../../lib/bill'
-import { subscribeQueue, useQueuedUploads, type QueuedUpload } from '../../../../lib/offlineQueue'
+import { removeQueued, retryQueued, subscribeQueue, useQueuedUploads, type QueuedUpload } from '../../../../lib/offlineQueue'
 import { colors, edge, glass, radii, ring } from '../../../../lib/theme'
 import type { Delivery, Project } from '../../../../lib/types'
 
@@ -30,16 +31,49 @@ const EMPTY: Record<Tab, { icon: Icon; title: string; body: string }> = {
   ALL: { icon: IconBill, title: 'No bills yet', body: 'Tap “Add a bill” to photograph your first bill for this project.' },
 }
 
+/** The coloured strip on a bill still on this phone: waiting, or why it can't be sent. */
+function WaitingStrip({ item }: { item: QueuedUpload }) {
+  const StripIcon = item.problem ? IconAlertTriangle : IconClock
+  return (
+    <View style={styles.strip}>
+      <StripIcon size={12} stroke={colors.warningText} strokeWidth={2.5} />
+      <T size={12.5} weight={600} color={colors.warningText} style={{ flexShrink: 1 }}>
+        {item.problem?.kind === 'refused'
+          ? `Not sent: ${item.problem.message}`
+          : item.problem
+            ? 'You’re not on this project now · sends once the admin adds you'
+            : 'Waiting for signal · sends by itself'}
+      </T>
+    </View>
+  )
+}
+
+function RefusedActions({ item }: { item: QueuedUpload }) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+      <PrimaryButton
+        disabled={busy}
+        onPress={() => {
+          setBusy(true)
+          void retryQueued(item).finally(() => setBusy(false))
+        }}
+        style={{ flex: 1, paddingVertical: 10 }}
+      >
+        <T size={14} weight={600} color={colors.white}>
+          {busy ? 'Sending…' : 'Try again'}
+        </T>
+      </PrimaryButton>
+      <DeleteButton onDelete={() => void removeQueued(item)} />
+    </View>
+  )
+}
+
 function WaitingCard({ item }: { item: QueuedUpload }) {
   return (
     <View style={[glass, styles.card]}>
       {/* Full-width status strip, so a long vendor name isn't squeezed by a wide badge. */}
-      <View style={styles.strip}>
-        <IconClock size={12} stroke={colors.warningText} strokeWidth={2.5} />
-        <T size={12.5} weight={600} color={colors.warningText}>
-          Waiting for signal · sends by itself
-        </T>
-      </View>
+      <WaitingStrip item={item} />
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={styles.thumb}>
           <Image source={{ uri: item.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -57,6 +91,7 @@ function WaitingCard({ item }: { item: QueuedUpload }) {
           />
         </View>
       </View>
+      {item.problem?.kind === 'refused' ? <RefusedActions item={item} /> : null}
     </View>
   )
 }
@@ -166,6 +201,7 @@ export default function SupervisorProject() {
                 </T>
               </PrimaryButton>
             </View>
+            <UnfinishedBills projectId={projectId} style={{ paddingHorizontal: 20, marginTop: 16 }} />
             <View style={{ marginTop: 16, marginBottom: 12 }}>
               <FilterTabs tabs={tabs} value={tab} onChange={setTab} />
             </View>
@@ -207,7 +243,7 @@ const styles = StyleSheet.create({
     gap: 6,
     alignSelf: 'flex-start',
     backgroundColor: colors.warningBg,
-    borderRadius: radii.full,
+    borderRadius: 14,
     paddingHorizontal: 10,
     paddingVertical: 4,
     marginBottom: 10,

@@ -4,12 +4,13 @@ import { AuthImage } from '../../components/AuthImage'
 import { BillSummary } from '../../components/BillSummary'
 import { PagesBadge, PhotoViewer } from '../../components/PhotoViewer'
 import { ProjectHero } from '../../components/ProjectHero'
+import { DeleteButton, UnfinishedBills } from '../../components/UnfinishedBills'
 import { StatusBadge } from '../../components/StatusBadge'
 import { EmptyState, FilterTabs, btnPrimary, type TabOption } from '../../components/ui'
-import { IconBill, IconCamera, IconCheck, IconClock } from '../../components/icons'
+import { IconAlertTriangle, IconBill, IconCamera, IconCheck, IconClock } from '../../components/icons'
 import { useApiGet } from '../../lib/api'
 import { billPages } from '../../lib/bill'
-import { subscribeQueue, useQueuedUploads, type QueuedUpload } from '../../lib/offlineQueue'
+import { removeQueued, retryQueued, subscribeQueue, useQueuedUploads, type QueuedUpload } from '../../lib/offlineQueue'
 import type { Delivery, Project } from '../../lib/types'
 
 type Tab = 'WAITING' | 'TODAY' | 'ALL'
@@ -39,14 +40,48 @@ function QueuedPhotoThumb({ blob }: { blob: Blob }) {
 
 const thumbClass = 'w-[60px] h-[60px] rounded-[12px] bg-camera-bg flex-shrink-0 overflow-hidden ring-1 ring-edge/70'
 
+/** The coloured strip on a bill still on this phone: waiting, or why it can't be sent. */
+function WaitingStrip({ item }: { item: QueuedUpload }) {
+  const Icon = item.problem ? IconAlertTriangle : IconClock
+  return (
+    <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-warning-text bg-warning-bg rounded-[14px] px-2.5 py-1 mb-2.5 w-fit">
+      <span className="flex-shrink-0">
+        <Icon size={12} stroke="var(--color-warning-text)" strokeWidth={2.5} />
+      </span>
+      {item.problem?.kind === 'refused'
+        ? `Not sent: ${item.problem.message}`
+        : item.problem
+          ? 'You’re not on this project now · sends once the admin adds you'
+          : 'Waiting for signal · sends by itself'}
+    </div>
+  )
+}
+
+function RefusedActions({ item }: { item: QueuedUpload }) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="flex gap-2 mt-3">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true)
+          void retryQueued(item).finally(() => setBusy(false))
+        }}
+        className={`${btnPrimary} flex-1 py-2.5 text-[14px]`}
+      >
+        {busy ? 'Sending…' : 'Try again'}
+      </button>
+      <DeleteButton onDelete={() => void removeQueued(item.id)} />
+    </div>
+  )
+}
+
 function WaitingCard({ item }: { item: QueuedUpload }) {
   return (
     <div className="glass rounded-card p-3 ring-1 ring-warning-border/60">
       {/* Full-width status strip, so a long vendor name isn't squeezed by a wide badge. */}
-      <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-warning-text bg-warning-bg rounded-full px-2.5 py-1 mb-2.5 w-fit">
-        <IconClock size={12} stroke="var(--color-warning-text)" strokeWidth={2.5} />
-        Waiting for signal · sends by itself
-      </div>
+      <WaitingStrip item={item} />
       <div className="flex gap-3">
         <div className={`${thumbClass} relative`}>
           <QueuedPhotoThumb blob={item.blob} />
@@ -64,6 +99,7 @@ function WaitingCard({ item }: { item: QueuedUpload }) {
           />
         </div>
       </div>
+      {item.problem?.kind === 'refused' && <RefusedActions item={item} />}
     </div>
   )
 }
@@ -160,6 +196,8 @@ export function SupervisorProject() {
           Add a bill
         </Link>
       </div>
+
+      <UnfinishedBills projectId={projectId} className="px-5 mt-4" />
 
       <div className="mt-4">
         <FilterTabs tabs={tabs} value={tab} onChange={setTab} />

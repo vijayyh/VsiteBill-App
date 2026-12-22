@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { BillRow } from '../../components/BillRow'
 import { TabScreen } from '../../components/BottomNav'
 import { EmptyState, FilterTabs, PageTitle, SearchField, type TabOption } from '../../components/ui'
@@ -79,15 +79,17 @@ export function MyBills() {
           <>
             <div className="text-[18px] font-semibold text-warning-text leading-[1.25] mt-1">Waiting for signal</div>
             {queued.map((item) => (
-              <div key={item.id} className="glass rounded-card flex items-center gap-3 px-3.5 py-3 ring-1 ring-warning-border/60">
+              <Link key={item.id} to={`/supervisor/projects/${item.projectId}`} className="glass rounded-card flex items-center gap-3 px-3.5 py-3 ring-1 ring-warning-border/60">
                 <span className="w-9 h-9 rounded-full bg-warning-bg flex items-center justify-center flex-shrink-0">
                   <IconClock size={16} stroke="var(--color-warning-text)" strokeWidth={2.4} />
                 </span>
                 <div className="flex-grow min-w-0">
                   <div className="text-[14.5px] font-semibold truncate">{item.vendor || 'Bill photo'}</div>
-                  <div className="text-[12.5px] text-ink-muted">Saved {formatDateTime(item.createdAt)} · sends automatically</div>
+                  <div className="text-[12.5px] text-ink-muted">
+                    Saved {formatDateTime(item.createdAt)} · {item.problem ? 'needs a look: tap to open' : 'sends automatically'}
+                  </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </>
         )}

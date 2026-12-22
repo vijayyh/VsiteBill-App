@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ProjectHero } from '../../components/ProjectHero'
 import { IconCamera, IconChevronRight, IconGallery } from '../../components/icons'
 import { useApiGet } from '../../lib/api'
+import { deleteDraft } from '../../lib/drafts'
 import { useGoBack } from '../../lib/goBack'
 import type { Project } from '../../lib/types'
 
@@ -13,7 +14,7 @@ export function UploadOptions() {
   )
   const navigate = useNavigate()
   // Opened from the project's own screen (not the Add bill tab): see UploadSuccess.
-  const fromProject = (useLocation().state as { fromProject?: boolean } | null)?.fromProject === true
+  const { fromProject = false, draftId } = (useLocation().state as { fromProject?: boolean; draftId?: string } | null) ?? {}
   const projectPath = `/supervisor/projects/${projectId}`
   const close = useGoBack(projectPath)
   const cameraInput = useRef<HTMLInputElement>(null)
@@ -22,9 +23,11 @@ export function UploadOptions() {
   function onFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    // Retaking: the new photo starts the bill again (until then the old one is kept).
+    if (draftId) void deleteDraft(draftId).catch(() => {})
     // The form takes this sheet's place, so back from the form returns to the project, as from
     // the phone's own camera; "Retake" on the form brings the sheet back.
-    navigate(`/supervisor/projects/${projectId}/details`, { state: { file, fromProject }, replace: true })
+    navigate(`/supervisor/projects/${projectId}/details`, { state: { file, fromProject, draftId: crypto.randomUUID() }, replace: true })
   }
 
   if (projectError) return <Navigate to="/supervisor" replace />

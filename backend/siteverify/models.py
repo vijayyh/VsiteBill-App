@@ -134,11 +134,16 @@ class Delivery(db.Model):
         db.Index("ix_deliveries_project_uploaded_at", "project_id", "uploaded_at"),
         db.Index("ix_deliveries_uploaded_by_id", "uploaded_by_id"),
         db.Index("ix_deliveries_status", "status"),
+        db.Index("ix_deliveries_client_id", "client_id", unique=True),
     )
 
     id = db.Column(db.Integer, primary_key=True)
     project_id = db.Column(db.String(20), db.ForeignKey("projects.id"), nullable=False)
     uploaded_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    # The id the phone gave this bill before sending it. A bill sent again (the signal dropped
+    # before the phone heard it had arrived) is recognised by it and not stored twice. Empty for
+    # bills from apps older than 2.8.0.
+    client_id = db.Column(db.String(64), nullable=True)
 
     vendor = db.Column(db.String(200), nullable=False, default="")
     item = db.Column(db.String(300), nullable=False, default="")

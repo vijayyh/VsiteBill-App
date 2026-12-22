@@ -41,7 +41,7 @@ export function UploadSuccess() {
         </div>
         <div className="text-[14.5px] text-ink-muted leading-relaxed mt-2 mb-6 max-w-[300px]">
           {queued
-            ? `No signal right now. It will send to ${project?.code ?? 'the office'} by itself as soon as you're back online.`
+            ? `Not sent yet. It will send to ${project?.code ?? 'the office'} by itself as soon as there's a good connection.`
             : 'The office team will check it against the purchase order. Nothing more needed from you.'}
         </div>
 

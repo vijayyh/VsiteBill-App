@@ -6,7 +6,7 @@ import { useTabBarSpace } from '../../../components/BottomNav'
 import { IconBill, IconClock } from '../../../components/icons'
 import { Screen } from '../../../components/Screen'
 import { T } from '../../../components/T'
-import { EmptyState, FilterTabs, PageTitle, SearchField, type TabOption } from '../../../components/ui'
+import { EmptyState, FilterTabs, PageTitle, SearchField, Tap, type TabOption } from '../../../components/ui'
 import { useApiGet } from '../../../lib/api'
 import { formatDateTime } from '../../../lib/format'
 import { useQueuedUploads, type QueuedUpload } from '../../../lib/offlineQueue'
@@ -138,7 +138,7 @@ export default function MyBills() {
             case 'queued':
               return (
                 <View style={styles.cell}>
-                  <View style={[glass, styles.queued]}>
+                  <Tap onPress={() => router.push(`/supervisor/projects/${it.item.projectId}`)} style={[glass, styles.queued]}>
                     <View style={styles.queuedIcon}>
                       <IconClock size={16} stroke={colors.warningText} strokeWidth={2.4} />
                     </View>
@@ -147,10 +147,10 @@ export default function MyBills() {
                         {it.item.vendor || 'Bill photo'}
                       </T>
                       <T size={12.5} color={colors.inkMuted}>
-                        Saved {formatDateTime(it.item.createdAt)} · sends automatically
+                        Saved {formatDateTime(it.item.createdAt)} · {it.item.problem ? 'needs a look: tap to open' : 'sends automatically'}
                       </T>
                     </View>
-                  </View>
+                  </Tap>
                 </View>
               )
             case 'day':

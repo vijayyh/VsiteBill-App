@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { clearSaved, forgetSaved, readSaved, savable, writeSaved } from './savedProjects'
 
 // Same API client as the web app (frontend/src/lib/api.ts). Differences: the token lives in the
 // phone's encrypted secure storage instead of localStorage, and the server address is fixed at
@@ -26,6 +27,8 @@ export function getToken() {
 
 export async function setToken(value: string | null) {
   token = value
+  // Whoever logs in next on this phone must not see this person's projects.
+  clearSaved()
   try {
     if (value) await SecureStore.setItemAsync(TOKEN_KEY, value)
     else await SecureStore.deleteItemAsync(TOKEN_KEY)
@@ -84,8 +87,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const api = {
   get: <T>(path: string) => request<T>(path),
-  post: <T>(path: string, body?: unknown) =>
-    request<T>(path, { method: 'POST', body: body instanceof FormData ? body : JSON.stringify(body) }),
+  post: <T>(path: string, body?: unknown, signal?: AbortSignal) =>
+    request<T>(path, { method: 'POST', body: body instanceof FormData ? body : JSON.stringify(body), signal }),
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
   put: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PUT', body: JSON.stringify(body) }),
   delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
@@ -114,10 +117,11 @@ export function retryDelay(attempt: number): number {
   return Math.min(30_000, 3_000 * 2 ** attempt)
 }
 
-// Same as the web's hook: a fetch that fails for want of the server is tried again by itself.
+// Same as the web's hook: a fetch that fails for want of the server is tried again by itself, and the
+// project list is kept on the phone (savedProjects.ts), so it still shows with no signal.
 export function useApiGet<T>(path: string | null) {
-  const [data, setData] = useState<T | null>(null)
-  const [loading, setLoading] = useState(path !== null)
+  const [data, setData] = useState<T | null>(() => readSaved<T>(path))
+  const [loading, setLoading] = useState(path !== null && data === null)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const latest = useRef(0)
@@ -130,7 +134,8 @@ export function useApiGet<T>(path: string | null) {
       if (path === null) return
       const call = ++latest.current
       clearTimeout(retry.current)
-      if (mode === 'initial') setLoading(true)
+      // A saved copy is already on screen: refresh it quietly.
+      if (mode === 'initial' && !readSaved(path)) setLoading(true)
       if (mode === 'refresh') setRefreshing(true)
       try {
         const result = await api.get<T>(path)
@@ -138,10 +143,15 @@ export function useApiGet<T>(path: string | null) {
           attempt.current = 0
           setData(result)
           setError(null)
+          if (savable(path)) writeSaved(path, result)
         }
       } catch (err) {
         if (call === latest.current) {
-          setError(err instanceof Error ? err.message : 'Something went wrong')
+          // The server says no (removed from the project, say): the saved copy is out of date.
+          if (err instanceof ApiError && [401, 403, 404].includes(err.status)) forgetSaved(path)
+          const saved = readSaved<T>(path)
+          if (saved) setData((shown) => shown ?? saved)
+          else setError(err instanceof Error ? err.message : 'Something went wrong')
           if (isPassingFailure(err)) {
             retry.current = setTimeout(() => setRetries((n) => n + 1), retryDelay(attempt.current++))
           }

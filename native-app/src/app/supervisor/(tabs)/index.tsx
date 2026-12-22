@@ -6,6 +6,7 @@ import { IconAlertTriangle, IconBill, IconCheck, IconClock, IconFolder } from '.
 import { ProjectCard } from '../../../components/projects'
 import { Screen } from '../../../components/Screen'
 import { T } from '../../../components/T'
+import { UnfinishedBills } from '../../../components/UnfinishedBills'
 import { EmptyState, SectionTitle, StatTile } from '../../../components/ui'
 import { useApiGet } from '../../../lib/api'
 import { useQueuedUploads } from '../../../lib/offlineQueue'
@@ -50,6 +51,8 @@ export default function SupervisorHome() {
           <StatTile value={queued.length} label="Waiting for signal" to="/supervisor/bills?show=waiting" icon={IconClock} tint={{ bg: colors.warningBg, fg: colors.warningText }} />
           <StatTile value={flagged} label="Flagged by office" to="/supervisor/bills?show=flagged" icon={IconAlertTriangle} tint={{ bg: colors.infoBg, fg: colors.infoText }} />
         </View>
+
+        <UnfinishedBills style={{ paddingHorizontal: 20, marginTop: 24 }} />
 
         <View style={{ paddingHorizontal: 20, marginTop: 24 }}>
           <SectionTitle title="Your projects" />

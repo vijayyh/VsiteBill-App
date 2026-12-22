@@ -10,13 +10,18 @@ import { PageBackground, Screen } from '../../../../components/Screen'
 import { T } from '../../../../components/T'
 import { Tap } from '../../../../components/ui'
 import { useApiGet } from '../../../../lib/api'
+import { deleteDraft, pickFor } from '../../../../lib/drafts'
+import { newBillId } from '../../../../lib/offlineQueue'
+import { useSession } from '../../../../lib/session'
 import { accentShade, colors, edge, glass, glassStrong, line, navyGradient, radii, ring, surface } from '../../../../lib/theme'
 import type { Project } from '../../../../lib/types'
 
 // Same as the web app's "Add a bill" sheet (frontend/src/screens/supervisor/UploadOptions.tsx).
 // "Take a photo" opens the phone's own camera app; "Choose from gallery" the system photo picker.
 export default function UploadOptions() {
-  const { projectId = '' } = useLocalSearchParams<{ projectId: string }>()
+  // draftId: the bill being retaken (from the form's Retake).
+  const { projectId = '', draftId } = useLocalSearchParams<{ projectId: string; draftId?: string }>()
+  const userId = useSession().user?.id ?? 0
   const insets = useSafeAreaInsets()
   const { data, error } = useApiGet<{ project: Project }>(`/api/projects/${projectId}`)
   const [problem, setProblem] = useState<string | null>(null)
@@ -28,6 +33,8 @@ export default function UploadOptions() {
   function openDetails(result: ImagePicker.ImagePickerResult) {
     if (result.canceled || !result.assets[0]) return
     const asset = result.assets[0]
+    // Retaking: the new photo starts the bill again (until then the old one is kept).
+    if (draftId) void deleteDraft(draftId).catch(() => {})
     router.push({
       pathname: '/supervisor/projects/[projectId]/details',
       params: {
@@ -36,6 +43,7 @@ export default function UploadOptions() {
         width: String(asset.width),
         height: String(asset.height),
         fileName: asset.fileName ?? '',
+        draftId: newBillId(),
       },
     })
   }
@@ -47,12 +55,12 @@ export default function UploadOptions() {
       setProblem('Camera access is off. Allow it in the phone’s settings to photograph bills.')
       return
     }
-    openDetails(await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 }))
+    openDetails(await pickFor({ projectId, userId }, () => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })))
   }
 
   async function choosePhoto() {
     setProblem(null)
-    openDetails(await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 }))
+    openDetails(await pickFor({ projectId, userId }, () => ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 })))
   }
 
   return (

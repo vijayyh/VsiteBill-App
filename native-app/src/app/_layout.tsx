@@ -18,6 +18,7 @@ import { StatusBand } from '../components/Screen'
 import { SplashIntro } from '../components/SplashIntro'
 import { followPhoneTheme, quickRestart } from '../lib/appearance'
 import { markIntroDone } from '../lib/flags'
+import { recoverPhoto } from '../lib/drafts'
 import { useAutoFlushOfflineQueue } from '../lib/offlineQueue'
 import { SessionProvider, useSession } from '../lib/session'
 import { wakeOnResume } from '../lib/splash'
@@ -52,6 +53,8 @@ export default function RootLayout() {
 function App({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { ready } = useSession()
   useAutoFlushOfflineQueue()
+  // A photo taken just as Android closed the app (10: the most pages a bill can have).
+  useEffect(() => void recoverPhoto(10), [])
   useEffect(() => wakeOnResume(), [])
   useEffect(() => followPhoneTheme(), [])
 

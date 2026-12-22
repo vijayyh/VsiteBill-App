@@ -1,8 +1,8 @@
 import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import { Redirect, router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AppState, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import type { BillType, PaymentPriority } from '../../../../lib/types'
 import {
   AmountsCard,
@@ -19,7 +19,7 @@ import { IconCamera, IconClose, IconGallery } from '../../../../components/icons
 import { PageBackground, Screen } from '../../../../components/Screen'
 import { T } from '../../../../components/T'
 import { Card, Field, PrimaryButton, Tap } from '../../../../components/ui'
-import { api, ApiError } from '../../../../lib/api'
+import { api } from '../../../../lib/api'
 import {
   AMOUNT_FIELDS,
   emptyAmounts,
@@ -37,13 +37,30 @@ import {
   type Mark,
 } from '../../../../lib/bill'
 import { compressImage, type Photo } from '../../../../lib/compressImage'
-import { billForm, isOnline, queueUpload, type QueuedUploadDetails } from '../../../../lib/offlineQueue'
+import { deleteDraft, loadDraft, pickFor, saveDraft, type BillDraft, type BillFields } from '../../../../lib/drafts'
+import {
+  billForm,
+  isOnline,
+  newBillId,
+  queueUpload,
+  removeQueued,
+  sendQueued,
+  type QueuedUpload,
+  type QueuedUploadDetails,
+  type SendResult,
+} from '../../../../lib/offlineQueue'
 import { readBill, type ReadText } from '../../../../lib/readBill'
+import { useSession } from '../../../../lib/session'
 import { colors, edge, ring, surface } from '../../../../lib/theme'
 
 const TEXT_FIELDS: ReadText[] = ['vendor', 'invoiceNumber', 'billDate', 'poNumber']
 // Pages one bill can have (the server's MAX_BILL_PAGES).
 const MAX_PAGES = 10
+// On a slow connection the supervisor waits this long at most: the bill is already saved on the
+// phone by then, and carries on sending by itself.
+const LONGEST_WAIT_MS = 20_000
+// How long after the last change the unfinished form is saved.
+const SAVE_AFTER_MS = 400
 
 /** The rows as text (without their read marks), to tell whether they changed since a reading. */
 function rowsKey(rows: ItemRow[]) {
@@ -57,52 +74,91 @@ function pageFrom(asset: ImagePicker.ImagePickerAsset): Photo {
 // Same as the web app's bill details form (frontend/src/screens/supervisor/DeliveryDetails.tsx):
 // the photo is read as soon as it's shown and fills in what hasn't been typed yet; with no signal
 // (or if sending fails on the way), the bill is saved on the phone and sent later.
+// It opens as it was left, if this bill was started before (the app closed, or the supervisor went
+// away), else empty with the photo just taken.
 export default function DeliveryDetails() {
-  const params = useLocalSearchParams<{ projectId: string; uri: string; width: string; height: string; fileName: string }>()
+  const params = useLocalSearchParams<{
+    projectId: string
+    uri?: string
+    width?: string
+    height?: string
+    fileName?: string
+    /** The bill's own id, given when its first photo is taken. */
+    draftId?: string
+  }>()
   const projectId = params.projectId ?? ''
-  const [vendor, setVendor] = useState('')
+  const [newId] = useState(newBillId)
+  const id = params.draftId || newId
+  const [draft, setDraft] = useState<BillDraft | null | undefined>(undefined)
+
+  useEffect(() => {
+    let cancelled = false
+    loadDraft(id)
+      .catch(() => null)
+      .then((found) => {
+        if (!cancelled) setDraft(found)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [id])
+
+  if (draft === undefined) return <Screen>{null}</Screen> // a few milliseconds
+  if (!draft && !params.uri) return <Redirect href={`/supervisor/projects/${projectId}/upload`} />
+  const photo: Photo | null = params.uri
+    ? { uri: params.uri, width: Number(params.width) || 0, height: Number(params.height) || 0, fileName: params.fileName || null }
+    : null
+  return <BillFormScreen key={id} id={id} projectId={projectId} photo={photo} draft={draft} />
+}
+
+function BillFormScreen({ id, projectId, photo, draft }: { id: string; projectId: string; photo: Photo | null; draft: BillDraft | null }) {
+  const { user } = useSession()
+  const userId = user?.id ?? 0
+  const start = draft?.fields
+  const [vendor, setVendor] = useState(start?.vendor ?? '')
   // Goods (materials delivered) unless the supervisor says it's a service bill (labour, hire).
-  const [billType, setBillType] = useState<BillType>('goods')
+  const [billType, setBillType] = useState<BillType>(start?.billType ?? 'goods')
   // What the reader said the bill is (and how sure), until the supervisor picks one themselves.
-  const [typeRead, setTypeRead] = useState<{ type: BillType; mark: Mark } | null>(null)
-  const typeChosen = useRef(false)
+  const [typeRead, setTypeRead] = useState<{ type: BillType; mark: Mark } | null>(start?.typeRead ?? null)
+  const typeChosen = useRef(start?.typeChosen ?? false)
   // How soon it should be paid: asked last, right before sending.
-  const [priority, setPriority] = useState<PaymentPriority | null>(null)
-  const [invoiceNumber, setInvoiceNumber] = useState('')
-  const [billDate, setBillDate] = useState('')
-  const [poNumber, setPoNumber] = useState('')
-  const [rows, setRows] = useState<ItemRow[]>([emptyRow()])
-  const [amounts, setAmounts] = useState<Amounts>(emptyAmounts)
+  const [priority, setPriority] = useState<PaymentPriority | null>(start?.priority ?? null)
+  const [invoiceNumber, setInvoiceNumber] = useState(start?.invoiceNumber ?? '')
+  const [billDate, setBillDate] = useState(start?.billDate ?? '')
+  const [poNumber, setPoNumber] = useState(start?.poNumber ?? '')
+  const [rows, setRows] = useState<ItemRow[]>(start?.rows ?? [emptyRow()])
+  const [amounts, setAmounts] = useState<Amounts>(start?.amounts ?? emptyAmounts)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showErrors, setShowErrors] = useState(false)
   const [barHeight, setBarHeight] = useState(0)
   // The bill's pages, in order: the photo chosen on the previous screen, then any added here.
-  const [pages, setPages] = useState<Photo[]>(() =>
-    params.uri
-      ? [{ uri: params.uri, width: Number(params.width) || 0, height: Number(params.height) || 0, fileName: params.fileName || null }]
-      : [],
-  )
+  const [pages, setPages] = useState<Photo[]>(() => draft?.pages ?? (photo ? [photo] : []))
   const [shownPage, setShownPage] = useState(0)
-  const [failedPages, setFailedPages] = useState<number[]>([])
+  const [failedPages, setFailedPages] = useState<number[]>(start?.failedPages ?? [])
   // How many pages the last reading that worked covered.
-  const [readCount, setReadCount] = useState(0)
+  const [readCount, setReadCount] = useState(start?.readCount ?? 0)
   const [problem, setProblem] = useState<string | null>(null)
   // Each page is shrunk once, then read (with the others) and sent.
-  const shrunk = useRef(new Map<string, Promise<{ uri: string; filename: string }>>())
+  const shrunk = useRef(
+    new Map<string, Promise<{ uri: string; filename: string }>>(
+      draft?.pages.map((page) => [page.uri, Promise.resolve({ uri: page.uri, filename: page.fileName ?? 'bill.jpg' })]),
+    ),
+  )
   // What reading the pages filled in.
-  const [reading, setReading] = useState<'idle' | 'reading' | 'filled' | 'none'>('idle')
-  const [scanId, setScanId] = useState<number | null>(null)
-  const [marks, setMarks] = useState<Partial<Record<ReadText | AmountKey, Mark>>>({})
+  const [reading, setReading] = useState<'idle' | 'reading' | 'filled' | 'none'>(start?.scanId ? 'filled' : 'idle')
+  const [scanId, setScanId] = useState<number | null>(start?.scanId ?? null)
+  // Whether the pages as they are now have been read (a bill opened again isn't read twice).
+  const [readPages, setReadPages] = useState<Photo[] | null>(() => (draft && start?.readDone ? draft.pages : null))
+  const [marks, setMarks] = useState<Partial<Record<ReadText | AmountKey, Mark>>>(start?.marks ?? {})
   // What the photo said, to mark a value the supervisor then changed as EDITED.
-  const [readValues, setReadValues] = useState<Partial<Record<ReadText | AmountKey, string>>>({})
+  const [readValues, setReadValues] = useState<Partial<Record<ReadText | AmountKey, string>>>(start?.readValues ?? {})
   const typed = useRef({ text: { vendor, invoiceNumber, billDate, poNumber }, rows, amounts })
   // What the last reading put in each field (and the rows), so reading again after a page is
   // added or removed updates only what the supervisor hasn't changed since.
-  const lastFill = useRef<{ values: Partial<Record<ReadText | AmountKey, string>>; rows: string | null }>({
-    values: {},
-    rows: null,
-  })
+  const lastFill = useRef<{ values: Partial<Record<ReadText | AmountKey, string>>; rows: string | null }>(
+    start?.lastFill ?? { values: {}, rows: null },
+  )
 
   useEffect(() => {
     typed.current = { text: { vendor, invoiceNumber, billDate, poNumber }, rows, amounts }
@@ -117,11 +173,81 @@ export default function DeliveryDetails() {
     return made
   }
 
+  // Keep the unfinished form on the phone: the photos as soon as they're taken, the details a
+  // moment after each change, and at once when the app goes to the background or the screen closes.
+  const fields: Omit<BillFields, 'typeChosen' | 'lastFill'> = {
+    vendor,
+    billType,
+    typeRead,
+    priority,
+    invoiceNumber,
+    billDate,
+    poNumber,
+    rows,
+    amounts,
+    scanId,
+    readDone: readPages === pages,
+    readCount,
+    failedPages,
+    marks,
+    readValues,
+  }
+  const latest = useRef({ fields, pages })
+  const savedPages = useRef<Photo[] | null>(draft?.pages ?? null)
+  const saved = useRef(draft ? JSON.stringify(draft.fields) : '')
+  // Sent or queued: nothing more to keep.
+  const finished = useRef(false)
+  const save = useCallback(async () => {
+    const now = (): BillFields => ({ ...latest.current.fields, typeChosen: typeChosen.current, lastFill: lastFill.current })
+    const photos = latest.current.pages
+    const text = JSON.stringify(now())
+    const newPages = savedPages.current !== photos
+    if (finished.current || photos.length === 0 || (text === saved.current && !newPages)) return
+    saved.current = text
+    savedPages.current = photos
+    try {
+      const files = newPages
+        ? await Promise.all(photos.map(async (photo) => {
+            const small = await shrink(photo)
+            return { ...photo, uri: small.uri, fileName: small.filename }
+          }))
+        : null
+      if (finished.current) return
+      // Shrinking a photo takes a moment: write the details as they are now, not as they were
+      // before it, or something typed meanwhile would be overwritten.
+      const newest = now()
+      saved.current = JSON.stringify(newest)
+      await saveDraft({ id, projectId, userId, savedAt: new Date().toISOString(), fields: newest }, files)
+    } catch {
+      // No room or no storage: the form carries on, it just isn't kept.
+      saved.current = ''
+      savedPages.current = null
+    }
+    // shrink only reads a ref.
+  }, [id, projectId, userId])
+  const fieldsText = JSON.stringify(fields)
+  useEffect(() => {
+    latest.current = { fields, pages }
+    const timer = setTimeout(() => void save(), savedPages.current === pages ? SAVE_AFTER_MS : 0)
+    return () => clearTimeout(timer)
+    // fieldsText stands for every field.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fieldsText, pages, save])
+  useEffect(() => {
+    const appState = AppState.addEventListener('change', (next) => {
+      if (next !== 'active') void save()
+    })
+    return () => {
+      appState.remove()
+      void save()
+    }
+  }, [save])
+
   // Read the bill as soon as it's shown, and fill in only what hasn't been typed yet. With no
   // signal (or if reading isn't set up on the server) nothing changes: the details are typed in.
   // When a page is added or removed, every page is read again (as one bill) a moment later.
   useEffect(() => {
-    if (pages.length === 0) return
+    if (pages.length === 0 || readPages === pages) return
     let cancelled = false
     const firstReading = lastFill.current.rows === null && Object.keys(lastFill.current.values).length === 0
     const timer = setTimeout(
@@ -140,6 +266,7 @@ export default function DeliveryDetails() {
             return
           }
           setScanId(result.scanId)
+          setReadPages(pages)
           setReadCount(pages.length - (result.failedPages?.length ?? 0))
           setFailedPages(result.failedPages ?? [])
           const markOf = (confidence: number) =>
@@ -208,8 +335,6 @@ export default function DeliveryDetails() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pages])
 
-  if (!params.uri) return <Redirect href={`/supervisor/projects/${projectId}/upload`} />
-
   function addPages(result: ImagePicker.ImagePickerResult) {
     if (result.canceled) return
     const added = result.assets.slice(0, MAX_PAGES - pages.length).map(pageFrom)
@@ -225,19 +350,25 @@ export default function DeliveryDetails() {
       setProblem('Camera access is off. Allow it in the phone’s settings to photograph bills.')
       return
     }
-    addPages(await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 }))
+    await save()
+    addPages(
+      await pickFor({ projectId, userId, draftId: id }, () => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })),
+    )
   }
 
   async function addPagesFromGallery() {
     setProblem(null)
+    await save()
     addPages(
-      await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        quality: 1,
-        allowsMultipleSelection: true,
-        orderedSelection: true,
-        selectionLimit: MAX_PAGES - pages.length,
-      }),
+      await pickFor({ projectId, userId, draftId: id }, () =>
+        ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          quality: 1,
+          allowsMultipleSelection: true,
+          orderedSelection: true,
+          selectionLimit: MAX_PAGES - pages.length,
+        }),
+      ),
     )
   }
 
@@ -290,24 +421,43 @@ export default function DeliveryDetails() {
     // Every page, in order, sent (or saved on the phone) together as this one bill.
     const [first, ...morePages] = await Promise.all(pages.map(shrink))
 
-    if (!(await isOnline())) {
-      await queueUpload(projectId, first.uri, first.filename, details, morePages)
-      router.replace({ pathname: '/supervisor/projects/[projectId]/success', params: { projectId, queued: '1' } })
+    // Saved on the phone first, then sent: whatever happens on the way, the bill isn't lost.
+    finished.current = true
+    let result: SendResult
+    let queued: QueuedUpload | null = null
+    try {
+      queued = await queueUpload(id, projectId, first.uri, first.filename, details, morePages)
+    } catch {
+      // The phone can't save it (no room left): send it straight away instead.
+    }
+    if (queued) {
+      const slow = new Promise<SendResult>((resolve) =>
+        setTimeout(() => resolve({ outcome: 'waiting', tryOthers: false }), LONGEST_WAIT_MS),
+      )
+      result = (await isOnline()) ? await Promise.race([sendQueued(queued), slow]) : { outcome: 'waiting', tryOthers: false }
+      // Back to an unfinished bill, so it can be corrected here.
+      if (result.outcome === 'refused') await removeQueued(queued)
+    } else {
+      try {
+        await api.post(`/api/projects/${projectId}/deliveries`, billForm(first.uri, first.filename, details, morePages, id))
+        result = { outcome: 'sent' }
+      } catch {
+        result = { outcome: 'refused', message: "It couldn't be sent, and this phone has no room to save it. Try again" }
+      }
+    }
+    if (result.outcome === 'refused') {
+      finished.current = false
+      void save()
+      setError(`${result.message}.`)
+      setUploading(false)
       return
     }
-
-    try {
-      await api.post(`/api/projects/${projectId}/deliveries`, billForm(first.uri, first.filename, details, morePages))
-      router.replace(`/supervisor/projects/${projectId}/success`)
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setError(pages.length > 1 ? 'Could not upload those photos. Try again.' : 'Could not upload that photo. Try again.')
-        setUploading(false)
-        return
-      }
-      await queueUpload(projectId, first.uri, first.filename, details, morePages)
-      router.replace({ pathname: '/supervisor/projects/[projectId]/success', params: { projectId, queued: '1' } })
-    }
+    // Only now: the form was still showing these photos.
+    await deleteDraft(id).catch(() => {})
+    router.replace({
+      pathname: '/supervisor/projects/[projectId]/success',
+      params: result.outcome === 'waiting' ? { projectId, queued: '1' } : { projectId },
+    })
   }
 
   return (
@@ -341,7 +491,12 @@ export default function DeliveryDetails() {
                           </T>
                         </View>
                       ) : (
-                        <Tap onPress={() => router.back()} style={styles.retake}>
+                        <Tap
+                          onPress={() =>
+                            router.dismissTo({ pathname: '/supervisor/projects/[projectId]/upload', params: { projectId, draftId: id } })
+                          }
+                          style={styles.retake}
+                        >
                           <Frost blur={8} tint="rgba(0, 0, 0, 0.45)" style={{ borderRadius: 999 }} />
                           <IconCamera size={14} stroke={colors.white} />
                           <T size={13} weight={600} color={colors.white}>

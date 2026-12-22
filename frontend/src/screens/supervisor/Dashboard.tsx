@@ -2,6 +2,7 @@ import { AppHeader } from '../../components/AppHeader'
 import { BillRow } from '../../components/BillRow'
 import { TabScreen } from '../../components/BottomNav'
 import { ProjectCard } from '../../components/ProjectCard'
+import { UnfinishedBills } from '../../components/UnfinishedBills'
 import { EmptyState, SectionTitle, StatTile } from '../../components/ui'
 import { IconAlertTriangle, IconBill, IconCheck, IconClock, IconFolder } from '../../components/icons'
 import { useApiGet } from '../../lib/api'
@@ -30,6 +31,8 @@ export function SupervisorDashboard() {
         <StatTile value={queued.length} label="Waiting for signal" icon={IconClock} tint="bg-warning-bg text-warning-text" to="/supervisor/bills?show=waiting" />
         <StatTile value={flagged} label="Flagged by office" icon={IconAlertTriangle} tint="bg-info-bg text-info-text" to="/supervisor/bills?show=flagged" />
       </div>
+
+      <UnfinishedBills className="px-5 mt-6" />
 
       <div className="px-5 mt-6">
         <SectionTitle title="Your projects" />

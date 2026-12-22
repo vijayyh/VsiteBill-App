@@ -7,6 +7,21 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
+_Last updated: 2026-12-22: **real-use upgrade, step 1: bills can't be lost or sent twice.** Built
+and tested locally, website + phone app + server. **Not committed, not live, no new APK yet.**
+What changed: see the session log. The agreed order of the upgrade:
+1. **Stop bills being lost or duplicated** (this step, done locally).
+2. **Scanner:** crop to the page's edges (phone app: Google ML Kit document scanner; website: edge
+   finding with draggable corners), and a photo check (blurry, dark, glare, cut off) that stops the
+   supervisor and asks for a retake. Proposed: after two retakes, "send anyway", marked for the office.
+3. Shorter form (photo → priority → Send); bills photographed offline read when they arrive.
+4. Security, backups, error alerts (starter admin password, repo public, S3 key, signing key copy).
+5. Better reading of handwritten bills with AI (docs/OCR_AI_PLAN.md).
+6. Trial with 2–3 supervisors at one site.
+**Next:** push (the live migration `d4b7f0a92c15` runs by itself), test a real demo login and bill,
+build APK 2.8.0 and try it on a phone: **the phone app's new screens have not been seen running**
+(this laptop can't run the emulator). Old APKs still have the old queue until they're updated.
+
 _Last updated: 2026-12-11: **payment form and bill type upgrade, phone app 2.7.0.** Live (`a120406`,
 CI green, website + API deployed, migration `c23e6cb88068` ran, demo login checked):
 - **Bank details in boxes** (account holder, account no., IFSC, bank, branch), checked before
@@ -503,6 +518,27 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-12-22: Step 1 of the real-use upgrade: bills can't be lost or sent twice
+
+- **Found:** the waiting queue deleted a bill on any server error except 401/403 (e.g. a photo-store
+  outage); a bill whose answer got lost was stored twice; an unfinished form was lost when the app
+  closed; no project list without signal; the phone app didn't wait for a waiting bill's photo copy.
+- **Server:** `deliveries.client_id` (unique, migration `d4b7f0a92c15`): the same bill sent again
+  answers 200 `alreadySent` and stores nothing. Photo store down → 503, not 500. Tests: `test_send_once.py`.
+- **Both apps:** a bill is saved on the device first, then sent, and only leaves it once the server
+  confirms it. Server errors: tried again after 20 s, 40 s… up to 10 min. Refused (400, 404, 413):
+  kept, with Try again / Delete. Send waits 20 s at most, then carries on in the background.
+- **Unfinished bills** (`lib/drafts.ts`, `UnfinishedBills`): the form saves itself; Continue / Delete
+  on Home and the project screen. Phone app also recovers a photo taken as Android closed the app.
+- **Projects kept on the device** (`lib/savedProjects.ts`), cleared on every login and logout.
+- **Packages:** `npm audit fix` in `frontend/`: 13 issues → 5 (both critical ones fixed). Left: glob /
+  minimatch / workbox via vite-plugin-pwa, and sharp; build tools only, their fixes are breaking.
+- **Verified:** all backend tests; website lint and build; on the real build: lost answer, 500, 400,
+  cold start with the server off, reconnect, Try again, Continue, two pages, double tap on Send,
+  phone + desktop dark. Phone app: tsc, lint, bundle, and its queue / draft / saved-project code run
+  against real SQLite and files. **Not verified:** the phone app's screens on a device; the
+  two-at-once case on Postgres (tested on SQLite with a simulated race).
 
 ### 2026-12-11 — History + desktop fixes; payment bank boxes, TDS rate, bill type from photo; app 2.7.0
 

@@ -1,6 +1,8 @@
+import re
 import uuid
 
 from flask import Blueprint, current_app, g, jsonify, request
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 from werkzeug.utils import secure_filename
 
@@ -19,6 +21,8 @@ TEXT_LIMITS = {"vendor": 200, "item": 300, "poNumber": 50}
 NUMBER_FIELDS = ("ordered", "delivered")
 # Pages one bill can have (each is a photo of about 0.5–1 MB once the app has shrunk it).
 MAX_BILL_PAGES = 10
+# The id a phone gives a bill before sending it (a UUID, or the phone app's own form of one).
+CLIENT_ID = re.compile(r"[A-Za-z0-9-]{8,64}")
 
 
 def _visible_to_current_user(delivery):
@@ -50,12 +54,35 @@ def list_deliveries_across_projects():
     return jsonify({"deliveries": result})
 
 
+def _already_sent(client_id):
+    """The answer for a bill that arrived before (the phone never heard so, and sent it again)."""
+    delivery = Delivery.query.filter_by(client_id=client_id).first() if client_id else None
+    if delivery is None:
+        return None
+    # Another login on the same phone may be the one sending it again: it's told no more than that.
+    details = delivery.to_dict() if _visible_to_current_user(delivery) else {"id": delivery.id}
+    return jsonify({"delivery": details, "alreadySent": True})
+
+
+def _discard_photos(filenames):
+    for name in filenames:
+        try:
+            storage.delete_photo(name)
+        except Exception:  # a leftover photo is harmless
+            current_app.logger.warning("Couldn't remove the unused photo %s", name)
+
+
 @bp.post("/projects/<project_id>/deliveries")
 @login_required
 def create_delivery(project_id):
     project = db.session.get(Project, project_id)
     if project is None:
         return jsonify({"error": "Project not found"}), 404
+    sent_id = request.form.get("clientId", "")
+    client_id = sent_id if CLIENT_ID.fullmatch(sent_id) else None
+    already = _already_sent(client_id)
+    if already:
+        return already
     # Before any photo is stored. The apps keep a refused bill on the phone (it isn't dropped), so a
     # bill photographed before the admin changed this supervisor's projects sends once reassigned.
     if not can_use_project(g.current_user, project_id):
@@ -72,7 +99,15 @@ def create_delivery(project_id):
     for photo in photos:
         ext = secure_filename(photo.filename).rsplit(".", 1)[-1].lower() if "." in photo.filename else "jpg"
         filenames.append(f"{uuid.uuid4().hex}.{ext}")
-        storage.save_photo(photo, filenames[-1])
+        try:
+            storage.save_photo(photo, filenames[-1])
+        except Exception:
+            # The photo store is down for a moment: the phone keeps the bill and sends it again.
+            current_app.logger.exception("Storing a bill photo failed")
+            _discard_photos(filenames)
+            res = jsonify({"error": "Photos can't be saved for a moment. The bill will be sent again."})
+            res.headers["Retry-After"] = "30"
+            return res, 503
 
     # Sending is lenient: a bill can arrive long after it was photographed (from a phone's offline
     # queue), and rejecting it would lose it. A value that can't be read is simply left empty.
@@ -86,6 +121,7 @@ def create_delivery(project_id):
     delivery = Delivery(
         project_id=project.id,
         uploaded_by_id=g.current_user.id,
+        client_id=client_id,
         vendor=form.get("vendor", "")[: TEXT_LIMITS["vendor"]],
         po_number=form.get("poNumber", "")[: TEXT_LIMITS["poNumber"]] or None,
         invoice_number=lenient(bills.text, form.get("invoiceNumber"), "invoiceNumber", 60),
@@ -111,7 +147,16 @@ def create_delivery(project_id):
         rows = rows if item or delivered is not None else []
     bills.apply_items(delivery, rows)
     db.session.add(delivery)
-    db.session.flush()  # assigns delivery.id for the notification link
+    try:
+        db.session.flush()  # assigns delivery.id for the notification link
+    except IntegrityError:
+        # The same bill arrived twice at the same moment, and the other one was stored first.
+        db.session.rollback()
+        already = _already_sent(client_id)
+        if already is None:
+            raise
+        _discard_photos(filenames)
+        return already
     scan = _attach_ocr_scan(delivery, request.form.get("ocrScanId"))
     db.session.add(
         BillChange(

@@ -51,6 +51,14 @@ def save_photo(file_storage, key: str) -> None:
     file_storage.save(upload_dir / key)
 
 
+def delete_photo(key: str) -> None:
+    """Removes a stored photo (one whose bill was not saved after all)."""
+    if configured():
+        _client().delete_object(Bucket=current_app.config["S3_BUCKET"], Key=key)
+        return
+    (current_app.config["UPLOAD_DIR"] / key).unlink(missing_ok=True)
+
+
 def read_photo(key: str) -> bytes:
     """Reads a stored photo's raw bytes — used for the Google Drive upload path."""
     if configured():

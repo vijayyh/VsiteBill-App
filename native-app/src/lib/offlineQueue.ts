@@ -63,6 +63,13 @@ function extraDetails(details: QueuedUploadDetails): ExtraDetails {
   return extra
 }
 
+/** Why a bill is still on the phone when it isn't just waiting for signal. */
+export interface QueueProblem {
+  /** refused: the server won't take it as it is. unassigned: not on this project at the moment. */
+  kind: 'refused' | 'unassigned'
+  message: string
+}
+
 export interface QueuedUpload extends QueuedUploadDetails {
   id: string
   projectId: string
@@ -71,6 +78,7 @@ export interface QueuedUpload extends QueuedUploadDetails {
   filename: string
   /** Pages 2, 3, … of the bill, also local files. Missing on bills queued before bills had pages. */
   morePages?: MorePage[]
+  problem?: QueueProblem
   createdAt: string
 }
 
@@ -85,6 +93,7 @@ interface Row {
   po_number: string
   created_at: string
   details: string | null
+  problem: string | null
 }
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null
@@ -113,6 +122,9 @@ function getDb() {
       if (!columns.some((column) => column.name === 'details')) {
         await db.execAsync('ALTER TABLE pending_uploads ADD COLUMN details TEXT')
       }
+      if (!columns.some((column) => column.name === 'problem')) {
+        await db.execAsync('ALTER TABLE pending_uploads ADD COLUMN problem TEXT')
+      }
       return db
     })()
   }
@@ -138,6 +150,7 @@ const toUpload = (row: Row): QueuedUpload => ({
   poNumber: row.po_number,
   createdAt: row.created_at,
   ...parseDetails(row.details),
+  problem: row.problem ? (JSON.parse(row.problem) as QueueProblem) : undefined,
 })
 
 type Listener = () => void
@@ -160,11 +173,15 @@ function pendingDir() {
   return dir
 }
 
-function newId() {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+/** A bill's own id, given when its first photo is taken: the server stores each id only once. */
+export function newBillId() {
+  const random = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0')
+  return `${Date.now().toString(36)}-${random()}-${random()}`
 }
 
+/** Saves a bill on the phone, ready to send. `id` is the bill's own (its unfinished form's). */
 export async function queueUpload(
+  id: string,
   projectId: string,
   photoUri: string,
   filename: string,
@@ -172,15 +189,17 @@ export async function queueUpload(
   morePages: MorePage[] = [],
 ): Promise<QueuedUpload> {
   const db = await getDb()
-  const id = newId()
   const stored = new File(pendingDir(), `${id}.jpg`)
-  new File(photoUri).copy(stored)
+  // Waited for: the bill only counts as saved once its photos really are. (Saved once before and then
+  // sent back to the form to be corrected, it's written again.)
+  await new File(photoUri).copy(stored, { overwrite: true })
   // The bill's other pages are kept next to it, listed (in order) with the other details.
-  const storedPages = morePages.map((page, i) => {
+  const storedPages: MorePage[] = []
+  for (const [i, page] of morePages.entries()) {
     const file = new File(pendingDir(), `${id}-p${i + 2}.jpg`)
-    new File(page.uri).copy(file)
-    return { uri: file.uri, filename: page.filename }
-  })
+    await new File(page.uri).copy(file, { overwrite: true })
+    storedPages.push({ uri: file.uri, filename: page.filename })
+  }
   const record: QueuedUpload = {
     id,
     projectId,
@@ -191,7 +210,7 @@ export async function queueUpload(
     ...details,
   }
   await db.runAsync(
-    `INSERT INTO pending_uploads (id, project_id, file_uri, filename, vendor, item, delivered, po_number, created_at, details)
+    `INSERT OR REPLACE INTO pending_uploads (id, project_id, file_uri, filename, vendor, item, delivered, po_number, created_at, details)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
@@ -234,8 +253,10 @@ export async function removeQueued(item: QueuedUpload) {
 
 /** The bill's form data, as the API expects it (same fields as the web app sends): one "photo"
  * part per page, in page order. */
-export function billForm(photoUri: string, filename: string, details: QueuedUploadDetails, morePages: MorePage[] = []) {
+export function billForm(photoUri: string, filename: string, details: QueuedUploadDetails, morePages: MorePage[] = [], id?: string) {
   const form = new FormData()
+  // The bill's own id: the server stores each id once, however often it's sent.
+  if (id) form.append('clientId', id)
   // The photo parts, readable by both fetch implementations: Expo's default fetch reads the file
   // through bytes(); React Native's own fetch sends the { uri, name, type } shape. Either way the
   // server gets a JPEG with this filename, as the browser sends it on the web.
@@ -260,15 +281,102 @@ export async function isOnline() {
   return state.isConnected !== false && state.isInternetReachable !== false
 }
 
+// How long one bill may take to send on a very slow connection before it's tried again later.
+const SEND_TIMEOUT_MS = 5 * 60_000
+// After the server fails, a bill waits 20 s before the next try, then 40 s, 80 s… up to 10 min, so
+// an outage doesn't use up the phone's data and battery.
+const FIRST_WAIT_MS = 20_000
+const LONGEST_WAIT_MS = 10 * 60_000
+const waits = new Map<string, { tries: number; until: number }>()
+
+function waitLonger(id: string) {
+  const tries = (waits.get(id)?.tries ?? 0) + 1
+  waits.set(id, { tries, until: Date.now() + Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** (tries - 1)) })
+}
+
+async function setProblem(item: QueuedUpload, problem: QueueProblem | undefined) {
+  if (item.problem?.message === problem?.message) return
+  const db = await getDb()
+  // An update, never an insert: a bill sent or deleted meanwhile must not come back.
+  await db.runAsync('UPDATE pending_uploads SET problem = ? WHERE id = ?', [problem ? JSON.stringify(problem) : null, item.id])
+  notifyListeners()
+}
+
+/** How sending one bill went. Whatever the answer, only "sent" takes it off the phone. */
+export type SendResult =
+  | { outcome: 'sent' }
+  /** Not now (no signal, server trouble, login expired…): it's tried again by itself. */
+  | { outcome: 'waiting'; tryOthers: boolean }
+  /** The server won't take it as it is: it stays on the phone, marked, for the supervisor. */
+  | { outcome: 'refused'; message: string }
+
+const sending = new Map<string, Promise<SendResult>>()
+
+/** Sends one queued bill. Asked twice at once (the form and the automatic retry), it's sent once. */
+export function sendQueued(item: QueuedUpload): Promise<SendResult> {
+  let result = sending.get(item.id)
+  if (!result) {
+    result = send(item).finally(() => sending.delete(item.id))
+    sending.set(item.id, result)
+  }
+  return result
+}
+
+async function send(item: QueuedUpload): Promise<SendResult> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS)
+  try {
+    const answer = await api.post<{ delivery?: { id: number } } | null>(
+      `/api/projects/${item.projectId}/deliveries`,
+      billForm(item.uri, item.filename, item, item.morePages, item.id),
+      controller.signal,
+    )
+    // Some site and hotel Wi-Fi answers everything with its own login page: that isn't our server.
+    if (!answer?.delivery) throw new Error('Not an answer from the server')
+  } catch (err) {
+    if (!(err instanceof ApiError)) {
+      // Nothing reached the server, or its answer never came back. Sending again is safe either
+      // way: the server knows the bill by its id.
+      return { outcome: 'waiting', tryOthers: false }
+    }
+    if (err.status === 401) return { outcome: 'waiting', tryOthers: false } // sends after the next login
+    if (err.status >= 500 || err.status === 408 || err.status === 429) {
+      waitLonger(item.id)
+      // The whole server is down (502–504) or busy (408, 429); a 500 may be about this bill only.
+      return { outcome: 'waiting', tryOthers: err.status === 500 }
+    }
+    if (err.status === 403) {
+      // Not (or no longer) assigned to this bill's project: it sends once the admin assigns it again.
+      waitLonger(item.id)
+      await setProblem(item, { kind: 'unassigned', message: err.message })
+      return { outcome: 'waiting', tryOthers: true }
+    }
+    const message = err.status === 413 ? 'The photos are too large to send' : err.message
+    await setProblem(item, { kind: 'refused', message })
+    return { outcome: 'refused', message }
+  } finally {
+    clearTimeout(timer)
+  }
+  waits.delete(item.id)
+  await removeQueued(item)
+  return { outcome: 'sent' }
+}
+
+/** "Try again" on a bill the server refused. */
+export async function retryQueued(item: QueuedUpload): Promise<SendResult> {
+  waits.delete(item.id)
+  await setProblem(item, undefined)
+  return sendQueued({ ...item, problem: undefined })
+}
+
 let flushing = false
 
 /**
- * Attempts to upload every queued photo. Stops at the first network-level failure
- * (we're presumably offline again) or refused login, but drops any item the server outright rejects,
- * so one bad record can't block the rest of the queue forever.
+ * Attempts to upload every queued bill. A bill is only ever taken off the phone once the server has
+ * confirmed it. Stops when the server can't be reached; a bill the server refuses is kept and
+ * marked, and doesn't hold up the others. Logged out, it waits for the next login.
  */
 export async function flushQueue(): Promise<{ uploaded: number; remaining: number }> {
-  // Logged out, it waits: the bills send once the supervisor logs in again.
   if (flushing || !getToken() || !(await isOnline())) {
     return { uploaded: 0, remaining: (await listQueued()).length }
   }
@@ -276,26 +384,10 @@ export async function flushQueue(): Promise<{ uploaded: number; remaining: numbe
   let uploaded = 0
   try {
     for (const item of await listQueued()) {
-      try {
-        await api.post(
-          `/api/projects/${item.projectId}/deliveries`,
-          billForm(item.uri, item.filename, item, item.morePages),
-        )
-        await removeQueued(item)
-        uploaded += 1
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 403) {
-          // Not (or no longer) assigned to this bill's project: keep the bill on the phone, send the
-          // others, and try it again later (it sends once the admin assigns the project again).
-          continue
-        } else if (err instanceof ApiError && err.status !== 401) {
-          await removeQueued(item)
-        } else {
-          // No signal, or the login expired (401): keep every bill and try again later (after the
-          // supervisor logs in again). A refused login is not a bad bill, so it's never dropped.
-          break
-        }
-      }
+      if (item.problem?.kind === 'refused' || (waits.get(item.id)?.until ?? 0) > Date.now()) continue
+      const result = await sendQueued(item)
+      if (result.outcome === 'sent') uploaded += 1
+      if (result.outcome === 'waiting' && !result.tryOthers) break
     }
   } finally {
     flushing = false
@@ -331,7 +423,10 @@ export function useAutoFlushOfflineQueue() {
     let wasConnected = true
     const stopNet = NetInfo.addEventListener((state) => {
       const connected = state.isConnected !== false && state.isInternetReachable !== false
-      if (connected && !wasConnected) void flushQueue()
+      if (connected && !wasConnected) {
+        waits.clear()
+        void flushQueue()
+      }
       wasConnected = connected
     })
     const appState = AppState.addEventListener('change', (next) => {

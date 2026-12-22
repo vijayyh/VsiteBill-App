@@ -217,6 +217,11 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   priority when sending; it's stored as critical/high/medium/low but shown as Urgent / This week /
   This month / Later, and it sets `due_date` (`bills.due_date_for`). Sending stays lenient: an
   unknown type or priority is dropped, never refused.
+- **Sending bills (2026-12-22):** every bill has its own id (`clientId` → `deliveries.client_id`,
+  unique), and the server stores each id once. The apps save a bill on the device first and remove it
+  **only** when the server's answer has a `delivery`. Never add a path that drops a queued bill on an
+  error. Unfinished forms are kept in `lib/drafts.ts`; a new form field must be added to `BillFields`
+  there (both apps), or it's lost when the form is reopened.
 - **Photo outages:** if the bucket fails, `/uploads/<key>` answers 503 and the apps retry. Check
   the bucket itself (a GetObject from the local backend) before suspecting the app.
 - **Native gradients:** never switch `experimental_backgroundImage` on and off on an existing view

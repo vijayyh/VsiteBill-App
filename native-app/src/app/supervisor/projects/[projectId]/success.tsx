@@ -65,7 +65,7 @@ export default function UploadSuccess() {
         </T>
         <T size={14.5} lh={1.625} color={colors.inkMuted} style={styles.lead}>
           {queued
-            ? `No signal right now. It will send to ${project?.code ?? 'the office'} by itself as soon as you're back online.`
+            ? `Not sent yet. It will send to ${project?.code ?? 'the office'} by itself as soon as there's a good connection.`
             : 'The office team will check it against the purchase order. Nothing more needed from you.'}
         </T>
 

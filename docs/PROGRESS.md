@@ -8,8 +8,9 @@ The running record of what's been done and what's next, so work can continue on 
 ## Where we left off
 
 _Last updated: 2026-12-23: **real-use upgrade, step 2: cropping and the retake stop.** Tested on the
-website and in the phone app on the emulator, then pushed (migration `e5c81a3f7d26`,
-`deliveries.photo_unclear`). Also fixed: open item (b) below, demo bills alert only the demo accountant.
+website and in the phone app on the emulator, then **live** (`647f8f0`, CI green, migration
+`e5c81a3f7d26` ran, tested with the demo login). APK: `native-app/SiteVerify-Beta-2.9.0.apk` on this
+laptop, same signing key. Also fixed: open item (b) below, demo bills alert only the demo accountant.
 Details: session log. **Not seen yet:** Google's own scanner screen (the emulator couldn't download
 it; the app used the normal camera, as intended) and any real camera. **Next:** the user installs APK
 2.9.0 and photographs a few real bills, then step 3 (shorter form).
@@ -19,7 +20,7 @@ _Last updated: 2026-12-22: **real-use upgrade, step 1: bills can't be lost or se
 118) built: `native-app/SiteVerify-Beta-2.8.0.apk` on this laptop, same signing key as 2.7.0.
 What changed: see the session log. The agreed order of the upgrade:
 1. **Stop bills being lost or duplicated** ✅ live 2026-12-22.
-2. **Scanner:** crop to the page's edges (phone app: Google ML Kit document scanner; website: edge
+2. ✅ live 2026-12-23. **Scanner:** crop to the page's edges (phone app: Google ML Kit document scanner; website: edge
    finding with draggable corners), and a photo check (blurry, dark, glare, cut off) that stops the
    supervisor and asks for a retake. Proposed: after two retakes, "send anyway", marked for the office.
 3. Shorter form (photo → priority → Send); bills photographed offline read when they arrive.
@@ -552,6 +553,9 @@ Newest first. Each entry: what changed, what was verified, anything left half-do
   "use it anyway" after 3, no signal (saved, then sent itself once in ~6 s, marked unclear, one alert to the demo
   accountant), unfinished bill kept after the app was killed, office warning. An offline photo that is
   sharp but isn't a bill passes on the phone; only the server's reader catches it.
+- **Live site:** update banner, blurry stopped, crop, bill read, and a sharp picture without writing is
+  caught by the server (Send blocked). Nothing was sent, so no new test bills. **Reader bug seen:** on the
+  made-up bill the total was read as 11,000 (the taxable amount) instead of 12,980. Look at `ocr.py`.
 - **Building on this laptop:** close other programs first (7.5 GB RAM: Metro and the C++ step failed for lack of
   memory). Emulator test build: `EXPO_PUBLIC_API_BASE=http://10.0.2.2:5000`, arm64, `-Pexpo.useLegacyPackaging=true`
   (else it can't find libreactnative.so), and cleartext allowed in the copied manifest only.

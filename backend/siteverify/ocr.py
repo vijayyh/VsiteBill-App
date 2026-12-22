@@ -1460,9 +1460,11 @@ def _amounts(page, table, rows, printed=None):
     qty_left = next((c.left for c in table.columns if c.kind == "qty"), None) if table else None
     tax_lines = []
     taxes_in_table = False
+    beside = []  # GST lines right of the Qty column: a row's Tax Type cell, or the bill's summary
     for line in sorted(page.lines, key=lambda l: l.y0):
         match = TAX_LINE.match(line.text.strip())
         if match and in_table(line) and (qty_left is None or line.x0 >= qty_left):
+            beside.append((line, match))
             continue
         if match:
             key = TAX_KEY[match.group(1)[0].upper()]
@@ -1556,4 +1558,54 @@ def _amounts(page, table, rows, printed=None):
             # Read separately and adding up (to within the rounding off): very unlikely all misread.
             for f in [found["taxableAmount"], found["totalAmount"], *taxes]:
                 f["confidence"] = max(f["confidence"], ADDS_UP)
+    if beside and rows and not any(c.kind.startswith("tax") for c in table.columns):
+        summary = _summary_under_table(page, table, rows, beside, found, slope)
+        if summary:
+            found.update(summary)
+            printed.update(key for key, field in summary.items() if field)
+        elif not taxes:
+            # GST is printed but doesn't add up as read: whatever was filled in needs a look.
+            for key in ("taxableAmount", "totalAmount"):
+                if found[key]:
+                    found[key]["confidence"] = min(found[key]["confidence"], LOW_CONFIDENCE - 0.01)
     return found
+
+
+def _summary_under_table(page, table, rows, beside, found, slope):
+    """The amounts of a summary printed under the right-hand columns ("Taxable Amount", "CGST 9%",
+    "SGST 9%", "Total", one under the other). Its "Total" looks like the end of the goods table, so
+    its GST lines look like part of the table. Taken only when it adds up: the items (or the printed
+    taxable amount) plus the GST must be the printed total, to within the rounding off. Else None."""
+    taxes = {}
+    for line, match in beside:
+        key = TAX_KEY[match.group(1)[0].upper()]
+        if key not in taxes:
+            amount = _amount_beside(page, line, match, slope)
+            if amount:
+                taxes[key] = amount
+    if not taxes:
+        return None
+    for key in ("cgst", "sgst", "igst"):
+        if found[key]:
+            taxes.setdefault(key, found[key])
+    first = min(line.cy for line, _ in beside)
+    bases, totals = [], []
+    for line in page.lines:
+        match = TAXABLE_LABEL.search(line.text)
+        if match and table.top <= line.cy < first:
+            bases.append(_amount_beside(page, line, match, slope))
+        match = GRAND_TOTAL.search(line.text) or TOTAL_ROW.search(line.text)
+        if match and line.cy > first and not TAXABLE_LABEL.search(line.text):
+            totals.append(_amount_beside(page, line, match, slope))
+    if all(row["amount"] is not None for row in rows):
+        bases.append(_field(round(sum(row["amount"] for row in rows), 2), min(row["confidence"] for row in rows)))
+    gst = sum(tax["value"] for tax in taxes.values())
+    for base in filter(None, bases):
+        for total in filter(None, totals):
+            if gst > 0 and abs(base["value"] + gst - total["value"]) <= 1.0:
+                summary = {"taxableAmount": base, "cgst": None, "sgst": None, "igst": None, **taxes, "totalAmount": total}
+                return {
+                    key: field and {**field, "confidence": max(field["confidence"], ADDS_UP)}
+                    for key, field in summary.items()
+                }
+    return None

@@ -3,7 +3,9 @@ numbers: a tagline taken for the vendor, values at the foot of a boxed header, a
 under the headings, item names cut at a centred heading, amounts on a photo taken at an angle,
 charge lines without a quantity, and a table longer than the reader used to look."""
 
-from siteverify.ocr import Line, Word, parse_page
+import pytest
+
+from siteverify.ocr import LOW_CONFIDENCE, Line, Word, parse_page
 
 from test_ocr import cell, page, rows, value
 
@@ -431,3 +433,49 @@ def test_two_amounts_read_as_one_word_are_not_one_big_amount():
     assert _money("3.996.20") == 3996.2
     assert _money("R315.182.066.12") is None
     assert _money("12.05.2026") is None
+
+
+# ── A summary under the right-hand columns (2026-12-23) ─────────────────────────────────────────
+
+
+def summary_invoice(total="12980.00", label="Total", x=450, rise=0.0, taxable="Taxable Amount"):
+    """The amounts one under the other below the Rate and Amount columns, ending in a plain "Total"."""
+    placed = [
+        (45, 45, "TEST SUPPLIERS LTD"),
+        (45, 255, "Sl"),
+        (85, 255, "Description of Goods"),
+        (380, 255, "Qty"),
+        (465, 255, "Unit"),
+        (540, 255, "Rate"),
+        (630, 255, "Amount"),
+    ]
+    items = [("1", "Cement OPC 53 Grade", "20", "Bags", "400.00", "8000.00"), ("2", "Floor Tiles 600x600", "50", "Pcs", "60.00", "3000.00")]
+    for i, item in enumerate(items):
+        placed += [(cx, 295 + 40 * i, text) for cx, text in zip((45, 85, 380, 465, 540, 630), item)]
+    summary = [(taxable, "11000.00"), ("CGST 9%", "990.00"), ("SGST 9%", "990.00"), (label, total)]
+    for i, (name, amount) in enumerate(summary):
+        placed += [(x, 385 + 35 * i, name), (630, 385 + 35 * i, amount)]
+    return [cell(cx, y + rise * cx, text) for cx, y, text in placed]
+
+
+def amounts(fields):
+    return [value(fields, k) for k in ("taxableAmount", "cgst", "sgst", "igst", "totalAmount")]
+
+
+@pytest.mark.parametrize(
+    "layout",
+    [{}, {"label": "Grand Total"}, {"label": "Total Amount"}, {"x": 400}, {"x": 85}, {"rise": 0.03}, {"rise": -0.03}, {"taxable": "Sub Total"}],
+)
+def test_a_summary_under_the_amount_column_gives_the_total_with_gst(app, layout):
+    fields = read(app, *summary_invoice(**layout))
+    assert amounts(fields) == [11000, 990, 990, None, 12980]
+    assert [(r["description"], r["quantity"], r["amount"]) for r in rows(fields)] == [
+        ("Cement OPC 53 Grade", 20, 8000),
+        ("Floor Tiles 600x600", 50, 3000),
+    ]
+
+
+def test_a_summary_that_does_not_add_up_is_marked_for_checking(app):
+    fields = read(app, *summary_invoice(total="19280.00"))
+    assert fields["totalAmount"]["confidence"] < LOW_CONFIDENCE
+    assert fields["taxableAmount"]["confidence"] < LOW_CONFIDENCE

@@ -13,7 +13,8 @@ website and in the phone app on the emulator, then **live** (`647f8f0`, CI green
 laptop, same signing key. Also fixed: open item (b) below, demo bills alert only the demo accountant.
 Details: session log. **Not seen yet:** Google's own scanner screen (the emulator couldn't download
 it; the app used the normal camera, as intended) and any real camera. **Next:** the user installs APK
-2.9.0 and photographs a few real bills, then step 3 (shorter form).
+2.9.0 and photographs a few real bills, then step 3 (shorter form). **Bill reader's wrong total fixed
+and live** the same night (`8f88a3b`, server only: no new APK needed); see the session log.
 
 _Last updated: 2026-12-22: **real-use upgrade, step 1: bills can't be lost or sent twice.** Live
 (`3ed2e10`, CI green, website and API deployed, tested on the live site). Phone app **2.8.0** (code
@@ -531,6 +532,18 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
 
+### 2026-12-23: Bill reader: total and GST from a summary under the Amount column
+- **Cause (`ocr.py`):** with "Taxable Amount / CGST / SGST / Total" printed under the right-hand columns,
+  the plain "Total" was taken for the goods table's Total row, so the GST lines above it counted as a
+  row's Tax Type cell and were skipped: no GST, and total = taxable (or taxable = total).
+- **Fix:** `_summary_under_table` reads such a summary, and is used **only when it adds up** (items or
+  printed taxable + GST = printed total, within ₹1) and the table has no tax columns. If the GST is
+  printed but doesn't add up, the taxable amount and total are marked CHECK. Other bills read as before.
+- **Verified:** 9 new tests (8 layouts, tilted too; 1 that doesn't add up); full backend suite; CI green;
+  live site with the demo login: 3 made-up bills read 11,000 + 990 + 990 = 12,980, blurry photo still
+  stopped, office home opens, no errors. No bill was sent. The real samples in `Bill-Samples/` were not
+  re-read (that sends them to Google Vision).
+
 ### 2026-12-22 (late): Step 2 of the real-use upgrade: cropping, photo check, retake stop
 - **Website:** a photo opens a crop screen (`PhotoReview.tsx`): the page's edges are found
   (`lib/findPage.ts`), corners can be dragged, "No crop" keeps it whole; the page is straightened
@@ -555,7 +568,7 @@ Newest first. Each entry: what changed, what was verified, anything left half-do
   sharp but isn't a bill passes on the phone; only the server's reader catches it.
 - **Live site:** update banner, blurry stopped, crop, bill read, and a sharp picture without writing is
   caught by the server (Send blocked). Nothing was sent, so no new test bills. **Reader bug seen:** on the
-  made-up bill the total was read as 11,000 (the taxable amount) instead of 12,980. Look at `ocr.py`.
+  made-up bill the total was read as 11,000 (the taxable amount) instead of 12,980. Fixed next (entry above).
 - **Building on this laptop:** close other programs first (7.5 GB RAM: Metro and the C++ step failed for lack of
   memory). Emulator test build: `EXPO_PUBLIC_API_BASE=http://10.0.2.2:5000`, arm64, `-Pexpo.useLegacyPackaging=true`
   (else it can't find libreactnative.so), and cleartext allowed in the copied manifest only.

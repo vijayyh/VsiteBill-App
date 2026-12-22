@@ -23,7 +23,7 @@ Read this first on any new machine, then [README.md](../README.md) (setup) and
 | **Bills archive** | Google Drive of vijay@sustaniq.in (one PDF per bill, a folder per project) | the connected Google account |
 | **Payment register** | Google Sheet **SiteVerify_Demo_Register** (id `1Kxrw73xCv1Y5fSE8TqCH_836Fhm_8ovhqUINXiiRciE`, Sheet1; headings row 3; Status col M, Pay Receipts col O, Priority / Due Date / Days Left / Urgency in Q:T). Real payments: never connect it from a local machine | Google Sheets |
 | **Android signing key** | `SiteVerify-android-signing\` (`siteverify-release.jks` + `PASSWORD.txt`). **Not in git. See section 2.** | whoever holds the files |
-| **Built APKs** | `native-app/SiteVerify-Beta-<version>.apk` on the machine that built them (git-ignored). Latest: **2.6.0** (code 116). Any version can be rebuilt from git with the signing key | — |
+| **Built APKs** | `native-app/SiteVerify-Beta-<version>.apk` on the machine that built them (git-ignored). Latest: **2.8.0** (code 118). Any version can be rebuilt from git with the signing key | — |
 | **Admin logins** | Real admins: Vijay Hanumandla and Pujan Jain. The starter admin "Vijay" (+91 98200 00009) is a demo account: lock it away (Reset or Remove) once the real admins work | the app (Users) |
 
 Demo buttons ("Try the demo" → Site Supervisor / Office / Accountant) work on the live site for
@@ -46,7 +46,7 @@ Never send these by email or chat, never paste them into the repo, issues or Cla
 1. **Back up the signing key folder** (`C:\Users\<you>\SiteVerify-android-signing\`) to two places
    outside git. Check the copy opens: the `.jks` file is about 2–3 KB and `PASSWORD.txt` is readable.
 2. Check GitHub has everything: `git status` is clean and `git log origin/main..main` is empty.
-3. Optional: keep the latest APK (`native-app/SiteVerify-Beta-2.6.0.apk`); it can also be rebuilt.
+3. Optional: keep the latest APK (`native-app/SiteVerify-Beta-2.8.0.apk`); it can also be rebuilt.
 4. Then remove the secrets from the laptop: the signing key folder, `backend/.env`, and sign out of
    (or remove) GitHub, Google, Render, Supabase and Claude in the browsers and the Claude app.
    Deleting the whole project folder and `C:\sv\` also removes the local test database and builds.

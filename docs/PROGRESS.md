@@ -7,10 +7,11 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-12-22: **real-use upgrade, step 1: bills can't be lost or sent twice.** Built
-and tested locally, website + phone app + server. **Not committed, not live, no new APK yet.**
+_Last updated: 2026-12-22: **real-use upgrade, step 1: bills can't be lost or sent twice.** Live
+(`3ed2e10`, CI green, website and API deployed, tested on the live site). Phone app **2.8.0** (code
+118) built: `native-app/SiteVerify-Beta-2.8.0.apk` on this laptop, same signing key as 2.7.0.
 What changed: see the session log. The agreed order of the upgrade:
-1. **Stop bills being lost or duplicated** (this step, done locally).
+1. **Stop bills being lost or duplicated** ✅ live 2026-12-22.
 2. **Scanner:** crop to the page's edges (phone app: Google ML Kit document scanner; website: edge
    finding with draggable corners), and a photo check (blurry, dark, glare, cut off) that stops the
    supervisor and asks for a retake. Proposed: after two retakes, "send anyway", marked for the office.
@@ -18,9 +19,12 @@ What changed: see the session log. The agreed order of the upgrade:
 4. Security, backups, error alerts (starter admin password, repo public, S3 key, signing key copy).
 5. Better reading of handwritten bills with AI (docs/OCR_AI_PLAN.md).
 6. Trial with 2–3 supervisors at one site.
-**Next:** push (the live migration `d4b7f0a92c15` runs by itself), test a real demo login and bill,
-build APK 2.8.0 and try it on a phone: **the phone app's new screens have not been seen running**
-(this laptop can't run the emulator). Old APKs still have the old queue until they're updated.
+**Next:** the user installs APK 2.8.0 on a phone and tries it: **its new screens have not been seen
+running** (this laptop can't run the emulator). Then step 2. Older APKs keep the old queue.
+**Open:** (a) two test bills on the live demo project KH-PRJ-014 (ids 80 and 81, "TEST … please
+ignore") to delete: the app has no delete. (b) `notify.bill_uploaded` alerts **every** accountant,
+so real accountants get alerts about demo bills they can't open (and demo ones about real bills).
+(c) Photo storage failed again for ~2 min (see the log): third time; consider moving photos.
 
 _Last updated: 2026-12-11: **payment form and bill type upgrade, phone app 2.7.0.** Live (`a120406`,
 CI green, website + API deployed, migration `c23e6cb88068` ran, demo login checked):
@@ -537,8 +541,14 @@ Newest first. Each entry: what changed, what was verified, anything left half-do
 - **Verified:** all backend tests; website lint and build; on the real build: lost answer, 500, 400,
   cold start with the server off, reconnect, Try again, Continue, two pages, double tap on Send,
   phone + desktop dark. Phone app: tsc, lint, bundle, and its queue / draft / saved-project code run
-  against real SQLite and files. **Not verified:** the phone app's screens on a device; the
-  two-at-once case on Postgres (tested on SQLite with a simulated race).
+  against real SQLite and files. **Not verified:** the phone app's screens on a device; two
+  copies arriving at the very same moment on Postgres (tested on SQLite with a simulated race).
+- **Live test (`3ed2e10`):** unfinished bill survived a reload; bill 80 hit a real photo-storage
+  outage (~19:30:50–19:32 IST, uploads and photos all 503, Supabase's status page all green), waited
+  on the device and sent itself at the 4th try; bill 81's answer was cut off after it was stored, the
+  resend got 200 `alreadySent`, one copy kept; office sees bill and photo; the site opens offline
+  with the projects (checked in Chrome: Claude's browser pane refuses the live service worker).
+- Render's dashboard wasn't checked (not signed in in the pane); the deploy was confirmed by behaviour.
 
 ### 2026-12-11 — History + desktop fixes; payment bank boxes, TDS rate, bill type from photo; app 2.7.0
 

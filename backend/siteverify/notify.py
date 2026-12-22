@@ -2,6 +2,7 @@
 alongside the change that caused them, so an alert never exists for an action
 that didn't happen."""
 
+from .access import DEMO_PROJECT_IDS, is_demo_user
 from .extensions import db
 from .models import Delivery, Notification, User
 
@@ -14,8 +15,10 @@ def _add(users, kind: str, title: str, body: str | None = None, link: str | None
 def bill_uploaded(delivery: Delivery) -> None:
     uploader = delivery.uploaded_by
     project = delivery.project
+    # Only the accountants who can open it: the demo's for a demo bill, the real ones for a real bill.
+    demo = project.id in DEMO_PROJECT_IDS
     _add(
-        User.active().filter_by(role="accountant").all(),
+        [user for user in User.active().filter_by(role="accountant") if is_demo_user(user) == demo],
         "bill_new",
         f"New bill from {uploader.name if uploader else 'a supervisor'}",
         f"{project.code} · {delivery.vendor or 'Vendor not entered'}",

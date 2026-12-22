@@ -7,6 +7,13 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
+_Last updated: 2026-12-23: **real-use upgrade, step 2: cropping and the retake stop.** Tested on the
+website and in the phone app on the emulator, then pushed (migration `e5c81a3f7d26`,
+`deliveries.photo_unclear`). Also fixed: open item (b) below, demo bills alert only the demo accountant.
+Details: session log. **Not seen yet:** Google's own scanner screen (the emulator couldn't download
+it; the app used the normal camera, as intended) and any real camera. **Next:** the user installs APK
+2.9.0 and photographs a few real bills, then step 3 (shorter form).
+
 _Last updated: 2026-12-22: **real-use upgrade, step 1: bills can't be lost or sent twice.** Live
 (`3ed2e10`, CI green, website and API deployed, tested on the live site). Phone app **2.8.0** (code
 118) built: `native-app/SiteVerify-Beta-2.8.0.apk` on this laptop, same signing key as 2.7.0.
@@ -522,6 +529,32 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-12-22 (late): Step 2 of the real-use upgrade: cropping, photo check, retake stop
+- **Website:** a photo opens a crop screen (`PhotoReview.tsx`): the page's edges are found
+  (`lib/findPage.ts`), corners can be dragged, "No crop" keeps it whole; the page is straightened
+  (`lib/cropPhoto.ts`). `lib/photoCheck.ts` stops blurry, dark, glare, too small and blank photos: only
+  Retake is offered. After the third bad photo in a row, "The bill itself is unclear, use it anyway".
+  All on the device, no libraries, works offline.
+- **Server:** `/api/ocr/bill` answers `unreadable` when it finds fewer than 5 words; the form then asks for a
+  retake and blocks Send until the supervisor chooses. Bills kept anyway are marked
+  (`photo_unclear`), and the office sees a warning on the review screen.
+- **Phone app 2.9.0 (119):** own module `native-app/modules/bill-scanner`: Google's document scanner
+  (only once Google has downloaded it, else the plain camera, so no signal never blocks), and the same
+  page finder and photo check in Kotlin. Same answers as the website's on 138 comparisons.
+- **Alerts:** demo bills alert only the demo accountant, real bills only the real ones.
+- **Tested:** all backend tests; website lint, build; the whole flow in a browser (crop, drag, 3 bad photos,
+  use anyway, second page, reload, send, office warning on phone and desktop). Limits were tuned on only
+  5 real bill photos, blurred and darkened on purpose: real site photos may need them adjusted.
+- **Known limit:** white paper on a white or pale marble surface often isn't found, or keeps some
+  background: drag the corners. In the phone app Google's scanner does this instead.
+- **Phone app on the emulator** (local test server): edges found, blurry stopped, corner drag, second page,
+  "use it anyway" after 3, no signal (saved, then sent itself once in ~6 s, marked unclear, one alert to the demo
+  accountant), unfinished bill kept after the app was killed, office warning. An offline photo that is
+  sharp but isn't a bill passes on the phone; only the server's reader catches it.
+- **Building on this laptop:** close other programs first (7.5 GB RAM: Metro and the C++ step failed for lack of
+  memory). Emulator test build: `EXPO_PUBLIC_API_BASE=http://10.0.2.2:5000`, arm64, `-Pexpo.useLegacyPackaging=true`
+  (else it can't find libreactnative.so), and cleartext allowed in the copied manifest only.
 
 ### 2026-12-22: Step 1 of the real-use upgrade: bills can't be lost or sent twice
 

@@ -177,6 +177,8 @@ class Delivery(db.Model):
     # A bill photographed in several pages: page 1 is `photo_filename` (so everything that shows
     # or archives "the photo" keeps working), the pages after it are these stored names, in order.
     more_photo_filenames = db.Column(db.JSON, nullable=False, default=list, server_default="[]")
+    # The phone's photo check found it hard to read, and the supervisor sent it anyway (after retakes).
+    photo_unclear = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     uploaded_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
     drive_file_id = db.Column(db.String(100), nullable=True)
@@ -208,6 +210,7 @@ class Delivery(db.Model):
             "photoUrl": f"/uploads/{self.photo_filename}" if self.photo_filename else None,
             # Every page of the bill, in order (the first is photoUrl).
             "photoUrls": [f"/uploads/{name}" for name in self.photo_filenames()],
+            "photoUnclear": self.photo_unclear,
             "uploadedBy": self.uploaded_by.name if self.uploaded_by else None,
             "uploadedAt": iso_utc(self.uploaded_at),
             "driveFileId": self.drive_file_id,

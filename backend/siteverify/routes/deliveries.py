@@ -134,6 +134,7 @@ def create_delivery(project_id):
         payment_priority=lenient(bills.priority, form.get("paymentPriority")),
         photo_filename=filenames[0],
         more_photo_filenames=filenames[1:],
+        photo_unclear=form.get("photoUnclear") == "1",
     )
     for key, column in bills.AMOUNT_FIELDS.items():
         setattr(delivery, column, lenient(bills.number, form.get(key), key))

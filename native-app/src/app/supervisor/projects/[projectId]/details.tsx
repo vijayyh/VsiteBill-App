@@ -16,9 +16,10 @@ import {
 import { ActionBar, Frost, FrostBackdrop, FrostScope } from '../../../../components/Frost'
 import { SCREEN_HEADER_HEIGHT, ScreenHeader } from '../../../../components/headers'
 import { IconCamera, IconClose, IconGallery } from '../../../../components/icons'
+import { PhotoReview } from '../../../../components/PhotoReview'
 import { PageBackground, Screen } from '../../../../components/Screen'
 import { T } from '../../../../components/T'
-import { Card, Field, PrimaryButton, Tap } from '../../../../components/ui'
+import { Card, Field, Notice, PrimaryButton, SecondaryButton, Tap } from '../../../../components/ui'
 import { api } from '../../../../lib/api'
 import {
   AMOUNT_FIELDS,
@@ -36,6 +37,7 @@ import {
   type ItemRow,
   type Mark,
 } from '../../../../lib/bill'
+import { CameraOffError, photographBill, photosFrom } from '../../../../lib/billScanner'
 import { compressImage, type Photo } from '../../../../lib/compressImage'
 import { deleteDraft, loadDraft, pickFor, saveDraft, type BillDraft, type BillFields } from '../../../../lib/drafts'
 import {
@@ -49,6 +51,7 @@ import {
   type QueuedUploadDetails,
   type SendResult,
 } from '../../../../lib/offlineQueue'
+import type { NewPhoto } from '../../../../lib/photoCheck'
 import { readBill, type ReadText } from '../../../../lib/readBill'
 import { useSession } from '../../../../lib/session'
 import { colors, edge, ring, surface } from '../../../../lib/theme'
@@ -67,10 +70,6 @@ function rowsKey(rows: ItemRow[]) {
   return JSON.stringify(itemsPayload(rows))
 }
 
-function pageFrom(asset: ImagePicker.ImagePickerAsset): Photo {
-  return { uri: asset.uri, width: asset.width, height: asset.height, fileName: asset.fileName ?? null }
-}
-
 // Same as the web app's bill details form (frontend/src/screens/supervisor/DeliveryDetails.tsx):
 // the photo is read as soon as it's shown and fills in what hasn't been typed yet; with no signal
 // (or if sending fails on the way), the bill is saved on the phone and sent later.
@@ -83,6 +82,8 @@ export default function DeliveryDetails() {
     width?: string
     height?: string
     fileName?: string
+    /** "1": kept although the photo check found it hard to read. */
+    unclear?: string
     /** The bill's own id, given when its first photo is taken. */
     draftId?: string
   }>()
@@ -108,10 +109,22 @@ export default function DeliveryDetails() {
   const photo: Photo | null = params.uri
     ? { uri: params.uri, width: Number(params.width) || 0, height: Number(params.height) || 0, fileName: params.fileName || null }
     : null
-  return <BillFormScreen key={id} id={id} projectId={projectId} photo={photo} draft={draft} />
+  return <BillFormScreen key={id} id={id} projectId={projectId} photo={photo} unclear={params.unclear === '1'} draft={draft} />
 }
 
-function BillFormScreen({ id, projectId, photo, draft }: { id: string; projectId: string; photo: Photo | null; draft: BillDraft | null }) {
+function BillFormScreen({
+  id,
+  projectId,
+  photo,
+  unclear,
+  draft,
+}: {
+  id: string
+  projectId: string
+  photo: Photo | null
+  unclear: boolean
+  draft: BillDraft | null
+}) {
   const { user } = useSession()
   const userId = user?.id ?? 0
   const start = draft?.fields
@@ -136,6 +149,11 @@ function BillFormScreen({ id, projectId, photo, draft }: { id: string; projectId
   const [pages, setPages] = useState<Photo[]>(() => draft?.pages ?? (photo ? [photo] : []))
   const [shownPage, setShownPage] = useState(0)
   const [failedPages, setFailedPages] = useState<number[]>(start?.failedPages ?? [])
+  const [unclearPages, setUnclearPages] = useState<number[]>(start?.unclearPages ?? (unclear ? [0] : []))
+  // Photos just added, waiting to be cropped and checked one after the other.
+  const [toReview, setToReview] = useState<{ photos: NewPhoto[]; from: 'camera' | 'gallery' } | null>(null)
+  // The server found no writing in the photo: asked to retake it (or keep it anyway).
+  const [unreadable, setUnreadable] = useState(false)
   // How many pages the last reading that worked covered.
   const [readCount, setReadCount] = useState(start?.readCount ?? 0)
   const [problem, setProblem] = useState<string | null>(null)
@@ -189,6 +207,7 @@ function BillFormScreen({ id, projectId, photo, draft }: { id: string; projectId
     readDone: readPages === pages,
     readCount,
     failedPages,
+    unclearPages,
     marks,
     readValues,
   }
@@ -267,6 +286,7 @@ function BillFormScreen({ id, projectId, photo, draft }: { id: string; projectId
           }
           setScanId(result.scanId)
           setReadPages(pages)
+          setUnreadable(result.unreadable ?? false)
           setReadCount(pages.length - (result.failedPages?.length ?? 0))
           setFailedPages(result.failedPages ?? [])
           const markOf = (confidence: number) =>
@@ -335,45 +355,61 @@ function BillFormScreen({ id, projectId, photo, draft }: { id: string; projectId
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pages])
 
-  function addPages(result: ImagePicker.ImagePickerResult) {
-    if (result.canceled) return
-    const added = result.assets.slice(0, MAX_PAGES - pages.length).map(pageFrom)
+  function reviewPhotos(photos: NewPhoto[], from: 'camera' | 'gallery') {
+    const added = photos.slice(0, MAX_PAGES - pages.length)
     if (added.length === 0) return
-    setPages((before) => [...before, ...added])
-    setShownPage(pages.length)
+    // Retaking: the new photo takes the place of the one being checked.
+    setToReview((before) => (before ? { ...before, photos: [added[0], ...before.photos.slice(1)] } : { photos: added, from }))
   }
+
+  function addPage(page: Photo, isUnclear: boolean) {
+    setPages((before) => [...before, page])
+    if (isUnclear) setUnclearPages((before) => [...before, pages.length])
+    setShownPage(pages.length)
+    skipPhoto()
+  }
+
+  function skipPhoto() {
+    setToReview((before) => (before && before.photos.length > 1 ? { ...before, photos: before.photos.slice(1) } : null))
+  }
+
+  const retake = () => router.dismissTo({ pathname: '/supervisor/projects/[projectId]/upload', params: { projectId, draftId: id } })
 
   async function addPageWithCamera() {
     setProblem(null)
-    const permission = await ImagePicker.requestCameraPermissionsAsync()
-    if (!permission.granted) {
-      setProblem('Camera access is off. Allow it in the phone’s settings to photograph bills.')
-      return
-    }
     await save()
-    addPages(
-      await pickFor({ projectId, userId, draftId: id }, () => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })),
-    )
+    try {
+      const limit = toReview ? 1 : MAX_PAGES - pages.length
+      reviewPhotos(await pickFor({ projectId, userId, draftId: id }, () => photographBill(limit)), 'camera')
+    } catch (error) {
+      setToReview(null) // the message is on the form
+      setProblem(
+        error instanceof CameraOffError
+          ? 'Camera access is off. Allow it in the phone’s settings to photograph bills.'
+          : "The camera didn't open. Try again.",
+      )
+    }
   }
 
   async function addPagesFromGallery() {
     setProblem(null)
     await save()
-    addPages(
-      await pickFor({ projectId, userId, draftId: id }, () =>
-        ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ['images'],
-          quality: 1,
-          allowsMultipleSelection: true,
-          orderedSelection: true,
-          selectionLimit: MAX_PAGES - pages.length,
-        }),
-      ),
+    const one = toReview !== null // choosing another instead of the one being checked
+    const result = await pickFor({ projectId, userId, draftId: id }, () =>
+      ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+        allowsMultipleSelection: !one,
+        orderedSelection: !one,
+        selectionLimit: one ? 1 : MAX_PAGES - pages.length,
+      }),
     )
+    reviewPhotos(photosFrom(result), 'gallery')
   }
 
   function removePage(index: number) {
     setPages((before) => before.filter((_, i) => i !== index))
+    setUnclearPages((before) => before.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i)))
     setShownPage((shown) => Math.max(0, shown > index || shown === pages.length - 1 ? shown - 1 : shown))
   }
 
@@ -416,6 +452,7 @@ function BillFormScreen({ id, projectId, photo, draft }: { id: string; projectId
       invoiceNumber,
       billDate,
       ...amounts,
+      photoUnclear: unclearPages.length > 0 ? '1' : undefined,
       ocrScanId: scanId ?? undefined,
     }
     // Every page, in order, sent (or saved on the phone) together as this one bill.
@@ -462,6 +499,16 @@ function BillFormScreen({ id, projectId, photo, draft }: { id: string; projectId
 
   return (
     <Screen>
+      {toReview ? (
+        <PhotoReview
+          photo={toReview.photos[0]}
+          title={`Page ${pages.length + 1}`}
+          retakeLabel={toReview.from === 'camera' ? 'Retake photo' : 'Choose another photo'}
+          onRetake={() => void (toReview.from === 'camera' ? addPageWithCamera() : addPagesFromGallery())}
+          onUse={addPage}
+          onCancel={skipPhoto}
+        />
+      ) : null}
       <FrostScope>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <FrostBackdrop style={{ flex: 1 }}>
@@ -492,9 +539,7 @@ function BillFormScreen({ id, projectId, photo, draft }: { id: string; projectId
                         </View>
                       ) : (
                         <Tap
-                          onPress={() =>
-                            router.dismissTo({ pathname: '/supervisor/projects/[projectId]/upload', params: { projectId, draftId: id } })
-                          }
+                          onPress={retake}
                           style={styles.retake}
                         >
                           <Frost blur={8} tint="rgba(0, 0, 0, 0.45)" style={{ borderRadius: 999 }} />
@@ -557,6 +602,33 @@ function BillFormScreen({ id, projectId, photo, draft }: { id: string; projectId
                         : 'Filled in from the photo. Check each one against the bill before sending.'
                       : 'Copy these from the bill. The office team will check them against the purchase order.'}
                 </T>
+                {unreadable ? (
+                  <View style={{ gap: 10 }}>
+                    <Notice tone="danger">
+                      {`We couldn't find any writing in ${pages.length > 1 ? 'these photos' : 'this photo'}. The office won't be able to read it either.`}
+                    </Notice>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      {pages.length === 1 ? (
+                        <PrimaryButton onPress={retake} style={{ flex: 1, paddingVertical: 12 }}>
+                          <T size={14} weight={600} color={colors.white}>
+                            Retake photo
+                          </T>
+                        </PrimaryButton>
+                      ) : null}
+                      <SecondaryButton
+                        onPress={() => {
+                          setUnreadable(false)
+                          setUnclearPages(pages.map((_, i) => i))
+                        }}
+                        style={{ flex: 1, paddingVertical: 12 }}
+                      >
+                        <T size={14} weight={600}>
+                          Use it anyway
+                        </T>
+                      </SecondaryButton>
+                    </View>
+                  </View>
+                ) : null}
                 {failedPages.length > 0 && reading !== 'reading' ? (
                   <T size={13.5} weight={600} lh={1.625} color={colors.warningText} style={{ paddingHorizontal: 4 }}>
                     {failedPages.length === 1 ? `Page ${failedPages[0]} couldn't be read` : `Pages ${failedPages.join(', ')} couldn't be read`}
@@ -642,7 +714,7 @@ function BillFormScreen({ id, projectId, photo, draft }: { id: string; projectId
                 Fill in {missingFields.join(', ')} before sending.
               </T>
             ) : null}
-            <PrimaryButton onPress={() => void handleSubmit()} disabled={uploading} style={{ paddingVertical: 16 }}>
+            <PrimaryButton onPress={() => void handleSubmit()} disabled={uploading || unreadable} style={{ paddingVertical: 16 }}>
               <T size={16} weight={600} color={colors.white}>
                 {uploading ? 'Sending…' : 'Send to office'}
               </T>

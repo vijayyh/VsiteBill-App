@@ -123,6 +123,8 @@ export interface Delivery {
   photoUrl: string | null
   /** Every page of the bill, in order (the first is photoUrl). Missing from an older server. */
   photoUrls?: string[]
+  /** Sent although the phone's photo check found it hard to read. Missing from an older server. */
+  photoUnclear?: boolean
   uploadedBy: string | null
   uploadedAt: string
   driveFileId: string | null

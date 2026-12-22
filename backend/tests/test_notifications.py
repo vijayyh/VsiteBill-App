@@ -104,3 +104,31 @@ def test_change_password(client, login):
 
 def test_change_password_requires_login(client):
     assert client.post("/api/auth/change-password", json={}).status_code == 401
+
+
+def test_demo_bills_alert_only_the_demo_accountant_and_real_bills_only_real_ones(app, client, login):
+    from siteverify.extensions import db
+    from siteverify.models import Project, ProjectAssignment, User
+
+    with app.app_context():
+        office = User(name="Real Office", initials="RO", phone="+91 98111 22222", role="accountant")
+        office.set_password("real-office-pass")
+        site = User(name="Real Site", initials="RS", phone="+91 98111 33333", role="supervisor")
+        site.set_password("real-site-pass")
+        db.session.add_all([office, site, Project(id="real-1", code="REAL-1", name="Real project", accent="accent")])
+        db.session.flush()
+        db.session.add(ProjectAssignment(user_id=site.id, project_id="real-1"))
+        db.session.commit()
+
+    def real_login(phone, password):
+        res = client.post("/api/auth/login", json={"phone": phone, "password": password})
+        return {"Authorization": f"Bearer {res.get_json()['token']}"}
+
+    demo_office, real_office = login("accountant"), real_login("+91 98111 22222", "real-office-pass")
+    upload(client, login("supervisor"), vendor="Demo vendor")
+    assert alerts(client, demo_office)["unreadCount"] == 1
+    assert alerts(client, real_office)["unreadCount"] == 0
+
+    upload(client, real_login("+91 98111 33333", "real-site-pass"), project_id="real-1", vendor="Real vendor")
+    assert alerts(client, demo_office)["unreadCount"] == 1
+    assert [n["body"] for n in alerts(client, real_office)["notifications"]] == ["REAL-1 · Real vendor"]

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AmountsCard, BillTypeSwitch, ItemsEditor, MarkedLabel, SectionLabel } from '../../components/BillParts'
+import { PhotoReview } from '../../components/PhotoReview'
 import { PriorityPicker } from '../../components/PriorityPicker'
 import { ScreenHeader } from '../../components/ScreenHeader'
-import { Field, btnPrimary } from '../../components/ui'
+import { Field, Notice, btnPrimary, btnSecondary } from '../../components/ui'
 import { IconCamera, IconClose, IconGallery } from '../../components/icons'
 import { api } from '../../lib/api'
 import {
@@ -54,6 +55,8 @@ function rowsKey(rows: ItemRow[]) {
 
 interface FormState {
   file?: File
+  /** Kept although the photo check found it hard to read. */
+  unclear?: boolean
   fromProject?: boolean
   /** The bill's own id, given when its first photo is taken. */
   draftId?: string
@@ -63,7 +66,7 @@ interface FormState {
  *  supervisor went away), else empty with the photo just taken. */
 export function DeliveryDetails() {
   const { projectId = '' } = useParams()
-  const { file, fromProject = false, draftId } = (useLocation().state as FormState | null) ?? {}
+  const { file, unclear = false, fromProject = false, draftId } = (useLocation().state as FormState | null) ?? {}
   const [newId] = useState(() => crypto.randomUUID())
   const id = draftId ?? newId
   const [draft, setDraft] = useState<BillDraft | null | undefined>(undefined)
@@ -82,19 +85,21 @@ export function DeliveryDetails() {
 
   if (draft === undefined) return null // a few milliseconds
   if (!draft && !file) return <Navigate to={`/supervisor/projects/${projectId}/upload`} replace />
-  return <BillForm key={id} id={id} projectId={projectId} file={file ?? null} draft={draft} fromProject={fromProject} />
+  return <BillForm key={id} id={id} projectId={projectId} file={file ?? null} unclear={unclear} draft={draft} fromProject={fromProject} />
 }
 
 function BillForm({
   id,
   projectId,
   file,
+  unclear,
   draft,
   fromProject,
 }: {
   id: string
   projectId: string
   file: File | null
+  unclear: boolean
   draft: BillDraft | null
   fromProject: boolean
 }) {
@@ -108,6 +113,11 @@ function BillForm({
   const [shownPage, setShownPage] = useState(0)
   const [previewUrls, setPreviewUrls] = useState<string[]>([])
   const [failedPages, setFailedPages] = useState<number[]>(start?.failedPages ?? [])
+  const [unclearPages, setUnclearPages] = useState<number[]>(start?.unclearPages ?? (unclear ? [0] : []))
+  // Photos just added, waiting to be cropped and checked one after the other.
+  const [toReview, setToReview] = useState<{ files: File[]; from: 'camera' | 'gallery' } | null>(null)
+  // The server found no writing in the photo: asked to retake it (or keep it anyway).
+  const [unreadable, setUnreadable] = useState(false)
   // How many pages the last reading that worked covered.
   const [readCount, setReadCount] = useState(start?.readCount ?? 0)
   const addCameraInput = useRef<HTMLInputElement>(null)
@@ -180,6 +190,7 @@ function BillForm({
     readDone: readPages === pages,
     readCount,
     failedPages,
+    unclearPages,
     marks,
     readValues,
   }
@@ -255,6 +266,7 @@ function BillForm({
           }
           setScanId(result.scanId)
           setReadPages(pages)
+          setUnreadable(result.unreadable ?? false)
           setReadCount(pages.length - (result.failedPages?.length ?? 0))
           setFailedPages(result.failedPages ?? [])
           const markOf = (confidence: number) =>
@@ -325,14 +337,29 @@ function BillForm({
 
   function addPages(e: React.ChangeEvent<HTMLInputElement>) {
     const added = Array.from(e.target.files ?? []).slice(0, MAX_PAGES - pages.length)
+    const from = e.target === addCameraInput.current ? 'camera' : 'gallery'
     e.target.value = '' // so the same photo can be chosen again after removing it
     if (added.length === 0) return
-    setPages((before) => [...before, ...added])
-    setShownPage(pages.length)
+    // Retaking: the new photo takes the place of the one being checked.
+    setToReview((before) => (before ? { ...before, files: [added[0], ...before.files.slice(1)] } : { files: added, from }))
   }
+
+  function addPage(file: File, isUnclear: boolean) {
+    setPages((before) => [...before, file])
+    if (isUnclear) setUnclearPages((before) => [...before, pages.length])
+    setShownPage(pages.length)
+    skipPhoto()
+  }
+
+  function skipPhoto() {
+    setToReview((before) => (before && before.files.length > 1 ? { ...before, files: before.files.slice(1) } : null))
+  }
+
+  const retake = () => navigate(`/supervisor/projects/${projectId}/upload`, { state: { fromProject, draftId: id }, replace: true })
 
   function removePage(index: number) {
     setPages((before) => before.filter((_, i) => i !== index))
+    setUnclearPages((before) => before.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i)))
     setShownPage((shown) => Math.max(0, shown > index || shown === pages.length - 1 ? shown - 1 : shown))
   }
 
@@ -377,6 +404,7 @@ function BillForm({
       invoiceNumber,
       billDate,
       ...amounts,
+      photoUnclear: unclearPages.length > 0 ? '1' : undefined,
       ocrScanId: scanId ?? undefined,
     }
     // Every page, in order, sent (or saved on the phone) together as this one bill.
@@ -429,6 +457,16 @@ function BillForm({
 
   return (
     <div className="flex flex-col flex-grow text-ink">
+      {toReview && (
+        <PhotoReview
+          file={toReview.files[0]}
+          title={`Page ${pages.length + 1}`}
+          retakeLabel={toReview.from === 'camera' ? 'Retake photo' : 'Choose another photo'}
+          onRetake={() => (toReview.from === 'camera' ? addCameraInput : addGalleryInput).current?.click()}
+          onUse={addPage}
+          onCancel={skipPhoto}
+        />
+      )}
       <ScreenHeader backTo={`/supervisor/projects/${projectId}/upload`} title="Bill details" subtitle="Step 2 of 2 · copy from the bill" />
 
       <div className="flex-grow px-5 pt-2 pb-4 flex flex-col gap-5">
@@ -449,7 +487,7 @@ function BillForm({
               ) : (
                 <button
                   type="button"
-                  onClick={() => navigate(`/supervisor/projects/${projectId}/upload`, { state: { fromProject, draftId: id }, replace: true })}
+                  onClick={retake}
                   className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 rounded-full bg-black/45 ring-1 ring-white/30 backdrop-blur text-white text-[13px] font-semibold px-3 py-1.5"
                 >
                   <IconCamera size={14} stroke="#FFFFFF" />
@@ -525,6 +563,28 @@ function BillForm({
                   : 'Filled in from the photo. Check each one against the bill before sending.'
                 : 'Copy these from the bill. The office team will check them against the purchase order.'}
           </div>
+          {unreadable && (
+            <Notice tone="danger">
+              We couldn&apos;t find any writing in {pages.length > 1 ? 'these photos' : 'this photo'}. The office won&apos;t be able to read it either.
+              <div className="flex gap-2 mt-3">
+                {pages.length === 1 && (
+                  <button type="button" onClick={retake} className={`${btnPrimary} px-4 py-2 text-[14px]`}>
+                    Retake photo
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUnreadable(false)
+                    setUnclearPages(pages.map((_, i) => i))
+                  }}
+                  className={`${btnSecondary} px-4 py-2 text-[14px]`}
+                >
+                  Use it anyway
+                </button>
+              </div>
+            </Notice>
+          )}
           {failedPages.length > 0 && reading !== 'reading' && (
             <div className="text-[13.5px] font-semibold text-warning-text leading-relaxed px-1" role="status">
               {failedPages.length === 1 ? `Page ${failedPages[0]} couldn't be read` : `Pages ${failedPages.join(', ')} couldn't be read`}
@@ -602,7 +662,7 @@ function BillForm({
               Fill in {missingFields.join(', ')} before sending.
             </div>
           )}
-          <button onClick={handleSubmit} disabled={uploading} className={`${btnPrimary} w-full py-4 text-[16px]`}>
+          <button onClick={handleSubmit} disabled={uploading || unreadable} className={`${btnPrimary} w-full py-4 text-[16px]`}>
             {uploading ? 'Sending…' : 'Send to office'}
           </button>
         </div>

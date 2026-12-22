@@ -222,6 +222,10 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   **only** when the server's answer has a `delivery`. Never add a path that drops a queued bill on an
   error. Unfinished forms are kept in `lib/drafts.ts`; a new form field must be added to `BillFields`
   there (both apps), or it's lost when the form is reopened.
+- **Photo crop and check (2026-12-22):** the website's `lib/findPage.ts`, `lib/photoCheck.ts` and
+  `checkPage` in `lib/cropPhoto.ts` have exact Kotlin copies in `native-app/modules/bill-scanner`
+  (`PageFinder.kt`, `PhotoCheck.kt`). Change both together, limits included. A photo that fails is stopped, but
+  after 3 in a row it can be used anyway (`photo_unclear`): keep that way out, a faded bill must reach the office.
 - **Photo outages:** if the bucket fails, `/uploads/<key>` answers 503 and the apps retry. Check
   the bucket itself (a GetObject from the local backend) before suspecting the app.
 - **Native gradients:** never switch `experimental_backgroundImage` on and off on an existing view

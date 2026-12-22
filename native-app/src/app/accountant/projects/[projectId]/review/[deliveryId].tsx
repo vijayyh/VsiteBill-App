@@ -22,7 +22,7 @@ import { IconAlertTriangle, IconCamera, IconCheck, IconClipboardCheck, IconCloud
 import { PhotoViewer } from '../../../../../components/PhotoViewer'
 import { PageBackground, Screen } from '../../../../../components/Screen'
 import { T } from '../../../../../components/T'
-import { Card, Field, PAGE_TABS_HEIGHT, PageTabs, PrimaryButton, SecondaryButton, Tap, type TabOption } from '../../../../../components/ui'
+import { Card, Field, Notice, PAGE_TABS_HEIGHT, PageTabs, PrimaryButton, SecondaryButton, Tap, type TabOption } from '../../../../../components/ui'
 import { api, ApiError, useApiGet } from '../../../../../lib/api'
 import {
   AMOUNT_FIELDS,
@@ -233,6 +233,11 @@ export default function ReviewDelivery() {
               </View>
 
               <View style={{ gap: 16, display: tab === 'bill' ? 'flex' : 'none' }}>
+                {delivery.photoUnclear ? (
+                  <Notice tone="warning">
+                    {"The supervisor couldn't get a clear photo of this bill. Check it closely, or flag it and ask for a new one."}
+                  </Notice>
+                ) : null}
                 <Card style={{ padding: 6 }}>
                   <Tap onPress={() => delivery.photoUrl && setViewerOpen(true)} accessibilityLabel="View bill photo" style={styles.photo}>
                     {delivery.photoUrl ? (

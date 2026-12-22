@@ -17,7 +17,7 @@ import {
 import { PhotoViewer } from '../../components/PhotoViewer'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { StatusBadge } from '../../components/StatusBadge'
-import { Card, Field, PageTabs, btnPrimary, btnSecondary, type TabOption } from '../../components/ui'
+import { Notice, Card, Field, PageTabs, btnPrimary, btnSecondary, type TabOption } from '../../components/ui'
 import { IconAlertTriangle, IconCamera, IconCheck, IconClipboardCheck, IconCloud } from '../../components/icons'
 import { api, ApiError, useApiGet } from '../../lib/api'
 import {
@@ -276,6 +276,11 @@ export function ReviewDelivery() {
         hidden={tab !== 'bill'}
       >
         <div className="contents desk:block desk:sticky desk:top-[140px]">
+        {delivery.photoUnclear && (
+          <Notice tone="warning" className="desk:mb-3">
+            The supervisor couldn&apos;t get a clear photo of this bill. Check it closely, or flag it and ask for a new one.
+          </Notice>
+        )}
         {desktop && delivery.photoUrl ? (
           <BillPhotoPanel pages={billPages(delivery)} onFullScreen={setViewerPage} footer={photoFooter} />
         ) : (

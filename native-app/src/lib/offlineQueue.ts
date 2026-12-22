@@ -29,6 +29,8 @@ export interface QueuedUploadDetails {
   sgst?: string
   igst?: string
   totalAmount?: string
+  /** "1" when it's sent although the photo is hard to read. */
+  photoUnclear?: string
   /** The photo reading the form was filled in from, if any (see readBill.ts). */
   ocrScanId?: number
 }
@@ -45,6 +47,7 @@ const OPTIONAL_DETAILS = [
   'sgst',
   'igst',
   'totalAmount',
+  'photoUnclear',
 ] as const
 type ExtraDetails = Partial<Pick<QueuedUploadDetails, (typeof OPTIONAL_DETAILS)[number] | 'ocrScanId'>> & {
   morePages?: MorePage[]

@@ -32,6 +32,8 @@ export interface BillFields {
   readDone: boolean
   readCount: number
   failedPages: number[]
+  /** Pages (0-based) kept although the photo check found them hard to read. Missing on older drafts. */
+  unclearPages?: number[]
   marks: Partial<Record<FieldKey, Mark>>
   readValues: Partial<Record<FieldKey, string>>
   lastFill: { values: Partial<Record<FieldKey, string>>; rows: string | null }

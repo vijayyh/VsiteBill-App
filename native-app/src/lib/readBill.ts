@@ -33,6 +33,8 @@ export interface BillReading {
   lowConfidence: number
   /** Pages (1-based) that couldn't be read: the fields cover the other pages only. */
   failedPages?: number[]
+  /** Next to no writing was found: the photo should be taken again. Missing from an older server. */
+  unreadable?: boolean
 }
 
 /**

@@ -5,19 +5,24 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { IconCamera, IconChevronRight, IconGallery } from '../../../../components/icons'
 import { Frost, FrostBackdrop, FrostScope } from '../../../../components/Frost'
+import { PhotoReview } from '../../../../components/PhotoReview'
 import { ProjectHero } from '../../../../components/projects'
 import { PageBackground, Screen } from '../../../../components/Screen'
 import { T } from '../../../../components/T'
 import { Tap } from '../../../../components/ui'
 import { useApiGet } from '../../../../lib/api'
+import { CameraOffError, photographBill, photosFrom } from '../../../../lib/billScanner'
+import type { Photo } from '../../../../lib/compressImage'
 import { deleteDraft, pickFor } from '../../../../lib/drafts'
 import { newBillId } from '../../../../lib/offlineQueue'
+import type { NewPhoto } from '../../../../lib/photoCheck'
 import { useSession } from '../../../../lib/session'
 import { accentShade, colors, edge, glass, glassStrong, line, navyGradient, radii, ring, surface } from '../../../../lib/theme'
 import type { Project } from '../../../../lib/types'
 
 // Same as the web app's "Add a bill" sheet (frontend/src/screens/supervisor/UploadOptions.tsx).
-// "Take a photo" opens the phone's own camera app; "Choose from gallery" the system photo picker.
+// "Take a photo" opens Google's document scanner (the phone's own camera app where there is none);
+// "Choose from gallery" the system photo picker. The photo is then cropped and checked (PhotoReview).
 export default function UploadOptions() {
   // draftId: the bill being retaken (from the form's Retake).
   const { projectId = '', draftId } = useLocalSearchParams<{ projectId: string; draftId?: string }>()
@@ -25,24 +30,26 @@ export default function UploadOptions() {
   const insets = useSafeAreaInsets()
   const { data, error } = useApiGet<{ project: Project }>(`/api/projects/${projectId}`)
   const [problem, setProblem] = useState<string | null>(null)
+  // The photo just taken: cropped and checked before it goes to the form.
+  const [picked, setPicked] = useState<{ photo: NewPhoto; from: 'camera' | 'gallery' } | null>(null)
 
   if (error) return <Redirect href="/supervisor" />
   const project = data?.project
   const close = () => (router.canGoBack() ? router.back() : router.replace(`/supervisor/projects/${projectId}`))
 
-  function openDetails(result: ImagePicker.ImagePickerResult) {
-    if (result.canceled || !result.assets[0]) return
-    const asset = result.assets[0]
+  function openForm(photo: Photo, unclear: boolean) {
+    setPicked(null)
     // Retaking: the new photo starts the bill again (until then the old one is kept).
     if (draftId) void deleteDraft(draftId).catch(() => {})
     router.push({
       pathname: '/supervisor/projects/[projectId]/details',
       params: {
         projectId,
-        uri: asset.uri,
-        width: String(asset.width),
-        height: String(asset.height),
-        fileName: asset.fileName ?? '',
+        uri: photo.uri,
+        width: String(photo.width),
+        height: String(photo.height),
+        fileName: photo.fileName ?? '',
+        unclear: unclear ? '1' : '',
         draftId: newBillId(),
       },
     })
@@ -50,21 +57,38 @@ export default function UploadOptions() {
 
   async function takePhoto() {
     setProblem(null)
-    const permission = await ImagePicker.requestCameraPermissionsAsync()
-    if (!permission.granted) {
-      setProblem('Camera access is off. Allow it in the phone’s settings to photograph bills.')
-      return
+    try {
+      const [photo] = await pickFor({ projectId, userId }, () => photographBill(1))
+      if (photo) setPicked({ photo, from: 'camera' })
+    } catch (error) {
+      setPicked(null) // the message is on the sheet
+      setProblem(
+        error instanceof CameraOffError
+          ? 'Camera access is off. Allow it in the phone’s settings to photograph bills.'
+          : "The camera didn't open. Try again.",
+      )
     }
-    openDetails(await pickFor({ projectId, userId }, () => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })))
   }
 
   async function choosePhoto() {
     setProblem(null)
-    openDetails(await pickFor({ projectId, userId }, () => ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 })))
+    const [photo] = photosFrom(
+      await pickFor({ projectId, userId }, () => ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 })),
+    )
+    if (photo) setPicked({ photo, from: 'gallery' })
   }
 
   return (
     <Screen>
+      {picked ? (
+        <PhotoReview
+          photo={picked.photo}
+          retakeLabel={picked.from === 'camera' ? 'Retake photo' : 'Choose another photo'}
+          onRetake={() => void (picked.from === 'camera' ? takePhoto() : choosePhoto())}
+          onUse={openForm}
+          onCancel={() => setPicked(null)}
+        />
+      ) : null}
       {/* The project screen, dimmed and slightly blurred behind the sheet. */}
       <FrostScope>
         <FrostBackdrop style={{ flex: 1 }}>
@@ -98,7 +122,7 @@ export default function UploadOptions() {
                   Take a photo
                 </T>
                 <T size={13} color="rgba(255,255,255,0.8)" style={{ marginTop: 1 }}>
-                  {"Opens the phone's camera"}
+                  {"Finds the bill's edges and crops it"}
                 </T>
               </View>
               <IconChevronRight size={18} stroke={colors.white} />

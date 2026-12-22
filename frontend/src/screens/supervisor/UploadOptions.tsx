@@ -1,5 +1,6 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { PhotoReview } from '../../components/PhotoReview'
 import { ProjectHero } from '../../components/ProjectHero'
 import { IconCamera, IconChevronRight, IconGallery } from '../../components/icons'
 import { useApiGet } from '../../lib/api'
@@ -20,14 +21,22 @@ export function UploadOptions() {
   const cameraInput = useRef<HTMLInputElement>(null)
   const galleryInput = useRef<HTMLInputElement>(null)
 
+  // The photo just taken: cropped and checked before it goes to the form.
+  const [picked, setPicked] = useState<{ file: File; from: 'camera' | 'gallery' } | null>(null)
+
   function onFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
-    if (!file) return
+    const from = e.target === cameraInput.current ? 'camera' : 'gallery'
+    e.target.value = '' // so the same photo can be chosen again
+    if (file) setPicked({ file, from })
+  }
+
+  function openForm(file: File, unclear: boolean) {
     // Retaking: the new photo starts the bill again (until then the old one is kept).
     if (draftId) void deleteDraft(draftId).catch(() => {})
     // The form takes this sheet's place, so back from the form returns to the project, as from
     // the phone's own camera; "Retake" on the form brings the sheet back.
-    navigate(`/supervisor/projects/${projectId}/details`, { state: { file, fromProject, draftId: crypto.randomUUID() }, replace: true })
+    navigate(`/supervisor/projects/${projectId}/details`, { state: { file, unclear, fromProject, draftId: crypto.randomUUID() }, replace: true })
   }
 
   if (projectError) return <Navigate to="/supervisor" replace />
@@ -35,6 +44,15 @@ export function UploadOptions() {
 
   return (
     <div className="relative flex flex-col flex-grow text-ink">
+      {picked && (
+        <PhotoReview
+          file={picked.file}
+          retakeLabel={picked.from === 'camera' ? 'Retake photo' : 'Choose another photo'}
+          onRetake={() => (picked.from === 'camera' ? cameraInput : galleryInput).current?.click()}
+          onUse={openForm}
+          onCancel={() => setPicked(null)}
+        />
+      )}
       {/* The project screen, dimmed behind the sheet. */}
       <div aria-hidden className="pointer-events-none">
         <ProjectHero backTo={projectPath} code={project?.code} name={project?.name} accent={project?.accent} />

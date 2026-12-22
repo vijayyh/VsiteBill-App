@@ -16,6 +16,9 @@ bp = Blueprint("ocr", __name__, url_prefix="/api/ocr")
 # into a new month that Google still bills to the old one.
 GOOGLE_MONTH_OFFSET = timedelta(hours=-8)
 
+# Even a small handwritten slip has more words than this.
+MIN_WORDS = 5
+
 
 @bp.get("/status")
 @login_required
@@ -74,6 +77,8 @@ def read_bill():
             "lowConfidence": ocr.LOW_CONFIDENCE,
             # Pages that couldn't be read (1-based): the fields cover the other pages only.
             "failedPages": failed_pages,
+            # Next to no writing found on any page: the photo itself is no good, take it again.
+            "unreadable": len((reading.text or "").split()) < MIN_WORDS,
         }
     )
 

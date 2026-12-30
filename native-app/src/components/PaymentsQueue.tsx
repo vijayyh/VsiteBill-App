@@ -47,10 +47,10 @@ export function PaymentsQueue({ header, bottomSpace }: { header: ReactNode; bott
     COMPLETED: payments.filter((p) => p.paid),
   }
   const tabs: TabOption<Tab>[] = [
-    { key: 'PENDING', label: 'Pending', count: lists.PENDING.length },
-    { key: 'DUE_SOON', label: 'Due soon', count: lists.DUE_SOON.length, dot: '#f97316' },
-    { key: 'PAST_DUE', label: 'Past due', count: lists.PAST_DUE.length, dot: '#dc2626' },
-    { key: 'COMPLETED', label: 'Completed', count: lists.COMPLETED.length, dot: colors.successText },
+    { key: 'PENDING', label: 'Pending', count: data ? lists.PENDING.length : undefined },
+    { key: 'DUE_SOON', label: 'Due soon', count: data ? lists.DUE_SOON.length : undefined, dot: '#f97316' },
+    { key: 'PAST_DUE', label: 'Past due', count: data ? lists.PAST_DUE.length : undefined, dot: '#dc2626' },
+    { key: 'COMPLETED', label: 'Completed', count: data ? lists.COMPLETED.length : undefined, dot: colors.successText },
   ]
   const q = query.trim().toLowerCase()
   const visible = lists[tab].filter(

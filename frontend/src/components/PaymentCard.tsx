@@ -21,6 +21,9 @@ import type { Delivery, PaymentSheetStatus } from '../lib/types'
 const box =
   'w-full rounded-[12px] glass-strong px-3 py-2.5 text-[15px] text-ink placeholder:text-ink-faint outline-solid outline-0 outline-transparent focus:outline-2 focus:outline-accent/40'
 
+/** The server gave no readable answer: it may or may not have added the bill before it stopped. */
+const noAnswer = (err: unknown) => !(err instanceof ApiError) || err.message.startsWith('Request failed')
+
 /**
  * The review screen's Payment tab. Approving a matched bill for payment makes it a row in the
  * payment sheet the payment manager pays from. Once approved, the card shows its Pay ID and what's
@@ -183,7 +186,10 @@ export function PaymentCard({
       })
       onApproved()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not reach the server. Try again.')
+      if (noAnswer(err)) {
+        setError('The server didn’t answer. Wait a minute, then tap again if this bill still isn’t added. It won’t be added twice.')
+        onApproved() // looks the bill up again: if it was added after all, the card says so
+      } else setError((err as ApiError).message)
     } finally {
       sending.current = false
       setSaving(false)

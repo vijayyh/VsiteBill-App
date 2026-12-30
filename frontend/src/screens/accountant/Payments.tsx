@@ -41,10 +41,10 @@ export function PaymentsQueue() {
     COMPLETED: payments.filter((p) => p.paid),
   }
   const tabs: TabOption<Tab>[] = [
-    { key: 'PENDING', label: 'Pending', count: lists.PENDING.length },
-    { key: 'DUE_SOON', label: 'Due soon', count: lists.DUE_SOON.length, dot: 'bg-orange-500' },
-    { key: 'PAST_DUE', label: 'Past due', count: lists.PAST_DUE.length, dot: 'bg-red-600' },
-    { key: 'COMPLETED', label: 'Completed', count: lists.COMPLETED.length, dot: 'bg-success-text' },
+    { key: 'PENDING', label: 'Pending', count: data ? lists.PENDING.length : undefined },
+    { key: 'DUE_SOON', label: 'Due soon', count: data ? lists.DUE_SOON.length : undefined, dot: 'bg-orange-500' },
+    { key: 'PAST_DUE', label: 'Past due', count: data ? lists.PAST_DUE.length : undefined, dot: 'bg-red-600' },
+    { key: 'COMPLETED', label: 'Completed', count: data ? lists.COMPLETED.length : undefined, dot: 'bg-success-text' },
   ]
 
   const q = query.trim().toLowerCase()

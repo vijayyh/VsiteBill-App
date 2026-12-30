@@ -214,14 +214,14 @@ export default function AdminOverviewScreen() {
       <View style={styles.tiles}>
         <Tile
           onPress={() => router.navigate('/admin/users')}
-          value={(counts?.userCounts.supervisor ?? 0) + (counts?.userCounts.accountant ?? 0)}
-          label={`Users (${counts?.userCounts.supervisor ?? 0} supervisor, ${counts?.userCounts.accountant ?? 0} accountant)`}
+          value={counts ? counts.userCounts.supervisor + counts.userCounts.accountant : '–'}
+          label={counts ? `Users (${counts.userCounts.supervisor} supervisor, ${counts.userCounts.accountant} accountant)` : 'Users'}
         />
         <Tile onPress={() => router.navigate('/admin/projects')} value={counts?.projectCount ?? '–'} label="Projects" />
         <Tile onPress={() => router.navigate('/admin/deliveries')} value={counts?.deliveryCount ?? '–'} label="Bills logged" />
         <Tile
           onPress={() => scroll.current?.scrollTo({ y: notificationsY, animated: true })}
-          value={counts?.pendingPasswordResets ?? 0}
+          value={counts?.pendingPasswordResets ?? '–'}
           label="Password resets pending"
           warn
         />
@@ -231,7 +231,7 @@ export default function AdminOverviewScreen() {
         <SectionLabel>Notifications</SectionLabel>
       </View>
 
-      {pending.length === 0 ? (
+      {resets.data && pending.length === 0 ? (
         <T size={15} lh={20 / 14} color={colors.inkMuted}>
           {"No pending requests — you're all caught up."}
         </T>

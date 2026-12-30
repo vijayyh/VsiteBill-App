@@ -1,11 +1,14 @@
+import json
 import re
 
 import pytest
+import requests
+from google.auth.exceptions import RefreshError
 from sqlalchemy.orm import Session
 
 from siteverify import drive, payment_sheet
 from siteverify.extensions import db
-from siteverify.models import GoogleDriveAccount, PaymentApproval, PaymentSheet
+from siteverify.models import Delivery, GoogleDriveAccount, PaymentApproval, PaymentSheet
 from test_deliveries import upload_bill
 
 HEADINGS = [
@@ -44,7 +47,27 @@ class FakeSheet:
         return number
 
     def update(self, spreadsheet_id, cells):
-        self.formulas.update(cells)
+        for cell, value in cells.items():
+            self.formulas[cell] = value
+            if str(value).startswith("=") and "HYPERLINK" not in str(value):
+                continue
+            letter, number = re.search(r"!([A-Z]+)(\d+)$", cell).groups()
+            row, index = self.rows[int(number)], ord(letter) - ord("A")
+            row.extend([None] * (index + 1 - len(row)))
+            row[index] = value
+
+    def batch_get(self, spreadsheet_id, ranges, formulas=False):
+        found = []
+        for cell_range in ranges:
+            whole_row = re.search(r"!(\d+):(\d+)$", cell_range)
+            if whole_row:
+                found.append([self.rows.get(int(whole_row.group(1)), [])])
+                continue
+            letter, first = re.search(r"!([A-Z]+)(\d+):[A-Z]+$", cell_range).groups()
+            index = ord(letter) - ord("A")
+            values = [row[index] if index < len(row) else None for n, row in sorted(self.rows.items()) if n >= int(first)]
+            found.append([[value] if value not in (None, "") else [] for value in values])
+        return found
 
     def clear(self, spreadsheet_id, ranges):
         for cell in ranges:
@@ -73,6 +96,7 @@ def sheet(app, monkeypatch):
     fake = FakeSheet()
     monkeypatch.setattr(payment_sheet, "_metadata", fake.metadata)
     monkeypatch.setattr(payment_sheet, "_read", fake.read)
+    monkeypatch.setattr(payment_sheet, "_batch_get", fake.batch_get)
     monkeypatch.setattr(payment_sheet, "_append", fake.append)
     monkeypatch.setattr(payment_sheet, "_update", fake.update)
     monkeypatch.setattr(payment_sheet, "_clear", fake.clear)
@@ -307,6 +331,49 @@ def test_if_saving_fails_after_the_row_is_written_the_row_is_taken_out(app, clie
     assert approve(client, login, bill).get_json()["delivery"]["payment"]["payId"] == "PAY-0001"
 
 
+def bill_rows(sheet):
+    return [sheet.rows[n] for n in sorted(sheet.rows) if n > 3 and any(sheet.rows[n])]
+
+
+def test_a_row_left_by_a_try_that_stopped_halfway_is_used_again(app, client, login, sheet, monkeypatch):
+    connect(client, login)
+    other = matched_bill(client, login)
+    bill = matched_bill(client, login)
+
+    # The server stops right after writing the row: nothing is saved, nothing is tidied up.
+    class ServerStopped(BaseException):
+        pass
+
+    def stops(sheet_id, cells):
+        raise ServerStopped
+
+    monkeypatch.setattr(payment_sheet, "_update", stops)
+    with pytest.raises(ServerStopped):
+        approve(client, login, bill)
+    monkeypatch.setattr(payment_sheet, "_update", sheet.update)
+    assert [row[0] for row in bill_rows(sheet)] == ["PAY-0001"]
+
+    # Another bill is approved meanwhile, and the payment manager has looked at the first one.
+    assert approve(client, login, other).get_json()["delivery"]["payment"]["payId"] == "PAY-0002"
+    sheet.rows[4][12] = "On hold"
+
+    payment = approve(client, login, bill, {**APPROVAL, "category": "Labour"}).get_json()["delivery"]["payment"]
+    assert (payment["payId"], payment["sheetRow"]) == ("PAY-0001", 4)
+    assert [row[0] for row in bill_rows(sheet)] == ["PAY-0001", "PAY-0002"]
+    assert sheet.rows[4][3] == "'Labour" and sheet.rows[4][12] == "On hold"  # ours written again, theirs kept
+    assert "'Sheet1'!K4" in sheet.formulas
+    with app.app_context():
+        assert PaymentSheet.query.one().next_pay_number == 3
+
+
+def test_an_approved_bills_row_is_never_taken_for_a_leftover(app, client, login, sheet):
+    connect(client, login)
+    bill = matched_bill(client, login)
+    approve(client, login, bill)
+    with app.app_context():
+        assert payment_sheet.leftover_row(PaymentSheet.query.one(), db.session.get(Delivery, bill["id"])) is None
+
+
 def test_only_matched_bills_with_a_total_can_be_approved(client, login, sheet):
     connect(client, login)
     pending = upload_bill(client, login("supervisor")).get_json()["delivery"]
@@ -367,15 +434,76 @@ def test_admins_can_approve_too(client, login, sheet):
     assert approve(client, login, matched_bill(client, login), role="admin").status_code == 200
 
 
-def test_a_google_sign_in_that_stopped_working_says_so(app, sheet):
-    from google.auth.exceptions import RefreshError
+class FakeGoogle:
+    """Stands in for the signed-in connection to Google; answers every request the same way."""
 
-    class Request:
-        def execute(self):
-            raise RefreshError("invalid_grant")
+    def __init__(self, status=200, body=None, error=None):
+        self.status, self.body, self.error, self.sent = status, body or {}, error, []
 
-    with app.app_context(), pytest.raises(payment_sheet.SheetError, match="no longer works"):
-        payment_sheet._call(Request())
+    def request(self, method, url, timeout=None, **kwargs):
+        self.sent.append((method, url, timeout, kwargs))
+        if self.error:
+            raise self.error
+        res = requests.Response()
+        res.status_code, res._content = self.status, json.dumps(self.body).encode()
+        return res
+
+
+@pytest.mark.parametrize(
+    "google, says",
+    [
+        (FakeGoogle(error=RefreshError("invalid_grant")), "no longer works"),
+        (FakeGoogle(error=requests.Timeout()), "Couldn't reach Google Sheets"),
+        (FakeGoogle(status=403), "Share it with that account"),
+        (FakeGoogle(status=404), "wasn't found"),
+        (FakeGoogle(status=500), "didn't respond properly"),
+    ],
+)
+def test_problems_with_google_are_explained(app, sheet, monkeypatch, google, says):
+    monkeypatch.setattr(drive, "google_session", lambda account: google)
+    with app.app_context(), pytest.raises(payment_sheet.SheetError, match=says):
+        payment_sheet._call("GET", "sheet1")
+
+
+def test_what_is_sent_to_google_sheets(app, monkeypatch):
+    """The requests themselves (every other test replaces these small functions)."""
+    google = FakeGoogle(body={"updates": {"updatedRange": "'Real'!A9:P9"}, "values": [["PAY-0001"]], "valueRanges": [{"values": [["a"]]}, {}]})
+    monkeypatch.setattr(drive, "google_session", lambda account: google)
+    with app.app_context():
+        db.session.add(GoogleDriveAccount(email="a@example.com", refresh_token="t", scopes=payment_sheet.SHEETS_SCOPE, connected_by_id=3))
+        db.session.commit()
+        assert payment_sheet._read("S", "'Real'!A4:A") == [["PAY-0001"]]
+        assert payment_sheet._batch_get("S", ["'Real'!A4:A", "'Real'!N4:N"], formulas=True) == [[["a"]], []]
+        assert payment_sheet._append("S", "'Real'!A3:P", ["PAY-0002", None]) == 9
+        payment_sheet._update("S", {"'Real'!K9": "=G9"})
+        payment_sheet._clear("S", ["'Real'!A9"])
+        payment_sheet._batch("S", [{"x": 1}])
+        payment_sheet._metadata("S")
+    base = "https://sheets.googleapis.com/v4/spreadsheets/S"
+    assert [(method, url) for method, url, _, _ in google.sent] == [
+        ("GET", f"{base}/values/%27Real%27%21A4%3AA"),
+        ("GET", f"{base}/values:batchGet"),
+        ("POST", f"{base}/values/%27Real%27%21A3%3AP:append"),
+        ("POST", f"{base}/values:batchUpdate"),
+        ("POST", f"{base}/values:batchClear"),
+        ("POST", f"{base}:batchUpdate"),
+        ("GET", base),
+    ]
+    assert google.sent[1][3]["params"] == {"ranges": ["'Real'!A4:A", "'Real'!N4:N"], "valueRenderOption": "FORMULA"}
+    assert google.sent[2][3]["params"] == {"valueInputOption": "USER_ENTERED", "insertDataOption": "OVERWRITE"}
+    assert google.sent[2][3]["json"] == {"values": [["PAY-0002", None]]}
+    assert google.sent[3][3]["json"] == {"valueInputOption": "USER_ENTERED", "data": [{"range": "'Real'!K9", "values": [["=G9"]]}]}
+    assert all(timeout for _, _, timeout, _ in google.sent)  # never waits for Google for ever
+
+
+def test_one_request_signs_in_to_google_once(app):
+    with app.app_context():
+        account = GoogleDriveAccount(email="a@example.com", refresh_token="t", connected_by_id=3)
+        assert drive.google_session(account) is drive.google_session(account)
+        assert drive.google_session(account).credentials is drive.credentials(account)
+        first = drive.credentials(account)
+        account.refresh_token = "connected again"
+        assert drive.credentials(account) is not first and drive.google_session(account).credentials is not first
 
 
 def test_connecting_google_records_the_permissions_and_allows_a_slow_clock(app, monkeypatch):

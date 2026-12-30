@@ -12,19 +12,20 @@ title rows above the table and the columns in any order.
 
 import re
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 
 from flask import current_app
 from google.auth.exceptions import RefreshError
-from googleapiclient.discovery import build
-from googleapiclient.errors import HttpError
 
 from . import drive
 from .access import DEMO_PROJECT_IDS
 from .bills import PRIORITY_LABELS  # Urgent, This Week, This Month, Later
 from .extensions import db
-from .models import DUE_SOON_DAYS, URGENT_DAYS, Delivery, PaymentSheet
+from .models import DUE_SOON_DAYS, URGENT_DAYS, Delivery, PaymentApproval, PaymentSheet
 
 SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
+SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets"
+GOOGLE_TIMEOUT = 30  # seconds without an answer
 
 # The headings the app reads or writes (matched case-insensitively, ignoring symbols like "⚠").
 PAY_ID = "pay id"
@@ -105,28 +106,24 @@ def _letter(index):
 # ── Google calls (small, so tests can replace them) ─────────────────────────────────────────────
 
 
-def _service():
+def _call(method, spreadsheet_id, path="", **kwargs):
+    """One request to the Google Sheets API; returns its answer.
+
+    Plain requests on purpose, not googleapiclient: building its Sheets client takes about 50 MB and
+    0.5 s of CPU, and approving one bill built it six times. On Render's free server (512 MB, a
+    fraction of a CPU) that made every screen unreachable while a bill was being approved."""
     account = drive.get_account()
     if account is None:
         raise SheetError("Connect a Google account first (Admin → Google Drive)")
     if not account.has_scope(SHEETS_SCOPE):
         raise SheetError("Connect Google again to allow the payment sheet (Admin → Google Drive → Reconnect)")
-    return build("sheets", "v4", credentials=drive.credentials(account), cache_discovery=False)
-
-
-def _call(request):
-    account = drive.get_account()
-    who = account.email if account else "the connected Google account"
+    who = account.email
     try:
-        return request.execute()
-    except HttpError as e:
-        status = getattr(e.resp, "status", 0)
-        if status == 403:
-            raise SheetError(f"{who} can't edit this sheet. Share it with that account as an editor.") from None
-        if status == 404:
-            raise SheetError("That sheet wasn't found. Check the link.") from None
-        current_app.logger.exception("Google Sheets request failed")
-        raise SheetError("Google Sheets didn't respond properly. Try again in a minute.") from None
+        res = drive.google_session(account).request(
+            method, f"{SHEETS_API}/{quote(spreadsheet_id, safe='')}{path}", timeout=GOOGLE_TIMEOUT, **kwargs
+        )
+        if res.ok:
+            return res.json()
     except RefreshError:
         # The connection was revoked, expired, or the server's Google keys changed.
         current_app.logger.exception("Google sign-in for the payment sheet failed")
@@ -134,13 +131,17 @@ def _call(request):
     except Exception:
         current_app.logger.exception("Google Sheets request failed")
         raise SheetError("Couldn't reach Google Sheets. Try again in a minute.") from None
+    if res.status_code == 403:
+        raise SheetError(f"{who} can't edit this sheet. Share it with that account as an editor.")
+    if res.status_code == 404:
+        raise SheetError("That sheet wasn't found. Check the link.")
+    current_app.logger.error("Google Sheets answered %s: %s", res.status_code, res.text[:500])
+    raise SheetError("Google Sheets didn't respond properly. Try again in a minute.")
 
 
 def _conditional_formats(spreadsheet_id, gid):
     """The colour rules already on the tab."""
-    meta = _call(
-        _service().spreadsheets().get(spreadsheetId=spreadsheet_id, fields="sheets(properties.sheetId,conditionalFormats)")
-    )
+    meta = _call("GET", spreadsheet_id, params={"fields": "sheets(properties.sheetId,conditionalFormats)"})
     for tab in meta.get("sheets", []):
         if tab.get("properties", {}).get("sheetId") == gid:
             return tab.get("conditionalFormats", [])
@@ -148,36 +149,33 @@ def _conditional_formats(spreadsheet_id, gid):
 
 
 def _batch(spreadsheet_id, requests):
-    _call(_service().spreadsheets().batchUpdate(spreadsheetId=spreadsheet_id, body={"requests": requests}))
+    _call("POST", spreadsheet_id, ":batchUpdate", json={"requests": requests})
 
 
 def _metadata(spreadsheet_id):
-    return _call(_service().spreadsheets().get(spreadsheetId=spreadsheet_id, fields="properties.title,sheets.properties"))
+    return _call("GET", spreadsheet_id, params={"fields": "properties.title,sheets.properties"})
 
 
 def _read(spreadsheet_id, cell_range):
-    return _call(_service().spreadsheets().values().get(spreadsheetId=spreadsheet_id, range=cell_range)).get("values", [])
+    return _call("GET", spreadsheet_id, f"/values/{quote(cell_range, safe='')}").get("values", [])
 
 
-def _batch_get(spreadsheet_id, ranges):
-    """Several ranges in one request: a list of each range's rows."""
-    result = _call(_service().spreadsheets().values().batchGet(spreadsheetId=spreadsheet_id, ranges=ranges))
+def _batch_get(spreadsheet_id, ranges, formulas=False):
+    """Several ranges in one request: a list of each range's rows (with formulas: as typed, not what
+    they work out to)."""
+    params = {"ranges": ranges, "valueRenderOption": "FORMULA" if formulas else "FORMATTED_VALUE"}
+    result = _call("GET", spreadsheet_id, "/values:batchGet", params=params)
     return [vr.get("values", []) for vr in result.get("valueRanges", [])]
 
 
 def _append(spreadsheet_id, cell_range, row):
     """Writes the row into the first empty row under the table; returns the row number used."""
     result = _call(
-        _service()
-        .spreadsheets()
-        .values()
-        .append(
-            spreadsheetId=spreadsheet_id,
-            range=cell_range,
-            valueInputOption="USER_ENTERED",
-            insertDataOption="OVERWRITE",
-            body={"values": [row]},
-        )
+        "POST",
+        spreadsheet_id,
+        f"/values/{quote(cell_range, safe='')}:append",
+        params={"valueInputOption": "USER_ENTERED", "insertDataOption": "OVERWRITE"},
+        json={"values": [row]},
     )
     updated = result.get("updates", {}).get("updatedRange", "")
     match = re.search(r"![A-Z]+(\d+)", updated)
@@ -186,18 +184,13 @@ def _append(spreadsheet_id, cell_range, row):
 
 def _clear(spreadsheet_id, ranges):
     """Blanks cells: ["'Sheet1'!A7", …]."""
-    _call(_service().spreadsheets().values().batchClear(spreadsheetId=spreadsheet_id, body={"ranges": ranges}))
+    _call("POST", spreadsheet_id, "/values:batchClear", json={"ranges": ranges})
 
 
 def _update(spreadsheet_id, cells):
-    """Sets formulas: {"K7": "=G7-H7", …}."""
+    """Sets cells: {"K7": "=G7-H7", …}."""
     data = [{"range": cell, "values": [[value]]} for cell, value in cells.items()]
-    _call(
-        _service()
-        .spreadsheets()
-        .values()
-        .batchUpdate(spreadsheetId=spreadsheet_id, body={"valueInputOption": "USER_ENTERED", "data": data})
-    )
+    _call("POST", spreadsheet_id, "/values:batchUpdate", json={"valueInputOption": "USER_ENTERED", "data": data})
 
 
 # ── Connecting the sheet ────────────────────────────────────────────────────────────────────────
@@ -453,6 +446,25 @@ def next_pay_number(sheet: PaymentSheet) -> int:
     return max([sheet.next_pay_number, *(n + 1 for n in used)])
 
 
+def leftover_row(sheet: PaymentSheet, delivery: Delivery):
+    """(row number, Pay ID's number) of a row this bill already has from an approval that stopped
+    before it was saved (the server restarted, or Google's answer never came), or None. Found by the
+    bill's own Drive link, with a Pay ID no approval has. Approving again writes over that row, so the
+    bill is never in the sheet twice."""
+    if not delivery.drive_web_view_link or VIEW_INVOICES not in sheet.columns:
+        return None
+    quoted = _quote(_tab_for(sheet, delivery.project_id in DEMO_PROJECT_IDS))
+    first = sheet.header_row + 1
+    ranges = [f"{quoted}!{_letter(sheet.columns[name])}{first}:{_letter(sheet.columns[name])}" for name in (PAY_ID, VIEW_INVOICES)]
+    pay_ids, links = _batch_get(sheet.spreadsheet_id, ranges, formulas=True)
+    for i, (pay_id, link) in enumerate(zip(pay_ids, links)):
+        match = re.match(r"PAY-(\d+)$", str(pay_id[0])) if pay_id else None
+        if match and link and f'"{delivery.drive_web_view_link}"' in str(link[0]):
+            if PaymentApproval.query.filter_by(pay_id=pay_id[0]).first() is None:
+                return first + i, int(match.group(1))
+    return None
+
+
 def clear_row(sheet: PaymentSheet, number: int, demo: bool = False):
     """Blanks the cells the app wrote in a row, for an approval that failed after writing it (the
     payment manager's columns are left alone)."""
@@ -461,8 +473,9 @@ def clear_row(sheet: PaymentSheet, number: int, demo: bool = False):
     _clear(sheet.spreadsheet_id, [f"{quoted}!{_letter(index)}{number}" for index in sorted(ours)])
 
 
-def add_bill(delivery: Delivery, approval):
-    """Writes the bill's row; returns its row number (None if Google didn't say)."""
+def add_bill(delivery: Delivery, approval, number=None):
+    """Writes the bill's row; returns its row number (None if Google didn't say). `number`: write over
+    this row (see leftover_row) instead of adding one."""
     sheet = get_sheet()
     if sheet is None:
         raise SheetError("The payment sheet isn't connected yet. Ask an admin to connect it.")
@@ -495,6 +508,10 @@ def add_bill(delivery: Delivery, approval):
 
     quoted = _quote(_tab_for(sheet, delivery.project_id in DEMO_PROJECT_IDS))
     first, last = _letter(0), _letter(width - 1)
+    if number:
+        cells = {f"{quoted}!{_letter(i)}{number}": value for i, value in enumerate(row) if value is not None}
+        _update(sheet.spreadsheet_id, {**cells, **_formulas(sheet, quoted, number)})
+        return number
     number = _append(sheet.spreadsheet_id, f"{quoted}!{first}{sheet.header_row}:{last}", row)
     if number:
         try:

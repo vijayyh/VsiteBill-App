@@ -24,8 +24,9 @@ from datetime import datetime, timezone
 # a scope-mismatch error even though the authorization is perfectly valid.
 os.environ.setdefault("OAUTHLIB_RELAX_TOKEN_SCOPE", "1")
 
-from flask import current_app
+from flask import current_app, g
 from google.auth.transport import requests as google_requests
+from google.auth.transport.requests import AuthorizedSession
 from google.oauth2 import id_token as google_id_token
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
@@ -155,8 +156,12 @@ def disconnect() -> None:
 
 
 def credentials(account: GoogleDriveAccount) -> Credentials:
-    """Credentials for calling Google as the connected account (Drive here, Sheets in payment_sheet.py)."""
-    return Credentials(
+    """Credentials for calling Google as the connected account (Drive here, Sheets in payment_sheet.py).
+    Kept for the rest of the request, so Google is asked for an access token once, not for every call."""
+    kept = g.get("google_credentials")
+    if kept is not None and kept.refresh_token == account.refresh_token:
+        return kept
+    g.google_credentials = Credentials(
         token=None,
         refresh_token=account.refresh_token,
         token_uri="https://oauth2.googleapis.com/token",
@@ -167,6 +172,16 @@ def credentials(account: GoogleDriveAccount) -> Credentials:
         # them on refresh makes Google reject the request with "invalid_scope"
         # if it doesn't match exactly (e.g. right after adding a new scope).
     )
+    return g.google_credentials
+
+
+def google_session(account: GoogleDriveAccount) -> AuthorizedSession:
+    """One signed-in connection to Google's APIs, kept for the rest of the request."""
+    creds = credentials(account)
+    kept = g.get("google_session")
+    if kept is None or kept.credentials is not creds:
+        kept = g.google_session = AuthorizedSession(creds)
+    return kept
 
 
 def _service():

@@ -80,17 +80,19 @@ export function ProjectGallery() {
   if (projectError) return <Navigate to="/accountant" replace />
   const project = projectData?.project
   const deliveries = deliveriesData?.deliveries ?? []
+  // Not fetched yet: no numbers, rather than zeros.
+  const known = !!deliveriesData
   const projectFolderUrl = drive?.projectFolderUrls?.[projectId]
 
   const countOf = (status: DeliveryStatus) => deliveries.filter((d) => d.status === status).length
   const visible = filter === 'ALL' ? deliveries : deliveries.filter((d) => d.status === filter)
 
   const tabs: TabOption<Filter>[] = [
-    { key: 'ALL', label: 'All bills', count: deliveries.length },
+    { key: 'ALL', label: 'All bills', count: known ? deliveries.length : undefined },
     ...(['PENDING', 'REVIEW', 'MATCHED'] as const).map((status) => ({
       key: status,
       label: STATUS_META[status].label,
-      count: countOf(status),
+      count: known ? countOf(status) : undefined,
       dot: STATUS_META[status].dot,
     })),
   ]
@@ -117,9 +119,9 @@ export function ProjectGallery() {
           )
         }
         stats={[
-          { value: countOf('PENDING'), label: STATUS_META.PENDING.label },
-          { value: countOf('REVIEW'), label: STATUS_META.REVIEW.label },
-          { value: countOf('MATCHED'), label: STATUS_META.MATCHED.label },
+          { value: known ? countOf('PENDING') : '–', label: STATUS_META.PENDING.label },
+          { value: known ? countOf('REVIEW') : '–', label: STATUS_META.REVIEW.label },
+          { value: known ? countOf('MATCHED') : '–', label: STATUS_META.MATCHED.label },
         ]}
       />
 
@@ -129,7 +131,7 @@ export function ProjectGallery() {
 
       <div className="px-5 pt-3 pb-8 stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:items-start">
         {loading && <div className="text-[15px] text-ink-muted text-center mt-4 desk:col-span-2">Loading bills…</div>}
-        {!loading && visible.length === 0 && (
+        {known && visible.length === 0 && (
           <EmptyState icon={IconBill} title={EMPTY[filter].title} body={EMPTY[filter].body} />
         )}
         {visible.map((delivery) => (

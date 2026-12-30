@@ -193,6 +193,11 @@ export default function AdminProjects() {
         </View>
       )}
 
+      {!data ? (
+        <T size={15} color={colors.inkMuted}>
+          Loading projects…
+        </T>
+      ) : null}
       <View style={{ gap: 10 }}>
         {(data?.projects ?? []).map((project) => (
           <ProjectRow key={`${project.id}-${project.name}-${project.accent}`} project={project} onSaved={refetch} />

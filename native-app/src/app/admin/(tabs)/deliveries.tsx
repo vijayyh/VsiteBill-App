@@ -31,11 +31,11 @@ export default function AdminDeliveries() {
       (!q || [b.vendor, b.item, b.poNumber ?? '', b.project.code, b.project.name, b.uploadedBy ?? ''].some((s) => s.toLowerCase().includes(q))),
   )
   const tabs: TabOption<Filter>[] = [
-    { key: 'ALL', label: 'All', count: bills.length },
+    { key: 'ALL', label: 'All', count: data ? bills.length : undefined },
     ...(['PENDING', 'REVIEW', 'MATCHED'] as const).map((s) => ({
       key: s,
       label: STATUS_META[s].label,
-      count: bills.filter((b) => b.status === s).length,
+      count: data ? bills.filter((b) => b.status === s).length : undefined,
       dot: STATUS_META[s].dot,
     })),
   ]
@@ -53,7 +53,7 @@ export default function AdminDeliveries() {
             Loading bills…
           </T>
         ) : null}
-        {!loading && visible.length === 0 ? <EmptyState icon={IconBill} title={q ? 'No bills match your search' : 'No bills here yet'} /> : null}
+        {data && visible.length === 0 ? <EmptyState icon={IconBill} title={q ? 'No bills match your search' : 'No bills here yet'} /> : null}
         {visible.map((bill) => (
           <View key={bill.id} style={[glass, styles.card]}>
             <Tap onPress={() => bill.photoUrl && setViewerSrc(billPages(bill))} accessibilityLabel="View bill photo" style={styles.thumb}>

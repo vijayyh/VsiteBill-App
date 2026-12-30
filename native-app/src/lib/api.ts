@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { clearSaved, forgetSaved, readSaved, savable, writeSaved } from './savedProjects'
+import { setUnreachable } from './serverStatus'
 
 // Same API client as the web app (frontend/src/lib/api.ts). Differences: the token lives in the
 // phone's encrypted secure storage instead of localStorage, and the server address is fixed at
@@ -118,7 +119,8 @@ export function retryDelay(attempt: number): number {
 }
 
 // Same as the web's hook: a fetch that fails for want of the server is tried again by itself, and the
-// project list is kept on the phone (savedProjects.ts), so it still shows with no signal.
+// project list is kept on the phone (savedProjects.ts), so it still shows with no signal. While it tries
+// it stays `loading` and ServerNotice says so; `error` means the server answered no.
 export function useApiGet<T>(path: string | null) {
   const [data, setData] = useState<T | null>(() => readSaved<T>(path))
   const [loading, setLoading] = useState(path !== null && data === null)
@@ -128,6 +130,7 @@ export function useApiGet<T>(path: string | null) {
   const attempt = useRef(0)
   const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [retries, setRetries] = useState(0)
+  const [request] = useState(() => ({})) // stands for this request in serverStatus
 
   const load = useCallback(
     async (mode: 'initial' | 'refresh' | 'silent') => {
@@ -137,36 +140,47 @@ export function useApiGet<T>(path: string | null) {
       // A saved copy is already on screen: refresh it quietly.
       if (mode === 'initial' && !readSaved(path)) setLoading(true)
       if (mode === 'refresh') setRefreshing(true)
+      let stillTrying = false
       try {
         const result = await api.get<T>(path)
         if (call === latest.current) {
           attempt.current = 0
+          setUnreachable(request, false)
           setData(result)
           setError(null)
           if (savable(path)) writeSaved(path, result)
         }
       } catch (err) {
         if (call === latest.current) {
+          const passing = isPassingFailure(err) || (err instanceof ApiError && err.status >= 500)
+          setUnreachable(request, passing)
           // The server says no (removed from the project, say): the saved copy is out of date.
           if (err instanceof ApiError && [401, 403, 404].includes(err.status)) forgetSaved(path)
           const saved = readSaved<T>(path)
           if (saved) setData((shown) => shown ?? saved)
+          else if (passing) stillTrying = true
           else setError(err instanceof Error ? err.message : 'Something went wrong')
-          if (isPassingFailure(err)) {
+          if (passing) {
             retry.current = setTimeout(() => setRetries((n) => n + 1), retryDelay(attempt.current++))
           }
         }
       } finally {
         if (call === latest.current) {
-          setLoading(false)
+          if (!stillTrying) setLoading(false)
           setRefreshing(false)
         }
       }
     },
-    [path],
+    [path, request],
   )
 
-  useEffect(() => () => clearTimeout(retry.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(retry.current)
+      setUnreachable(request, false)
+    },
+    [request],
+  )
   useEffect(() => {
     // A retry after a failed fetch (see the catch above): reload quietly, keeping what's shown.
     // eslint-disable-next-line react-hooks/set-state-in-effect

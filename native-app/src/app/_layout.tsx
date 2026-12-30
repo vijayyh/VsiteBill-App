@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { CrashCard } from '../components/CrashCard'
 import { StatusBand } from '../components/Screen'
+import { ServerNotice } from '../components/ServerNotice'
 import { SplashIntro } from '../components/SplashIntro'
 import { followPhoneTheme, quickRestart } from '../lib/appearance'
 import { markIntroDone } from '../lib/flags'
@@ -79,6 +80,7 @@ function App({ fontsLoaded }: { fontsLoaded: boolean }) {
     <View style={{ flex: 1, backgroundColor: colors.pageTop }}>
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
       <StatusBand />
+      <ServerNotice />
       {intro ? <SplashIntro onDone={introDone} /> : null}
       <StatusBar style="light" />
     </View>

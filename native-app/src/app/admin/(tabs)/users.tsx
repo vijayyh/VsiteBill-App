@@ -529,7 +529,12 @@ export default function AdminUsers() {
         <SearchField value={query} onChange={setQuery} placeholder="Search by name or phone number" />
       </View>
 
-      {query && team.length + demo.length === 0 ? (
+      {!data ? (
+        <T size={15} color={colors.inkMuted}>
+          Loading users…
+        </T>
+      ) : null}
+      {data && query && team.length + demo.length === 0 ? (
         <T size={15} color={colors.inkMuted}>
           No one matches “{query}”.
         </T>

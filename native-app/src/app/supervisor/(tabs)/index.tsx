@@ -23,9 +23,11 @@ export default function SupervisorHome() {
 
   const bills = billsQuery.data?.deliveries ?? []
   const today = new Date().toDateString()
-  const sentToday = bills.filter((b) => new Date(b.uploadedAt).toDateString() === today).length
-  const flagged = bills.filter((b) => b.status === 'REVIEW').length
-  const countFor = (projectId: string) => bills.filter((b) => b.projectId === projectId).length
+  // Not fetched yet (no signal, say): a dash, not a zero.
+  const count = (of: (b: AdminDelivery) => boolean) => (billsQuery.data ? bills.filter(of).length : '–')
+  const sentToday = count((b) => new Date(b.uploadedAt).toDateString() === today)
+  const flagged = count((b) => b.status === 'REVIEW')
+  const countFor = (projectId: string) => count((b) => b.projectId === projectId)
   // The web's w-[78%] is 78% of the row inside its 20 px side padding.
   const cardWidth = Math.round((width - 40) * 0.78)
 
@@ -108,7 +110,11 @@ export default function SupervisorHome() {
 
         <View style={{ paddingHorizontal: 20, marginTop: 20 }}>
           <SectionTitle title="Recent bills" to="/supervisor/bills" />
-          {bills.length === 0 ? (
+          {!billsQuery.data ? (
+            <T size={15} lh={20 / 14} color={colors.inkMuted}>
+              Loading bills…
+            </T>
+          ) : bills.length === 0 ? (
             <EmptyState icon={IconBill} title="No bills yet" body="Bills you send will appear here. Tap the camera button to add your first one." />
           ) : (
             <View style={{ gap: 10 }}>

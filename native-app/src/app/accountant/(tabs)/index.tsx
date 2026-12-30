@@ -107,10 +107,10 @@ export default function AccountantHome() {
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={16} weight={600} color={colors.white}>
-                {toReview ? `${toReview} bills need review` : 'All caught up'}
+                {!stats.data ? 'Loading bills…' : toReview ? `${toReview} bills need review` : 'All caught up'}
               </T>
               <T size={13} color="rgba(255,255,255,0.75)">
-                {toReview ? 'Pending and flagged bills, across every project' : 'No pending or flagged bills right now'}
+                {toReview || !stats.data ? 'Pending and flagged bills, across every project' : 'No pending or flagged bills right now'}
               </T>
             </View>
             {toReview > 0 ? (
@@ -162,7 +162,11 @@ export default function AccountantHome() {
 
         <View style={{ paddingHorizontal: 20, marginTop: 20 }}>
           <SectionTitle title="Latest bills" to="/accountant/review" linkLabel="Review queue" />
-          {latest.length === 0 ? (
+          {!billsQuery.data ? (
+            <T size={15} lh={20 / 14} color={colors.inkMuted}>
+              Loading bills…
+            </T>
+          ) : latest.length === 0 ? (
             <EmptyState icon={IconBill} title="No bills yet" body="Bills supervisors send from site will appear here." />
           ) : (
             <View style={{ gap: 10 }}>

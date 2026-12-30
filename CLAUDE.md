@@ -120,6 +120,11 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
 - **Render auto-deploy** after CI passes did not fire once (2026-10-10). After pushing to `main`,
   check the live site has the change (e.g. grep the website's JS bundle for new text); if not, the
   user deploys by hand in the Render dashboard.
+- **Google Sheets goes through plain requests** (`payment_sheet._call`), never `build("sheets", …)`: that client takes
+  ~50 MB and 0.5 s CPU each time, and took the live site down (2026-12-30). Render has 512 MB for everything:
+  measure memory before adding a heavy library to a request.
+- **An outage must never look like an empty list:** `useApiGet` stays `loading` while the server can't be reached;
+  show "No bills yet" and numbers only once `data` is there (`–` before that).
 - **Payment sheet:** never connect the live register from a local machine; test with a copy (see
   README). Row locks only behave for real on Postgres (SQLite ignores them), so concurrency changes
   are checked on a throwaway Postgres as well as with pytest.

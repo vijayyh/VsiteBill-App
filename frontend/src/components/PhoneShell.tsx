@@ -3,6 +3,7 @@ import { SIDEBAR_WIDTH, setLayoutChoice, useCanUseDesktop, useLayout, useSidebar
 import { useSession } from '../lib/session'
 import { DesktopNav } from './BottomNav'
 import { IconMonitor } from './icons'
+import { ServerNotice } from './ServerNotice'
 import { UpdateBanner } from './UpdateBanner'
 
 /**
@@ -36,6 +37,7 @@ export function PhoneShell({ children }: { children: ReactNode }) {
           <div className="mx-auto w-full max-w-[1680px] min-h-screen flex flex-col px-3 xl:px-6">
             <UpdateBanner />
             {children}
+            <ServerNotice />
           </div>
         </div>
       </div>
@@ -47,6 +49,7 @@ export function PhoneShell({ children }: { children: ReactNode }) {
       <div className="w-full max-w-[430px] min-h-screen bg-page sm:shadow-[0_0_0_1px_var(--color-border),0_24px_48px_-24px_rgba(20,24,26,0.4)] sm:my-6 sm:min-h-[calc(100vh-48px)] sm:rounded-[28px] overflow-clip flex flex-col">
         <UpdateBanner />
         {children}
+        <ServerNotice />
       </div>
       {/* On a PC (not a phone), logged in: a way across to Desktop view. */}
       {user && canUseDesktop && (

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { clearSaved, forgetSaved, readSaved, savable, writeSaved } from './savedProjects'
+import { setUnreachable } from './serverStatus'
 
 // Falls back to whatever host the page itself was loaded from (with the backend's
 // port) so this also works when a phone on the same WiFi opens the dev server by
@@ -125,8 +126,9 @@ export function retryDelay(attempt: number): number {
 /**
  * Simple GET-and-cache-in-state hook. Refetches whenever `path` changes. If it fails for want of
  * the server (no signal, or the server restarting), it tries again by itself, sooner if the phone
- * comes back online, so a screen doesn't stay on "Failed to fetch". The project list is also kept on
- * the phone (savedProjects.ts): it shows at once, and still shows with no signal.
+ * comes back online. Meanwhile it stays `loading` (never an error, and never an empty list) and
+ * ServerNotice says the server can't be reached; `error` means the server answered no. The project
+ * list is also kept on the phone (savedProjects.ts): it shows at once, and still shows with no signal.
  */
 export function useApiGet<T>(path: string | null) {
   const [data, setData] = useState<T | null>(() => readSaved<T>(path))
@@ -134,10 +136,14 @@ export function useApiGet<T>(path: string | null) {
   const [error, setError] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
   const attempt = useRef(0)
+  const [request] = useState(() => ({})) // stands for this request in serverStatus
+
+  useEffect(() => () => setUnreachable(request, false), [request, path])
 
   useEffect(() => {
     if (path === null) return
     let cancelled = false
+    let stillTrying = false
     let retry: number | undefined
     const tryAgain = () => setVersion((v) => v + 1)
     // A saved copy is already on screen: refresh it quietly.
@@ -148,17 +154,20 @@ export function useApiGet<T>(path: string | null) {
       .then((result) => {
         if (cancelled) return
         attempt.current = 0
+        setUnreachable(request, false)
         setData(result)
         setError(null)
         if (savable(path)) writeSaved(path, result)
       })
       .catch((err: unknown) => {
         if (cancelled) return
-        const passing = isPassingFailure(err)
+        const passing = isPassingFailure(err) || (err instanceof ApiError && err.status >= 500)
+        setUnreachable(request, passing)
         // The server says no (removed from the project, say): the saved copy is out of date.
         if (err instanceof ApiError && [401, 403, 404].includes(err.status)) forgetSaved(path)
         const saved = readSaved<T>(path)
         if (saved) setData((shown) => shown ?? saved)
+        else if (passing) stillTrying = true
         else setError(err instanceof Error ? err.message : 'Something went wrong')
         if (passing) {
           retry = window.setTimeout(tryAgain, retryDelay(attempt.current++))
@@ -166,7 +175,7 @@ export function useApiGet<T>(path: string | null) {
         }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled && !stillTrying) setLoading(false)
       })
 
     return () => {
@@ -174,7 +183,7 @@ export function useApiGet<T>(path: string | null) {
       window.clearTimeout(retry)
       window.removeEventListener('online', tryAgain)
     }
-  }, [path, version])
+  }, [path, version, request])
 
   return { data, loading, error, refetch: () => setVersion((v) => v + 1) }
 }

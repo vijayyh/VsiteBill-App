@@ -55,14 +55,14 @@ function BillsQueue() {
 
   const count = (s: DeliveryStatus) => bills.filter((b) => b.status === s).length
   const tabs: TabOption<Filter>[] = [
-    { key: 'TODO', label: 'Needs action', count: count('PENDING') + count('REVIEW') },
+    { key: 'TODO', label: 'Needs action', count: data ? count('PENDING') + count('REVIEW') : undefined },
     ...(['PENDING', 'REVIEW', 'MATCHED'] as const).map((s) => ({
       key: s,
       label: STATUS_META[s].label,
-      count: count(s),
+      count: data ? count(s) : undefined,
       dot: STATUS_META[s].dot,
     })),
-    { key: 'ALL', label: 'All', count: bills.length },
+    { key: 'ALL', label: 'All', count: data ? bills.length : undefined },
   ]
 
   return (
@@ -75,7 +75,7 @@ function BillsQueue() {
       </div>
       <div className="px-5 mt-3 stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:items-start">
         {loading && <div className="text-[15px] text-ink-muted text-center mt-4 desk:col-span-2">Loading bills…</div>}
-        {!loading && visible.length === 0 && (
+        {data && visible.length === 0 && (
           <EmptyState
             icon={IconClipboardCheck}
             title={q ? 'No bills match your search' : filter === 'TODO' ? 'Nothing to review' : 'No bills here'}

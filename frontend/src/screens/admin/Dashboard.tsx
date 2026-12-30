@@ -197,11 +197,10 @@ export function AdminDashboard() {
       <div className="grid grid-cols-2 desk:grid-cols-4 desk:order-first gap-2.5 mb-5">
         <Link to="/admin/users" className="clay rounded-card p-3.5 text-left transition-transform duration-150 active:scale-[0.98]">
           <div className="text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums">
-            {(overview?.userCounts.supervisor ?? 0) + (overview?.userCounts.accountant ?? 0)}
+            {overview ? overview.userCounts.supervisor + overview.userCounts.accountant : '–'}
           </div>
           <div className="text-[12.5px] font-medium text-ink-muted mt-2 leading-tight">
-            Users ({overview?.userCounts.supervisor ?? 0} supervisor, {overview?.userCounts.accountant ?? 0}{' '}
-            accountant)
+            {overview ? `Users (${overview.userCounts.supervisor} supervisor, ${overview.userCounts.accountant} accountant)` : 'Users'}
           </div>
         </Link>
         <Link to="/admin/projects" className="clay rounded-card p-3.5 text-left transition-transform duration-150 active:scale-[0.98]">
@@ -216,7 +215,7 @@ export function AdminDashboard() {
           onClick={() => document.getElementById('notifications')?.scrollIntoView({ behavior: 'smooth' })}
           className="bg-warning-bg/85 ring-1 ring-warning-border rounded-card p-3.5 text-left shadow-soft transition-transform duration-150 active:scale-[0.98]"
         >
-          <div className="text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums text-warning-text">{overview?.pendingPasswordResets ?? 0}</div>
+          <div className="text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums text-warning-text">{overview?.pendingPasswordResets ?? '–'}</div>
           <div className="text-[12.5px] font-medium text-warning-text mt-2 leading-tight">Password resets pending</div>
         </button>
       </div>
@@ -225,7 +224,7 @@ export function AdminDashboard() {
         Notifications
       </div>
 
-      {pending.length === 0 && (
+      {resetsData && pending.length === 0 && (
         <div className="text-[15px] text-ink-muted">No pending requests — you're all caught up.</div>
       )}
 

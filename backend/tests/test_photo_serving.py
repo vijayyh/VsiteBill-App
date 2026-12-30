@@ -74,3 +74,13 @@ def test_local_photo_is_served_with_cache_header(client, login):
     assert res.status_code == 200
     assert res.data == PHOTO_BYTES
     assert "private" in res.headers["Cache-Control"]
+
+
+def test_the_buckets_client_is_made_once(app):
+    """Making one is slow, and a list of bills asks for one photo per bill."""
+    with app.app_context():
+        app.config.update(S3_ENDPOINT_URL="https://bucket.test", S3_ACCESS_KEY_ID="a", S3_SECRET_ACCESS_KEY="b", S3_REGION="x")
+        first = storage._client()
+        assert storage._client() is first
+        app.config["S3_ACCESS_KEY_ID"] = "new key"
+        assert storage._client() is not first

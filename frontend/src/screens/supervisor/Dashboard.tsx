@@ -18,9 +18,11 @@ export function SupervisorDashboard() {
 
   const bills = billsData?.deliveries ?? []
   const today = new Date().toDateString()
-  const sentToday = bills.filter((b) => new Date(b.uploadedAt).toDateString() === today).length
-  const flagged = bills.filter((b) => b.status === 'REVIEW').length
-  const countFor = (projectId: string) => bills.filter((b) => b.projectId === projectId).length
+  // Not fetched yet (no signal, say): a dash, not a zero.
+  const count = (of: (b: AdminDelivery) => boolean) => (billsData ? bills.filter(of).length : '–')
+  const sentToday = count((b) => new Date(b.uploadedAt).toDateString() === today)
+  const flagged = count((b) => b.status === 'REVIEW')
+  const countFor = (projectId: string) => count((b) => b.projectId === projectId)
 
   return (
     <TabScreen>
@@ -72,7 +74,9 @@ export function SupervisorDashboard() {
 
       <div className="px-5 mt-5">
         <SectionTitle title="Recent bills" to="/supervisor/bills" />
-        {bills.length === 0 ? (
+        {!billsData ? (
+          <div className="text-[15px] text-ink-muted">Loading bills…</div>
+        ) : bills.length === 0 ? (
           <EmptyState
             icon={IconBill}
             title="No bills yet"

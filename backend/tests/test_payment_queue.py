@@ -19,25 +19,6 @@ PAYING_HEADINGS = ["Priority", "Due Date", "Days Left", "Urgency"]
 @pytest.fixture
 def register(sheet, monkeypatch):  # noqa: F811
     """The payment register, readable in batches like Google Sheets, with today fixed."""
-
-    def batch_get(spreadsheet_id, ranges):
-        found = []
-        for cell_range in ranges:
-            whole_row = re.search(r"!(\d+):(\d+)$", cell_range)
-            if whole_row:
-                found.append([sheet.rows.get(int(whole_row.group(1)), [])])
-                continue
-            letter, first = re.search(r"!([A-Z]+)(\d+):[A-Z]+$", cell_range).groups()
-            index = ord(letter) - ord("A")
-            column = []
-            for number in sorted(n for n in sheet.rows if n >= int(first)):
-                row = sheet.rows[number]
-                value = row[index] if index < len(row) else None
-                column.append([value] if value not in (None, "") else [])
-            found.append(column)
-        return found
-
-    monkeypatch.setattr(payment_sheet, "_batch_get", batch_get)
     monkeypatch.setattr(payment_queue, "today", lambda: TODAY)
     payment_queue._last_read["at"] = None
     return sheet
@@ -211,7 +192,7 @@ def test_an_unreadable_sheet_shows_what_was_last_read(client, login, register, m
     set_status(register, "PAY-0001", "Paid", "UTR 1")
     queue(client, login)
 
-    def broken(spreadsheet_id, ranges):
+    def broken(spreadsheet_id, ranges, formulas=False):
         raise payment_sheet.SheetError("Google Sheets didn't respond properly. Try again in a minute.")
 
     monkeypatch.setattr(payment_sheet, "_batch_get", broken)

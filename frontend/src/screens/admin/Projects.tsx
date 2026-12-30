@@ -226,6 +226,7 @@ export function AdminProjects() {
         </form>
       )}
 
+      {!data && <div className="text-[15px] text-ink-muted">Loading projects…</div>}
       <div className="stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:items-start">
         {projects.map((project) => (
           <ProjectRow key={project.id} project={project} onSaved={refetch} />

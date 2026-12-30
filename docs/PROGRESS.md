@@ -7,7 +7,13 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-12-30 (office): **real-use upgrade, step 3: short form, and offline bills read when they
+_Last updated: 2026-12-30 (office, evening): **"Add to payment sheet" made the whole site unreachable: fixed on
+this PC, NOT committed or live yet.** Cause and fix: session log. **Next:** push when the user says so, then the
+user approves one real bill and watches it work. **Check first:** bill 50 (SUS-WLS-01, ₹56,994) may already have
+a row in the payment sheet from the failed try; after the fix, approving it again reuses that row.
+**Step 4 is postponed by the user** (list below, item 4): don't ask about it again until they bring it up.
+
+_Earlier the same day (office): **real-use upgrade, step 3: short form, and offline bills read when they
 arrive.** **Live** (`b61b2f9`, CI green, migration `f7a2d91c4b38` ran, checked with the demo login). Phones need
 a **new APK** for the short form (not built; the signing key is on the home laptop); 2.9.0 and older
 keep working as before. **Next:** build the new APK at home, photograph a few real bills (still to do for
@@ -33,7 +39,13 @@ What changed: see the session log. The agreed order of the upgrade:
    finding with draggable corners), and a photo check (blurry, dark, glare, cut off) that stops the
    supervisor and asks for a retake. Proposed: after two retakes, "send anyway", marked for the office.
 3. ✅ live 2026-12-30. Shorter form (photo → priority → Send); bills photographed offline read when they arrive.
-4. Security, backups, error alerts (starter admin password, repo public, S3 key, signing key copy).
+4. **Postponed by the user 2026-12-30 ("skip this for now but remember it for later").** Security, backups, error alerts:
+   - Starter admin "Vijay" may still have the demo password that is readable in the public repo: the user resets
+     or removes it in Users (most urgent; can be done any time).
+   - Make the GitHub repo private (check first that Render and CI keep working).
+   - New keys: photo storage (S3; was pasted in a chat), Google sign-in secret, bill-reading (Vision) key.
+   - Automatic backup of the database and photos, with a restore test. Second copy of the Android signing key.
+   - A message to the user when the server fails, photo storage is down or a bill can't be read.
 5. Better reading of handwritten bills with AI (docs/OCR_AI_PLAN.md).
 6. Trial with 2–3 supervisors at one site.
 **Next:** the user installs APK 2.8.0 on a phone and tries it: **its new screens have not been seen
@@ -539,6 +551,27 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-12-30 (evening): "Add to payment sheet" took the whole site down (office)
+
+- **Seen by the user on live:** "Could not reach the server" on Add to payment sheet, then "Loading…" and
+  "0 bills" on every screen after a reload.
+- **Cause (measured here with Google faked; Render's own log not seen):** googleapiclient's Sheets client takes
+  ~50 MB and ~0.5 s CPU to build, and one approval built it 6 times (opening Payments built it several times too).
+  One approval: 107 → 242 MB, ~3 s CPU; four at once: 871 MB peak. Render free has 512 MB and a small share of a
+  CPU, one process for everybody. Same kind of failure as the 2026-12-05 memory restarts.
+- **Fix:** `payment_sheet._call` sends plain requests (`drive.google_session`), one Google sign-in per request, 30 s
+  timeout. Now one approval: ~143 MB peak, ~0.3 s CPU; four at once: 191 MB. The requests were compared with the ones
+  Google's library builds: identical. The photo bucket's client is made once, not per photo.
+- **Trying again is safe:** if the server stops after writing the row but before saving, the next approval
+  finds that row by the bill's Drive link (`leftover_row`) and reuses it and its Pay ID.
+- **Outages look like outages (website + phone app):** `useApiGet` keeps `loading` while it retries (also on
+  5xx), counts show "–" instead of 0, and `ServerNotice` says "The server isn't answering. Trying again…".
+  Screens no longer jump to Home when the server is down.
+- **Checked:** all backend tests, website lint + build, native tsc + lint; in the browser with a test server
+  killed right after writing the row: message, gallery, reload, recovery by itself, second try = still one row
+  (dark, light, phone and desktop view). The phone app passed the same test on the emulator (crash, message, recovery,
+  second try = one row). **Not checked before the push:** the real Google Sheet, throwaway Postgres (the locks themselves didn't change).
 
 ### 2026-12-30: Step 3 of the real-use upgrade: short form, bills read on arrival (office)
 - **Form (website and phone app):** photo → payment priority → Send. Only the priority is required. What was read

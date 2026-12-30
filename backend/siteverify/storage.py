@@ -9,6 +9,8 @@ same way via boto3's generic "s3" client and a configurable endpoint URL.
 Local disk stays as the fallback so local dev needs no cloud credentials.
 """
 
+import threading
+
 import boto3
 from botocore.config import Config as BotoConfig
 from flask import current_app
@@ -19,8 +21,22 @@ def configured() -> bool:
     return bool(c["S3_ENDPOINT_URL"] and c["S3_ACCESS_KEY_ID"] and c["S3_SECRET_ACCESS_KEY"] and c["S3_BUCKET"])
 
 
+_kept: dict = {}
+_making = threading.Lock()
+
+
 def _client():
+    """The bucket's client, made once and shared (boto3 clients are safe to use from several threads).
+    Making one is slow, and a list of bills asks for a photo per bill."""
     c = current_app.config
+    settings = tuple(c[k] for k in ("S3_ENDPOINT_URL", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_REGION"))
+    with _making:
+        if _kept.get("settings") != settings:
+            _kept.update(client=_new_client(c), settings=settings)
+        return _kept["client"]
+
+
+def _new_client(c):
     return boto3.client(
         "s3",
         endpoint_url=c["S3_ENDPOINT_URL"],

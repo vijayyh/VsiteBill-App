@@ -67,16 +67,18 @@ export default function ProjectGallery() {
   if (projectQuery.error) return <Redirect href="/accountant" />
   const project = projectQuery.data?.project
   const all = deliveries.data?.deliveries ?? []
+  // Not fetched yet: no numbers, rather than zeros.
+  const known = !!deliveries.data
   const projectFolderUrl = drive?.projectFolderUrls?.[projectId]
 
   const countOf = (status: DeliveryStatus) => all.filter((d) => d.status === status).length
   const visible = filter === 'ALL' ? all : all.filter((d) => d.status === filter)
   const tabs: TabOption<Filter>[] = [
-    { key: 'ALL', label: 'All bills', count: all.length },
+    { key: 'ALL', label: 'All bills', count: known ? all.length : undefined },
     ...(['PENDING', 'REVIEW', 'MATCHED'] as const).map((status) => ({
       key: status,
       label: STATUS_META[status].label,
-      count: countOf(status),
+      count: known ? countOf(status) : undefined,
       dot: STATUS_META[status].dot,
     })),
   ]
@@ -107,9 +109,9 @@ export default function ProjectGallery() {
                 ) : null
               }
               stats={[
-                { value: countOf('PENDING'), label: STATUS_META.PENDING.label },
-                { value: countOf('REVIEW'), label: STATUS_META.REVIEW.label },
-                { value: countOf('MATCHED'), label: STATUS_META.MATCHED.label },
+                { value: known ? countOf('PENDING') : '–', label: STATUS_META.PENDING.label },
+                { value: known ? countOf('REVIEW') : '–', label: STATUS_META.REVIEW.label },
+                { value: known ? countOf('MATCHED') : '–', label: STATUS_META.MATCHED.label },
               ]}
             />
             <View style={{ marginTop: 16, marginBottom: 12 }}>
@@ -120,7 +122,7 @@ export default function ProjectGallery() {
                 Loading bills…
               </T>
             ) : null}
-            {!deliveries.loading && visible.length === 0 ? (
+            {known && visible.length === 0 ? (
               <View style={{ paddingHorizontal: 20 }}>
                 <EmptyState icon={IconBill} title={EMPTY[filter].title} body={EMPTY[filter].body} />
               </View>

@@ -193,7 +193,9 @@ def approve_payment(delivery_id):
         db.session.rollback()
         return jsonify({"error": "This bill was just approved for payment"}), 409
     try:
-        number = payment_sheet.next_pay_number(sheet)
+        # A row this bill already has in the sheet, from a try that stopped halfway, is used again.
+        leftover = payment_sheet.leftover_row(sheet, delivery)
+        number = leftover[1] if leftover else payment_sheet.next_pay_number(sheet)
     except payment_sheet.SheetError as e:
         db.session.rollback()
         return jsonify({"error": str(e)}), 502
@@ -207,7 +209,7 @@ def approve_payment(delivery_id):
         approved_by_id=g.current_user.id,
         **held,
     )
-    sheet.next_pay_number = number + 1
+    sheet.next_pay_number = max(sheet.next_pay_number, number + 1)
     # Saved (not yet committed) before the sheet is written, so a clash ends here, not in the sheet.
     db.session.add(approval)
     try:
@@ -216,7 +218,7 @@ def approve_payment(delivery_id):
         db.session.rollback()
         return jsonify({"error": "This bill was just approved for payment"}), 409
     try:
-        row = payment_sheet.add_bill(delivery, approval)
+        row = payment_sheet.add_bill(delivery, approval, leftover[0] if leftover else None)
     except payment_sheet.SheetError as e:
         db.session.rollback()
         return jsonify({"error": str(e)}), 502

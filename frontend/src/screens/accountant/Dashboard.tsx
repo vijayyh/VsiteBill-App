@@ -88,9 +88,9 @@ export function AccountantDashboard() {
             <IconClipboardCheck size={20} stroke="#FFFFFF" />
           </span>
           <div className="flex-grow min-w-0">
-            <div className="text-[16px] font-semibold">{toReview ? `${toReview} bills need review` : 'All caught up'}</div>
+            <div className="text-[16px] font-semibold">{!stats ? 'Loading bills…' : toReview ? `${toReview} bills need review` : 'All caught up'}</div>
             <div className="text-[13px] text-white/75">
-              {toReview ? 'Pending and flagged bills, across every project' : 'No pending or flagged bills right now'}
+              {toReview || !stats ? 'Pending and flagged bills, across every project' : 'No pending or flagged bills right now'}
             </div>
           </div>
           {toReview > 0 && (
@@ -132,7 +132,9 @@ export function AccountantDashboard() {
 
       <div className="px-5 mt-5 desk:mt-8">
         <SectionTitle title="Latest bills" to="/accountant/review" linkLabel="Review queue" />
-        {latest.length === 0 ? (
+        {!billsData ? (
+          <div className="text-[15px] text-ink-muted">Loading bills…</div>
+        ) : latest.length === 0 ? (
           <EmptyState icon={IconBill} title="No bills yet" body="Bills supervisors send from site will appear here." />
         ) : (
           <div className="stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:gap-3">

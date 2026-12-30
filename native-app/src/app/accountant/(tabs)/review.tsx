@@ -60,14 +60,14 @@ function BillsQueue({ header, bottomSpace: space }: { header: React.ReactNode; b
 
   const count = (s: DeliveryStatus) => bills.filter((b) => b.status === s).length
   const tabs: TabOption<Filter>[] = [
-    { key: 'TODO', label: 'Needs action', count: count('PENDING') + count('REVIEW') },
+    { key: 'TODO', label: 'Needs action', count: data ? count('PENDING') + count('REVIEW') : undefined },
     ...(['PENDING', 'REVIEW', 'MATCHED'] as const).map((s) => ({
       key: s,
       label: STATUS_META[s].label,
-      count: count(s),
+      count: data ? count(s) : undefined,
       dot: STATUS_META[s].dot,
     })),
-    { key: 'ALL', label: 'All', count: bills.length },
+    { key: 'ALL', label: 'All', count: data ? bills.length : undefined },
   ]
 
   return (
@@ -91,7 +91,7 @@ function BillsQueue({ header, bottomSpace: space }: { header: React.ReactNode; b
                 Loading bills…
               </T>
             ) : null}
-            {!loading && visible.length === 0 ? (
+            {data && visible.length === 0 ? (
               <View style={{ paddingHorizontal: 20 }}>
                 <EmptyState
                   icon={IconClipboardCheck}

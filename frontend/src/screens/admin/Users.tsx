@@ -488,7 +488,8 @@ export function AdminUsers() {
         <SearchField value={query} onChange={setQuery} placeholder="Search by name or phone number" />
       </div>
 
-      {query && team.length + demo.length === 0 && (
+      {!data && <div className="text-[15px] text-ink-muted">Loading users…</div>}
+      {data && query && team.length + demo.length === 0 && (
         <div className="text-[15px] text-ink-muted">No one matches “{query}”.</div>
       )}
 

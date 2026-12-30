@@ -77,13 +77,13 @@ export default function MyBills() {
 
   const count = (s: DeliveryStatus) => bills.filter((b) => b.status === s).length
   const tabs: TabOption<Filter>[] = [
-    { key: 'ALL', label: 'All', count: bills.length + queued.length },
-    { key: 'TODAY', label: 'Today', count: bills.filter(isToday).length, dot: colors.successText },
+    { key: 'ALL', label: 'All', count: data ? bills.length + queued.length : undefined },
+    { key: 'TODAY', label: 'Today', count: data ? bills.filter(isToday).length : undefined, dot: colors.successText },
     { key: 'WAITING', label: 'Waiting', count: queued.length, dot: colors.warningText },
     ...(['PENDING', 'REVIEW', 'MATCHED'] as const).map((s) => ({
       key: s,
       label: STATUS_META[s].label,
-      count: count(s),
+      count: data ? count(s) : undefined,
       dot: STATUS_META[s].dot,
     })),
   ]

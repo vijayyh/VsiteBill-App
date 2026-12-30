@@ -154,9 +154,9 @@ export default function SupervisorProject() {
   const flagged = sent.filter((d) => d.status === 'REVIEW').length
 
   const tabs: TabOption<Tab>[] = [
-    { key: 'ALL', label: 'All bills', count: sent.length + queued.length },
+    { key: 'ALL', label: 'All bills', count: deliveries.data ? sent.length + queued.length : undefined },
     { key: 'WAITING', label: 'Waiting to send', count: queued.length, dot: colors.warningText },
-    { key: 'TODAY', label: 'Sent today', count: sentToday.length, dot: colors.successText },
+    { key: 'TODAY', label: 'Sent today', count: deliveries.data ? sentToday.length : undefined, dot: colors.successText },
   ]
 
   const showQueued = tab === 'WAITING' || tab === 'ALL'
@@ -193,9 +193,9 @@ export default function SupervisorProject() {
               name={project?.name}
               accent={project?.accent}
               stats={[
-                { value: sentToday.length, label: 'Sent today' },
+                { value: deliveries.data ? sentToday.length : '–', label: 'Sent today' },
                 { value: queued.length, label: 'Waiting' },
-                { value: flagged, label: 'Flagged' },
+                { value: deliveries.data ? flagged : '–', label: 'Flagged' },
               ]}
             />
             <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>

@@ -12,7 +12,7 @@ import { Screen } from '../../../../components/Screen'
 import { T } from '../../../../components/T'
 import { DeleteButton, UnfinishedBills } from '../../../../components/UnfinishedBills'
 import { EmptyState, FilterTabs, ItemIn, PrimaryButton, type TabOption, Tap } from '../../../../components/ui'
-import { useApiGet } from '../../../../lib/api'
+import { useApiGet, useRefetchWhile } from '../../../../lib/api'
 import { billPages } from '../../../../lib/bill'
 import { removeQueued, retryQueued, subscribeQueue, useQueuedUploads, type QueuedUpload } from '../../../../lib/offlineQueue'
 import { colors, edge, glass, radii, ring } from '../../../../lib/theme'
@@ -83,6 +83,7 @@ function WaitingCard({ item }: { item: QueuedUpload }) {
           <BillSummary
             billType={item.billType}
             vendor={item.vendor}
+            readingState={item.readOnArrival ? 'queued' : undefined}
             item={item.item}
             badge={null}
             delivered={item.delivered === '' ? null : Number(item.delivered)}
@@ -113,6 +114,7 @@ function SentCard({ delivery, onViewPhoto }: { delivery: Delivery; onViewPhoto: 
           billType={delivery.billType}
           priority={delivery.paymentPriority}
           vendor={delivery.vendor}
+          readingState={delivery.readingState}
           item={delivery.item}
           badge={<StatusBadge status={delivery.status} />}
           delivered={delivery.delivered}
@@ -140,6 +142,9 @@ export default function SupervisorProject() {
   // A queue flush (item removed after a successful background upload) means there's a new
   // server-side bill to pick up — re-fetch so it moves from "Waiting" to "Sent".
   useEffect(() => subscribeQueue(refetchDeliveries), [refetchDeliveries])
+
+  // A bill sent unread gets its details a moment later.
+  useRefetchWhile(deliveries.data?.deliveries.some((d) => d.readingState === 'waiting') ?? false, refetchDeliveries)
 
   if (projectQuery.error) return <Redirect href="/supervisor" />
   const project = projectQuery.data?.project

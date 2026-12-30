@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 from werkzeug.utils import secure_filename
 
-from .. import bills, drive, notify, ocr, payment_queue, payment_sheet, storage
+from .. import bills, drive, notify, ocr, payment_queue, payment_sheet, readings, storage
 from ..access import NOT_ASSIGNED, can_use_project, filter_by_visible_projects, world_project_ids
 from ..auth import login_required, require_role
 from ..extensions import db
@@ -169,8 +169,14 @@ def create_delivery(project_id):
             changes=bills.differences(bills.reading_values(scan.reading), bills.snapshot(delivery)) if scan else [],
         )
     )
+    # Photographed without signal (or sent before its photo was read): the apps ask for it to be
+    # read here. Older apps don't; their supervisors typed the bill in.
+    if form.get("readOnArrival") == "1":
+        readings.wait_for_reading(delivery, type_chosen=bool(form.get("billType")))
     notify.bill_uploaded(delivery)
     db.session.commit()
+    if delivery.reading_state == "waiting":
+        readings.kick()
 
     return jsonify({"delivery": delivery.to_dict()}), 201
 
@@ -215,7 +221,9 @@ def get_delivery(delivery_id):
     # Same 404 for "not yours" as for "doesn't exist", so ids can't be probed.
     if delivery is None or not _visible_to_current_user(delivery):
         return jsonify({"error": "Delivery not found"}), 404
-    return jsonify({"delivery": delivery.to_dict()})
+    if delivery.reading_state == "waiting":
+        readings.kick()  # someone is looking at it: try now, if an earlier try failed
+    return jsonify({"delivery": {**delivery.to_dict(), "unsureFields": readings.unsure_fields(delivery)}})
 
 
 @bp.patch("/deliveries/<int:delivery_id>")
@@ -227,6 +235,9 @@ def update_delivery(delivery_id):
         return jsonify({"error": "Delivery not found"}), 404
 
     data = request.get_json(silent=True) or {}
+    filled_in = delivery.reading_state == "waiting" and bool(set(data) - {"paymentPriority", "dueDate"})
+    if filled_in:
+        readings.cancel(delivery)
     previous_status = delivery.status
     before = bills.snapshot(delivery)
 
@@ -286,6 +297,8 @@ def update_delivery(delivery_id):
         )
     if delivery.status != previous_status:
         notify.bill_status_changed(delivery, g.current_user)
+    if filled_in:
+        notify.bill_read(delivery)
     db.session.commit()
     paying = {"paymentPriority", "dueDate", "billDate"}
     if delivery.payment and any(change["field"] in paying for change in changes):

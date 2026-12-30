@@ -222,6 +222,14 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   **only** when the server's answer has a `delivery`. Never add a path that drops a queued bill on an
   error. Unfinished forms are kept in `lib/drafts.ts`; a new form field must be added to `BillFields`
   there (both apps), or it's lost when the form is reopened.
+- **Short form and reading on arrival (2026-12-30):** the supervisor only has to pick the payment priority;
+  the details are optional, under "Bill details". A bill whose pages weren't all read on the device is sent
+  with `readOnArrival=1`: the server stores it at once (`deliveries.reading_state` = waiting → done / failed)
+  and `readings.py` reads it in a background thread (4 tries, 5 min apart, queued in `waiting_readings`, so a
+  restart loses nothing; restarted by the next bill, the office opening it, or the keep-alive ping).
+  It fills **only empty fields**, never what someone typed, and an office save cancels it. Older apps don't send
+  `readOnArrival` and work as before. The review form refills only while untouched: keep it so, or
+  its refreshes wipe what the office is typing. Tests call `readings.read_waiting()` themselves (`kick` does nothing in tests).
 - **Photo crop and check (2026-12-22):** the website's `lib/findPage.ts`, `lib/photoCheck.ts` and
   `checkPage` in `lib/cropPhoto.ts` have exact Kotlin copies in `native-app/modules/bill-scanner`
   (`PageFinder.kt`, `PhotoCheck.kt`). Change both together, limits included. A photo that fails is stopped, but

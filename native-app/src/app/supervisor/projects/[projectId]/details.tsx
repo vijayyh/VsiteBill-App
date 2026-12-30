@@ -17,18 +17,20 @@ import { ActionBar, Frost, FrostBackdrop, FrostScope } from '../../../../compone
 import { SCREEN_HEADER_HEIGHT, ScreenHeader } from '../../../../components/headers'
 import { IconCamera, IconClose, IconGallery } from '../../../../components/icons'
 import { PhotoReview } from '../../../../components/PhotoReview'
+import { ReadDetails } from '../../../../components/ReadDetails'
 import { PageBackground, Screen } from '../../../../components/Screen'
 import { T } from '../../../../components/T'
 import { Card, Field, Notice, PrimaryButton, SecondaryButton, Tap } from '../../../../components/ui'
 import { api } from '../../../../lib/api'
 import {
   AMOUNT_FIELDS,
+  detailLines,
+  detailsNote,
   emptyAmounts,
   emptyRow,
   isEmptyRow,
   itemSummary,
   itemsPayload,
-  missingItemDetails,
   rowFromItem,
   sameValue,
   totalQuantity,
@@ -47,6 +49,7 @@ import {
   queueUpload,
   removeQueued,
   sendQueued,
+  useOnline,
   type QueuedUpload,
   type QueuedUploadDetails,
   type SendResult,
@@ -62,6 +65,9 @@ const MAX_PAGES = 10
 // On a slow connection the supervisor waits this long at most: the bill is already saved on the
 // phone by then, and carries on sending by itself.
 const LONGEST_WAIT_MS = 20_000
+// Sent while the photo is still being read: the reading gets this long to finish (an unreadable
+// photo can then still be retaken). After that the bill goes as it is and is read at the server.
+const READING_WAIT_MS = 8_000
 // How long after the last change the unfinished form is saved.
 const SAVE_AFTER_MS = 400
 
@@ -71,8 +77,9 @@ function rowsKey(rows: ItemRow[]) {
 }
 
 // Same as the web app's bill details form (frontend/src/screens/supervisor/DeliveryDetails.tsx):
-// the photo is read as soon as it's shown and fills in what hasn't been typed yet; with no signal
-// (or if sending fails on the way), the bill is saved on the phone and sent later.
+// photo, priority, Send. The photo is read as soon as it's shown and fills in what hasn't been typed
+// yet; with no signal (or if sending fails on the way), the bill is saved on the phone, sent later,
+// and read when it reaches the server.
 // It opens as it was left, if this bill was started before (the app closed, or the supervisor went
 // away), else empty with the photo just taken.
 export default function DeliveryDetails() {
@@ -134,7 +141,7 @@ function BillFormScreen({
   // What the reader said the bill is (and how sure), until the supervisor picks one themselves.
   const [typeRead, setTypeRead] = useState<{ type: BillType; mark: Mark } | null>(start?.typeRead ?? null)
   const typeChosen = useRef(start?.typeChosen ?? false)
-  // How soon it should be paid: asked last, right before sending.
+  // How soon it should be paid: the one thing the supervisor always has to pick.
   const [priority, setPriority] = useState<PaymentPriority | null>(start?.priority ?? null)
   const [invoiceNumber, setInvoiceNumber] = useState(start?.invoiceNumber ?? '')
   const [billDate, setBillDate] = useState(start?.billDate ?? '')
@@ -144,6 +151,10 @@ function BillFormScreen({
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showErrors, setShowErrors] = useState(false)
+  const [showDetails, setShowDetails] = useState(false)
+  // "Send" was tapped while the photo was still being read.
+  const [sendAfterReading, setSendAfterReading] = useState(false)
+  const online = useOnline()
   const [barHeight, setBarHeight] = useState(0)
   // The bill's pages, in order: the photo chosen on the previous screen, then any added here.
   const [pages, setPages] = useState<Photo[]>(() => draft?.pages ?? (photo ? [photo] : []))
@@ -262,19 +273,21 @@ function BillFormScreen({
     }
   }, [save])
 
-  // Read the bill as soon as it's shown, and fill in only what hasn't been typed yet. With no
-  // signal (or if reading isn't set up on the server) nothing changes: the details are typed in.
+  // Read the bill as soon as it's shown (or the signal is back), and fill in only what hasn't been
+  // typed yet. A bill sent without it having been read is read when it reaches the server.
   // When a page is added or removed, every page is read again (as one bill) a moment later.
   useEffect(() => {
-    if (pages.length === 0 || readPages === pages) return
+    if (!online || pages.length === 0 || readPages === pages) return
     let cancelled = false
+    // From now on, so "Send" waits for it and the photos aren't read a second time at the server.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReading('reading')
     const firstReading = lastFill.current.rows === null && Object.keys(lastFill.current.values).length === 0
     const timer = setTimeout(
       () =>
         void (async () => {
           const photos = await Promise.all(pages.map(shrink))
-          if (cancelled || !(await isOnline())) return
-          setReading('reading')
+          if (cancelled) return
           const result = await readBill(photos)
           if (cancelled) return
           if (!result) {
@@ -350,10 +363,11 @@ function BillFormScreen({
     return () => {
       cancelled = true
       clearTimeout(timer)
+      setReading((now) => (now === 'reading' ? 'idle' : now)) // the signal went, or the pages changed
     }
     // shrink only reads a ref; reading again is for a change of pages.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pages])
+  }, [pages, online])
 
   function reviewPhotos(photos: NewPhoto[], from: 'camera' | 'gallery') {
     const added = photos.slice(0, MAX_PAGES - pages.length)
@@ -421,11 +435,6 @@ function BillFormScreen({
   }
   const amountMarks = Object.fromEntries(AMOUNT_FIELDS.map(({ key }) => [key, markFor(key)]))
 
-  const missingFields: string[] = []
-  if (!vendor.trim()) missingFields.push('vendor')
-  missingFields.push(...missingItemDetails(rows, billType))
-  if (!priority) missingFields.push('payment priority')
-
   // Workers belong to a service bill only: going back to a goods bill clears them.
   function chooseBillType(type: BillType) {
     typeChosen.current = true
@@ -433,13 +442,40 @@ function BillFormScreen({
     if (type === 'goods') setRows((current) => current.map((row) => (row.workers ? { ...row, workers: '' } : row)))
   }
 
-  async function handleSubmit() {
-    if (missingFields.length > 0) {
+  function handleSubmit() {
+    if (!priority) {
       setShowErrors(true)
       return
     }
-    setUploading(true)
     setError(null)
+    if (reading === 'reading') setSendAfterReading(true)
+    else void send()
+  }
+
+  // Tapped "Send" during the reading: it goes as soon as that's done, or after a few seconds. If
+  // the photo turns out to have no writing on it, it doesn't go: the form asks for a retake.
+  const sendNow = useRef(send)
+  useEffect(() => {
+    sendNow.current = send
+  })
+  useEffect(() => {
+    if (!sendAfterReading) return
+    const go = () => {
+      setSendAfterReading(false)
+      void sendNow.current()
+    }
+    if (reading !== 'reading') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (unreadable) setSendAfterReading(false)
+      else go()
+      return
+    }
+    const timer = setTimeout(go, READING_WAIT_MS)
+    return () => clearTimeout(timer)
+  }, [sendAfterReading, reading, unreadable])
+
+  async function send() {
+    setUploading(true)
     const delivered = totalQuantity(rows)
     const details: QueuedUploadDetails = {
       vendor,
@@ -447,13 +483,15 @@ function BillFormScreen({
       delivered: delivered === null ? '' : String(delivered),
       poNumber,
       items: JSON.stringify(itemsPayload(rows)),
-      billType,
+      // Left out while nobody has said which it is: the reading at the server then does.
+      billType: typeChosen.current || typeRead || billType === 'service' ? billType : undefined,
       paymentPriority: priority ?? undefined,
       invoiceNumber,
       billDate,
       ...amounts,
       photoUnclear: unclearPages.length > 0 ? '1' : undefined,
       ocrScanId: scanId ?? undefined,
+      readOnArrival: readPages === pages ? undefined : '1',
     }
     // Every page, in order, sent (or saved on the phone) together as this one bill.
     const [first, ...morePages] = await Promise.all(pages.map(shrink))
@@ -591,17 +629,6 @@ function BillFormScreen({
                   </ScrollView>
                 </Card>
 
-                <T size={13.5} lh={1.625} color={colors.inkMuted} style={{ paddingHorizontal: 4 }} accessibilityLiveRegion="polite">
-                  {reading === 'reading'
-                    ? pages.length > 1
-                      ? `Reading all ${pages.length} pages… You can start typing meanwhile.`
-                      : 'Reading the bill… You can start typing meanwhile.'
-                    : reading === 'filled'
-                      ? readCount > 1
-                        ? `Filled in from the ${readCount} pages. Check each one against the bill before sending.`
-                        : 'Filled in from the photo. Check each one against the bill before sending.'
-                      : 'Copy these from the bill. The office team will check them against the purchase order.'}
-                </T>
                 {unreadable ? (
                   <View style={{ gap: 10 }}>
                     <Notice tone="danger">
@@ -632,7 +659,7 @@ function BillFormScreen({
                 {failedPages.length > 0 && reading !== 'reading' ? (
                   <T size={13.5} weight={600} lh={1.625} color={colors.warningText} style={{ paddingHorizontal: 4 }}>
                     {failedPages.length === 1 ? `Page ${failedPages[0]} couldn't be read` : `Pages ${failedPages.join(', ')} couldn't be read`}
-                    {`: type in what's on ${failedPages.length === 1 ? 'it' : 'them'}.`}
+                    {`. The office will check ${failedPages.length === 1 ? 'it' : 'them'}.`}
                   </T>
                 ) : null}
                 {problem ? (
@@ -641,53 +668,6 @@ function BillFormScreen({
                   </T>
                 ) : null}
               </View>
-
-              <BillTypeSwitch
-                value={billType}
-                onChange={chooseBillType}
-                mark={typeRead ? (typeRead.type === billType ? typeRead.mark : 'edited') : undefined}
-              />
-
-              <View>
-                <SectionLabel title="Bill" />
-                <View style={{ gap: 14 }}>
-                  <Field
-                    label={<MarkedLabel label="Vendor" mark={markFor('vendor')} />}
-                    placeholder={billType === 'service' ? 'e.g. Om Sai Labour Contractor' : 'e.g. UltraTech Cement Ltd'}
-                    invalid={markFor('vendor') === 'check' || (showErrors && !vendor.trim())}
-                    value={vendor}
-                    onChangeText={setVendor}
-                  />
-                  <View style={{ flexDirection: 'row', gap: 12 }}>
-                    <Field
-                      style={{ flex: 1 }}
-                      label={<MarkedLabel label="Bill no." mark={markFor('invoiceNumber')} />}
-                      placeholder="If printed"
-                      invalid={markFor('invoiceNumber') === 'check'}
-                      value={invoiceNumber}
-                      onChangeText={setInvoiceNumber}
-                    />
-                    <DateField
-                      style={{ flex: 1 }}
-                      label={<MarkedLabel label="Bill date" mark={markFor('billDate')} />}
-                      invalid={markFor('billDate') === 'check'}
-                      value={billDate}
-                      onChange={setBillDate}
-                    />
-                  </View>
-                  <Field
-                    label={<MarkedLabel label="PO number" mark={markFor('poNumber')} />}
-                    placeholder="If known"
-                    invalid={markFor('poNumber') === 'check'}
-                    value={poNumber}
-                    onChangeText={setPoNumber}
-                  />
-                </View>
-              </View>
-
-              <ItemsEditor rows={rows} onChange={setRows} showErrors={showErrors} billType={billType} />
-
-              <AmountsCard rows={rows} amounts={amounts} marks={amountMarks} onChange={(key, value) => setAmounts((before) => ({ ...before, [key]: value }))} />
 
               <View>
                 <SectionLabel
@@ -700,6 +680,60 @@ function BillFormScreen({
                 />
                 <PriorityPicker value={priority} onChange={setPriority} invalid={showErrors && !priority} />
               </View>
+
+              <ReadDetails
+                lines={detailLines({ vendor, invoiceNumber, billDate, rows, amounts }, markFor)}
+                note={detailsNote(reading, reading === 'filled' ? readCount : pages.length, online !== false)}
+                open={showDetails}
+                onToggle={() => setShowDetails(!showDetails)}
+              >
+                <BillTypeSwitch
+                  value={billType}
+                  onChange={chooseBillType}
+                  mark={typeRead ? (typeRead.type === billType ? typeRead.mark : 'edited') : undefined}
+                />
+
+                <View>
+                  <SectionLabel title="Bill" />
+                  <View style={{ gap: 14 }}>
+                    <Field
+                      label={<MarkedLabel label="Vendor" mark={markFor('vendor')} />}
+                      placeholder={billType === 'service' ? 'e.g. Om Sai Labour Contractor' : 'e.g. UltraTech Cement Ltd'}
+                      invalid={markFor('vendor') === 'check'}
+                      value={vendor}
+                      onChangeText={setVendor}
+                    />
+                    <View style={{ flexDirection: 'row', gap: 12 }}>
+                      <Field
+                        style={{ flex: 1 }}
+                        label={<MarkedLabel label="Bill no." mark={markFor('invoiceNumber')} />}
+                        placeholder="If printed"
+                        invalid={markFor('invoiceNumber') === 'check'}
+                        value={invoiceNumber}
+                        onChangeText={setInvoiceNumber}
+                      />
+                      <DateField
+                        style={{ flex: 1 }}
+                        label={<MarkedLabel label="Bill date" mark={markFor('billDate')} />}
+                        invalid={markFor('billDate') === 'check'}
+                        value={billDate}
+                        onChange={setBillDate}
+                      />
+                    </View>
+                    <Field
+                      label={<MarkedLabel label="PO number" mark={markFor('poNumber')} />}
+                      placeholder="If known"
+                      invalid={markFor('poNumber') === 'check'}
+                      value={poNumber}
+                      onChangeText={setPoNumber}
+                    />
+                  </View>
+                </View>
+
+                <ItemsEditor rows={rows} onChange={setRows} billType={billType} />
+
+                <AmountsCard rows={rows} amounts={amounts} marks={amountMarks} onChange={(key, value) => setAmounts((before) => ({ ...before, [key]: value }))} />
+              </ReadDetails>
             </ScrollView>
           </FrostBackdrop>
 
@@ -709,19 +743,19 @@ function BillFormScreen({
                 {error}
               </T>
             ) : null}
-            {showErrors && missingFields.length > 0 ? (
+            {showErrors && !priority ? (
               <T size={13.5} weight={600} color={colors.warningText} style={styles.barMessage}>
-                Fill in {missingFields.join(', ')} before sending.
+                Pick how soon to pay it before sending.
               </T>
             ) : null}
-            <PrimaryButton onPress={() => void handleSubmit()} disabled={uploading || unreadable} style={{ paddingVertical: 16 }}>
+            <PrimaryButton onPress={handleSubmit} disabled={uploading || sendAfterReading || unreadable} style={{ paddingVertical: 16 }}>
               <T size={16} weight={600} color={colors.white}>
-                {uploading ? 'Sending…' : 'Send to office'}
+                {uploading ? 'Sending…' : sendAfterReading ? 'Reading the bill…' : 'Send to office'}
               </T>
             </PrimaryButton>
           </ActionBar>
         </KeyboardAvoidingView>
-        <ScreenHeader title="Bill details" subtitle="Step 2 of 2 · copy from the bill" />
+        <ScreenHeader title="Send bill" subtitle="Step 2 of 2 · pick the priority and send" />
       </FrostScope>
     </Screen>
   )

@@ -15,15 +15,15 @@ with a paper bill (delivery challan). Those bills have to be checked against the
 
 SiteVerify replaces the paper chase:
 
-1. The **site supervisor** photographs the bill on their phone (one or more pages) and says whether
-   it is a **goods bill** (materials delivered) or a **service bill** (labour, hire, repairs). When
-   there's signal the app reads the photo (OCR) and fills in the form: vendor, bill no. and date, PO
-   no., every row on the bill (goods: description, quantity, unit, rate, amount; services: also the
-   number of workers, with days or hours as the quantity) and the amounts (taxable, CGST/SGST/IGST,
-   total). The supervisor checks and corrects it, or types it in; each row checks Quantity × Rate =
-   Amount (services: Workers × Days × Rate), and the rows against the taxable amount. Before
-   sending, the supervisor picks the **payment priority**: Urgent, This week, This month or Later.
-   It works with no signal: the bill waits on the phone and sends itself once back online.
+1. The **site supervisor** photographs the bill on their phone (one or more pages), picks the
+   **payment priority** (Urgent, This week, This month or Later) and sends it. That is all they have
+   to do. When there's signal the app reads the photo (OCR) and shows what it found: vendor, bill no.
+   and date, PO no., whether it's a **goods bill** (materials delivered) or a **service bill**
+   (labour, hire, repairs), every row on the bill (goods: description, quantity, unit, rate, amount;
+   services: also the number of workers, with days or hours as the quantity) and the amounts
+   (taxable, CGST/SGST/IGST, total). Under "Bill details" the supervisor can check, correct or type
+   these, with sums checks on the rows, but doesn't have to. It works with no signal: the bill waits
+   on the phone, sends itself once back online, and is **read when it arrives** at the server.
 2. The **office / accountant** sees every bill per project, compares delivered vs ordered quantity,
    and marks it **Matched** or **Flagged** for follow-up, with a note. They can correct anything,
    including the bill type and priority; every change is kept in the bill's **History** (who, when,
@@ -58,7 +58,7 @@ animated Welcome screen whenever nobody is logged in (tap the picture to skip to
 
 | Role | Can do |
 |---|---|
-| Site supervisor | Sees only the projects an admin assigned them. Pick a project → take/choose a photo → enter bill details → send (offline-capable). Sees all of their own bills (never other supervisors'), and gets an alert when one is flagged or matched. Can't edit or review bills, and can't change their own password (Profile → "Request a new password" asks the admin). |
+| Site supervisor | Sees only the projects an admin assigned them. Pick a project → take/choose a photo → pick the payment priority → send (offline-capable; checking or typing the bill details is optional). Sees all of their own bills (never other supervisors'), and gets an alert when one is flagged or matched. Can't edit or review bills, and can't change their own password (Profile → "Request a new password" asks the admin). |
 | Office / accountant | Dashboard with Pending / Flagged / Matched-this-month counts. Per-project gallery (All / Pending / Flagged / Matched). Review a bill (two tabs: Bill and Payment), edit details, flag or match it, save it to Drive, approve a matched bill for payment on the Payment tab (it becomes a row in the payment sheet), set its payment priority and due date, work through the Payments queue (Review → Payments), and see its history (what the supervisor changed from the photo reading, and every later edit). Open the Drive archive and each project's folder, view-only. |
 | Admin | Overview stats; Users: create users (supervisors with their projects), search by name or phone, see demo accounts apart, set a new password (typed or made up) or answer a password request, see a supervisor's or accountant's current password, remove a user (and restore them); create projects and edit their name/colour, connect Google Drive (and pick a Shared Drive) and the payment sheet, view all bills and open any of them (same review screen as the office, with its history). |
 
@@ -129,7 +129,8 @@ the bill don't change that row).
 | `projects` | id (`kh-014`), code (`KH-PRJ-014`), name, colour; Drive folder id + next bill number |
 | `deliveries` | one bill: project, uploader, type (`goods` or `service`), vendor, bill no. and date, PO no., taxable amount, CGST/SGST/IGST, total, ordered qty, note, status, photo filename, upload time, Drive file id/link/sync time, payment priority (chosen by the supervisor when sending; stored as critical/high/medium/low, shown as Urgent / This week / This month / Later) and the due date it gives (Urgent: that day; This week: its Sunday; This month: its last day; Later or none: bill date + 30 days). `item` and `delivered` are a summary of its items (names joined, quantities added up) |
 | `delivery_items` | the rows of a bill, one per line of its table (one for a single-item bill): description, quantity (on a service bill: days or hours), unit, rate, amount, and on a service bill the number of workers, in printed order |
-| `bill_changes` | each save of a bill, only ever added to: who, when, and each value from → to ("sent": what the supervisor changed from the photo reading; "edited": an office/admin save, including status and note) |
+| `bill_changes` | each save of a bill, only ever added to: who, when, and each value from → to ("sent": what the supervisor changed from the photo reading; "read": the photo read after the bill arrived; "edited": an office/admin save, including status and note) |
+| `waiting_readings` | bills that arrived unread (sent without signal) and still have to be read at the server: tries so far and when the next one is due |
 | `ocr_scans` | each reading of a bill photo (all the text found, plus everything read off it and how sure it was), linked to the bill it became once sent, so OCR output can be compared with what the office confirmed |
 | `password_reset_requests` | "forgot password" requests and who resolved them |
 | `google_drive_account` | the single connected Google account (refresh token, the permissions it granted, root folder, chosen Shared Drive) |
@@ -209,6 +210,7 @@ backend/
     storage.py              photo storage (Supabase S3 or local disk)
     drive.py                Google Drive OAuth + uploads
     ocr.py                  reading bill photos (OCR): Google Vision provider + the bill parser
+    readings.py             reads bills that arrived unread, in the background, with retries
                             (labels, the goods table by its column headings, taxes and totals)
     bills.py                a bill's items and amounts: checking and storing them, and what a save changed
     payment_sheet.py        the payment sheet (Google Sheets): connecting it, its colours, a bill's row

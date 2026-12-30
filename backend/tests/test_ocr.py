@@ -4,11 +4,10 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from siteverify import ocr
+from siteverify import ocr, readings
 from siteverify.extensions import db
 from siteverify.models import OcrScan
 from siteverify.ocr import Line, Page, Word, page_from_vision, parse_page
-from siteverify.routes import ocr as ocr_routes
 
 from test_deliveries import upload_bill
 
@@ -572,8 +571,8 @@ def test_the_month_turns_over_on_googles_pacific_time(app, client, login, vision
     # 1 Nov 07:30 UTC is still 31 Oct in California, so October's readings still count.
     app.config["OCR_MONTHLY_LIMIT"] = 1
     add_scans(app, 1, created_at=datetime(2026, 10, 31, 12))
-    monkeypatch.setattr(ocr_routes, "utcnow", lambda: datetime(2026, 11, 1, 7, 30, tzinfo=timezone.utc))
+    monkeypatch.setattr(readings, "utcnow", lambda: datetime(2026, 11, 1, 7, 30, tzinfo=timezone.utc))
     assert read(client, login("supervisor")).status_code == 503
 
-    monkeypatch.setattr(ocr_routes, "utcnow", lambda: datetime(2026, 11, 1, 8, 30, tzinfo=timezone.utc))
+    monkeypatch.setattr(readings, "utcnow", lambda: datetime(2026, 11, 1, 8, 30, tzinfo=timezone.utc))
     assert read(client, login("supervisor")).status_code == 200

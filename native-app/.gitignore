@@ -43,3 +43,6 @@ yarn-error.*
 # build output (shared separately, never committed)
 *.apk
 *.aab
+
+# Build output of our own modules
+/modules/*/android/build/

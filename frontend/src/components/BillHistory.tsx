@@ -11,11 +11,12 @@ function count(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`
 }
 
-function summary(entry: BillHistoryEntry) {
+function summary(entry: BillHistoryEntry, readLater: boolean) {
   const n = entry.changes.length
   if (entry.action === 'payment') return `Approved for payment · ${entry.changes[0]?.to ?? ''} added to the payment sheet`
   if (entry.action === 'edited') return `Changed ${count(n, 'value', 'values')}`
-  if (!entry.fromReading) return 'Sent · typed in by hand'
+  if (entry.action === 'read') return `Photo read after the bill arrived${n > 0 ? ` · ${count(n, 'value', 'values')} typed differently` : ''}`
+  if (!entry.fromReading) return readLater ? 'Sent before the photo was read' : 'Sent · typed in by hand'
   if (n === 0) return 'Sent · kept everything as the photo read it'
   return `Sent · changed ${count(n, 'value', 'values')} from what the photo read`
 }
@@ -103,12 +104,12 @@ export function BillHistory({ history }: { history: BillHistoryEntry[] | undefin
               <div className="min-w-0 flex-grow">
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="text-[14px] font-semibold truncate">
-                    {entry.by.name}
-                    <span className="font-semibold text-ink-muted"> · {ROLE_LABEL[entry.by.role]}</span>
+                    {entry.action === 'read' ? 'SiteVerify' : entry.by.name}
+                    <span className="font-semibold text-ink-muted"> · {entry.action === 'read' ? 'Automatic' : ROLE_LABEL[entry.by.role]}</span>
                   </div>
                   <div className="text-[12px] text-ink-faint flex-shrink-0">{formatDateTime(entry.at)}</div>
                 </div>
-                <div className="text-[13px] text-ink-muted mt-px">{summary(entry)}</div>
+                <div className="text-[13px] text-ink-muted mt-px">{summary(entry, history.some((e) => e.action === 'read'))}</div>
                 {entry.action !== 'payment' && entry.changes.length > 0 && (
                   <ul className="mt-2 flex flex-col gap-1.5">
                     {entry.changes.map((change, i) => (

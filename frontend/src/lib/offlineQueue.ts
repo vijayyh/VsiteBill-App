@@ -23,6 +23,8 @@ export interface QueuedUploadDetails {
   totalAmount?: string
   /** "1" when it's sent although the photo is hard to read. */
   photoUnclear?: string
+  /** "1" when its photos weren't (all) read here: the server reads them once the bill arrives. */
+  readOnArrival?: string
   /** The photo reading the form was filled in from, if any (see readBill.ts). */
   ocrScanId?: number
 }
@@ -39,6 +41,7 @@ const OPTIONAL_DETAILS = [
   'igst',
   'totalAmount',
   'photoUnclear',
+  'readOnArrival',
 ] as const
 
 /** A bill's pages after the first (the first is the queued item's own blob and filename). */

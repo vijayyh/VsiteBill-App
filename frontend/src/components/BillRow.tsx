@@ -3,6 +3,7 @@ import { AuthImage } from './AuthImage'
 import { PriorityTag, ServiceTag } from './BillSummary'
 import { StatusBadge } from './StatusBadge'
 import { IconCloud } from './icons'
+import { unnamedBill } from '../lib/bill'
 import { formatDateTime, formatQty } from '../lib/format'
 import type { AdminDelivery } from '../lib/types'
 
@@ -16,6 +17,7 @@ export function BillRow({ bill, to, showThumb = false, showUploader = false, fro
   from?: string
 }) {
   const mismatch = bill.ordered != null && bill.delivered != null && bill.ordered !== bill.delivered
+  const unnamed = unnamedBill(bill.readingState)
   return (
     <Link to={to} state={from ? { from } : undefined} className="glass rounded-card flex items-center gap-3 p-2.5 pr-3.5">
       {showThumb && (
@@ -24,9 +26,9 @@ export function BillRow({ bill, to, showThumb = false, showUploader = false, fro
         </span>
       )}
       <div className={`flex-grow min-w-0 ${showThumb ? '' : 'pl-1'}`}>
-        <div className="text-[14.5px] font-semibold truncate">{bill.vendor || 'Vendor not entered'}</div>
+        <div className="text-[14.5px] font-semibold truncate">{bill.vendor || unnamed.vendor}</div>
         <div className="text-[12.5px] text-ink-muted truncate mt-px">
-          {bill.project.code} · {bill.item || 'No item description'}
+          {bill.project.code} · {bill.item || unnamed.item}
         </div>
         <div className="flex items-center gap-1.5 text-[12px] text-ink-faint mt-0.5">
           <span className="truncate">

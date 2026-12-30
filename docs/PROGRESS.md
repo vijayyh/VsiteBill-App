@@ -7,6 +7,15 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
+_Last updated: 2026-12-30 (office): **real-use upgrade, step 3: short form, and offline bills read when they
+arrive.** Built and tested locally on the website and in the phone app on the emulator. **Not live yet:
+it goes live when pushed** (migration `f7a2d91c4b38`: one empty column and one small table). Phones need a
+**new APK** for the short form (not built; the signing key is on the home laptop); 2.9.0 and older keep
+working as before. **Next:** push, check on the live site with the demo login, new APK, try real bills
+(still to do for 2.9.0 too), then step 4. **Not tested:** Google's real reader with this flow (a stand-in
+was used, to save the monthly quota), a real phone and camera, a real Postgres (SQL checked only).
+This office PC can run the emulator if Metro and the emulator are used in turns (8 GB RAM).
+
 _Last updated: 2026-12-23: **real-use upgrade, step 2: cropping and the retake stop.** Tested on the
 website and in the phone app on the emulator, then **live** (`647f8f0`, CI green, migration
 `e5c81a3f7d26` ran, tested with the demo login). APK: `native-app/SiteVerify-Beta-2.9.0.apk` on this
@@ -24,7 +33,7 @@ What changed: see the session log. The agreed order of the upgrade:
 2. ✅ live 2026-12-23. **Scanner:** crop to the page's edges (phone app: Google ML Kit document scanner; website: edge
    finding with draggable corners), and a photo check (blurry, dark, glare, cut off) that stops the
    supervisor and asks for a retake. Proposed: after two retakes, "send anyway", marked for the office.
-3. Shorter form (photo → priority → Send); bills photographed offline read when they arrive.
+3. ✅ built 2026-12-30 (not live yet). Shorter form (photo → priority → Send); bills photographed offline read when they arrive.
 4. Security, backups, error alerts (starter admin password, repo public, S3 key, signing key copy).
 5. Better reading of handwritten bills with AI (docs/OCR_AI_PLAN.md).
 6. Trial with 2–3 supervisors at one site.
@@ -531,6 +540,25 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-12-30: Step 3 of the real-use upgrade: short form, bills read on arrival (office)
+- **Form (website and phone app):** photo → payment priority → Send. Only the priority is required. What was read
+  shows as a few lines under "Bill details (optional)"; "Check or change" opens the full editor. Send tapped
+  during the reading waits up to 8 s for it, so a photo with no writing is still stopped.
+- **Server:** a bill sent before its photo was read is stored at once and read in the background
+  (`readings.py`, table `waiting_readings`): 4 tries, 5 min apart, survives restarts. Fills only
+  empty fields, never what someone typed. No writing found → marked unclear for the office. The "New
+  bill" alert gets the vendor's name once it's known.
+- **Office:** notices while a bill is being read or when it couldn't be; CHECK marks now show here too, since
+  the supervisor no longer has to check. If the office was already typing, that is kept, and "Use what the
+  photo says" is offered. History shows "Photo read after the bill arrived" (SiteVerify · Automatic).
+- **Verified:** full backend suite (13 new tests); website lint and build; phone app types and lint. With a
+  throwaway database and a stand-in reader: online, Send during reading, no signal → arrives → read,
+  signal lost and back while the form is open, no writing, reader down, last try failing, office typing
+  meanwhile. Website: phone and desktop, light and dark. Phone app on the emulator: the same main flows with the
+  signal really off, light and dark. Test data deleted.
+- **Not verified:** see "Where we left off". In the built-in browser pane, photos under `/uploads/` don't load
+  (the pane blocks the requests; they load in the phone app and outside the pane).
 
 ### 2026-12-23: Bill reader: total and GST from a summary under the Amount column
 - **Cause (`ocr.py`):** with "Taxable Amount / CGST / SGST / Total" printed under the right-hand columns,

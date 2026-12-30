@@ -1,4 +1,4 @@
-import NetInfo from '@react-native-community/netinfo'
+import NetInfo, { type NetInfoState } from '@react-native-community/netinfo'
 import { Directory, File, Paths } from 'expo-file-system'
 import * as SQLite from 'expo-sqlite'
 import { useCallback, useEffect, useState } from 'react'
@@ -31,6 +31,8 @@ export interface QueuedUploadDetails {
   totalAmount?: string
   /** "1" when it's sent although the photo is hard to read. */
   photoUnclear?: string
+  /** "1" when its photos weren't (all) read here: the server reads them once the bill arrives. */
+  readOnArrival?: string
   /** The photo reading the form was filled in from, if any (see readBill.ts). */
   ocrScanId?: number
 }
@@ -48,6 +50,7 @@ const OPTIONAL_DETAILS = [
   'igst',
   'totalAmount',
   'photoUnclear',
+  'readOnArrival',
 ] as const
 type ExtraDetails = Partial<Pick<QueuedUploadDetails, (typeof OPTIONAL_DETAILS)[number] | 'ocrScanId'>> & {
   morePages?: MorePage[]
@@ -279,9 +282,17 @@ export function billForm(photoUri: string, filename: string, details: QueuedUplo
   return form
 }
 
+const connected = (state: NetInfoState) => state.isConnected !== false && state.isInternetReachable !== false
+
 export async function isOnline() {
-  const state = await NetInfo.fetch()
-  return state.isConnected !== false && state.isInternetReachable !== false
+  return connected(await NetInfo.fetch())
+}
+
+/** Whether there's a connection, followed live. Null for the moment before the phone has said. */
+export function useOnline() {
+  const [online, setOnline] = useState<boolean | null>(null)
+  useEffect(() => NetInfo.addEventListener((state) => setOnline(connected(state))), [])
+  return online
 }
 
 // How long one bill may take to send on a very slow connection before it's tried again later.
@@ -425,12 +436,11 @@ export function useAutoFlushOfflineQueue() {
 
     let wasConnected = true
     const stopNet = NetInfo.addEventListener((state) => {
-      const connected = state.isConnected !== false && state.isInternetReachable !== false
-      if (connected && !wasConnected) {
+      if (connected(state) && !wasConnected) {
         waits.clear()
         void flushQueue()
       }
-      wasConnected = connected
+      wasConnected = connected(state)
     })
     const appState = AppState.addEventListener('change', (next) => {
       if (next === 'active') void flushQueue()

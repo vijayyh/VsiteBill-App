@@ -94,6 +94,8 @@ export interface DeliveryItem {
   amount: number | null
 }
 
+export type ReadingState = 'waiting' | 'done' | 'failed'
+
 export interface Delivery {
   id: number
   projectId: string
@@ -125,6 +127,11 @@ export interface Delivery {
   photoUrls?: string[]
   /** Sent although the phone's photo check found it hard to read. Missing from an older server. */
   photoUnclear?: boolean
+  /** A bill that arrived unread: being read at the server, read, or it couldn't be. */
+  readingState?: ReadingState | null
+  /** Values still as the photo reading left them, that it wasn't sure of ("vendor", "items.2").
+   *  Only when one bill is asked for. */
+  unsureFields?: string[]
   uploadedBy: string | null
   uploadedAt: string
   driveFileId: string | null
@@ -148,10 +155,10 @@ export interface BillChange {
 export interface BillHistoryEntry {
   id: number
   /**
-   * "sent": the supervisor sending it, with what they changed from the photo reading. "edited": an
-   * office save. "payment": approved for payment (the change's "to" is the Pay ID).
+   * "sent": the supervisor sending it, with what they changed from the photo reading. "read": the
+   * photo read after the bill arrived, with where what they typed differs. "edited": an office save. "payment": approved for payment (the change's "to" is the Pay ID).
    */
-  action: 'sent' | 'edited' | 'payment'
+  action: 'sent' | 'read' | 'edited' | 'payment'
   fromReading: boolean
   changes: BillChange[]
   by: { name: string; role: Role }

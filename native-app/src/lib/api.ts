@@ -201,3 +201,24 @@ export function useApiGet<T>(path: string | null) {
     refresh: () => void load('refresh'),
   }
 }
+
+/** Fetches again every few seconds (then less often) while something is still being worked on. */
+export function useRefetchWhile(active: boolean, refetch: () => void) {
+  const latest = useRef(refetch)
+  useEffect(() => {
+    latest.current = refetch
+  })
+  useEffect(() => {
+    if (!active) return
+    let attempt = 0
+    let timer: ReturnType<typeof setTimeout>
+    const next = () => {
+      timer = setTimeout(() => {
+        latest.current()
+        next()
+      }, retryDelay(attempt++))
+    }
+    next()
+    return () => clearTimeout(timer)
+  }, [active])
+}

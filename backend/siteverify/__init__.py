@@ -5,7 +5,7 @@ from markupsafe import escape
 from flask_cors import CORS
 from sqlalchemy import text
 
-from . import storage
+from . import readings, storage
 from .auth import login_required
 from .config import Config
 from .extensions import db, migrate
@@ -91,6 +91,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         # sleep: the request keeps Render awake, the one-line query keeps the database active.
         db.session.execute(text("SELECT 1"))
         db.session.rollback()
+        readings.kick()  # bills whose reading failed earlier (or was cut off by a restart)
         return jsonify({"status": "ok"})
 
     @app.get("/")

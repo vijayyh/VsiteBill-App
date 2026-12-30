@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 import { AuthImage } from '../../components/AuthImage'
 import { BillPhotoPanel } from '../../components/BillPhotoPanel'
@@ -19,7 +19,7 @@ import { ScreenHeader } from '../../components/ScreenHeader'
 import { StatusBadge } from '../../components/StatusBadge'
 import { Notice, Card, Field, PageTabs, btnPrimary, btnSecondary, type TabOption } from '../../components/ui'
 import { IconAlertTriangle, IconCamera, IconCheck, IconClipboardCheck, IconCloud } from '../../components/icons'
-import { api, ApiError, useApiGet } from '../../lib/api'
+import { api, ApiError, useApiGet, useRefetchWhile } from '../../lib/api'
 import {
   AMOUNT_FIELDS,
   amountsFromDelivery,
@@ -94,18 +94,40 @@ export function ReviewDelivery() {
   const delivery = deliveryData?.delivery
   const project = projectData?.project
 
-  useEffect(() => {
-    if (!delivery) return
+  // A bill sent without signal is read after it arrives: look again until its details are there.
+  const waiting = delivery?.readingState === 'waiting'
+  useRefetchWhile(waiting, () => {
+    refetchDelivery()
+    refetchHistory()
+  })
+
+  // Fill the form when a bill loads, and again once it has been read, but not on other refreshes
+  // (after "Save to Drive", say): what's typed here stays.
+  const formText = JSON.stringify([vendor, billType, invoiceNumber, billDate, orderedQty, poNumber, itemsPayload(rows), amounts, note])
+  const [filled, setFilled] = useState<{ id: number; waiting: boolean; text: string | null; readMeanwhile: boolean } | null>(null)
+  if (delivery && (filled?.id !== delivery.id || filled.waiting !== waiting)) {
+    // `text` is taken on the render after a fill, when the form shows it.
+    if (filled?.id !== delivery.id || filled.text === null || filled.text === formText) fill(delivery)
+    else setFilled({ ...filled, waiting, readMeanwhile: delivery.readingState === 'done' })
+  } else if (filled && filled.text === null) {
+    setFilled({ ...filled, text: formText })
+  }
+
+  function fill(delivery: Delivery) {
+    setFilled({ id: delivery.id, waiting: delivery.readingState === 'waiting', text: null, readMeanwhile: false })
     setVendor(delivery.vendor)
     setBillType(delivery.billType ?? 'goods')
     setInvoiceNumber(delivery.invoiceNumber ?? '')
     setBillDate(delivery.billDate ?? '')
     setOrderedQty(delivery.ordered != null ? String(delivery.ordered) : '')
     setPoNumber(delivery.poNumber ?? '')
-    setRows(delivery.items.length > 0 ? delivery.items.map(rowFromItem) : [emptyRow()])
+    setRows(delivery.items.length > 0 ? delivery.items.map((item, i) => ({
+      ...rowFromItem(item),
+      mark: delivery.unsureFields?.includes(`items.${i + 1}`) ? ('check' as const) : undefined,
+    })) : [emptyRow()])
     setAmounts(amountsFromDelivery(delivery))
     setNote(delivery.note ?? '')
-  }, [delivery])
+  }
 
   if (projectError || deliveryError) return <Navigate to={isAdmin ? '/admin' : '/accountant'} replace />
   if (!delivery || !project) {
@@ -119,9 +141,12 @@ export function ReviewDelivery() {
 
   // EDITED marks: a value changed on this screen (from what's saved), or by an earlier save
   // (supervisor's changes from the photo reading, the office's edits) as the history records.
+  // CHECK marks: still as the photo reading left it, and it wasn't sure.
   const earlier = editedFields(historyData?.changes ?? [])
+  const unsure = new Set(delivery.unsureFields)
   function markFor(field: string, value: string, saved: string): Mark | undefined {
-    return !sameValue(value, saved) || earlier.has(field) ? 'edited' : undefined
+    if (!sameValue(value, saved) || earlier.has(field)) return 'edited'
+    return unsure.has(field) ? 'check' : undefined
   }
   const savedAmounts = amountsFromDelivery(delivery)
   const amountMarks = Object.fromEntries(
@@ -279,6 +304,24 @@ export function ReviewDelivery() {
         {delivery.photoUnclear && (
           <Notice tone="warning" className="desk:mb-3">
             The supervisor couldn&apos;t get a clear photo of this bill. Check it closely, or flag it and ask for a new one.
+          </Notice>
+        )}
+        {waiting && (
+          <Notice tone="info" className="desk:mb-3">
+            This bill&apos;s photo is being read. The details fill in by themselves in a moment.
+          </Notice>
+        )}
+        {delivery.readingState === 'failed' && delivery.status === 'PENDING' && !delivery.photoUnclear && (
+          <Notice tone="warning" className="desk:mb-3">
+            The photo couldn&apos;t be read automatically. Type in the details from the photo.
+          </Notice>
+        )}
+        {filled?.readMeanwhile && (
+          <Notice tone="info" className="desk:mb-3">
+            The photo has been read meanwhile. What you typed was kept.
+            <button type="button" onClick={() => fill(delivery)} className={`${btnSecondary} mt-3 px-4 py-2 text-[14px]`}>
+              Use what the photo says
+            </button>
           </Notice>
         )}
         {desktop && delivery.photoUrl ? (

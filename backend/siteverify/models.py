@@ -179,6 +179,8 @@ class Delivery(db.Model):
     more_photo_filenames = db.Column(db.JSON, nullable=False, default=list, server_default="[]")
     # The phone's photo check found it hard to read, and the supervisor sent it anyway (after retakes).
     photo_unclear = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    # A bill that arrived unread (see readings.py): waiting | done | failed. Empty for the others.
+    reading_state = db.Column(db.String(10), nullable=True)
     uploaded_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
     drive_file_id = db.Column(db.String(100), nullable=True)
@@ -211,6 +213,7 @@ class Delivery(db.Model):
             # Every page of the bill, in order (the first is photoUrl).
             "photoUrls": [f"/uploads/{name}" for name in self.photo_filenames()],
             "photoUnclear": self.photo_unclear,
+            "readingState": self.reading_state,
             "uploadedBy": self.uploaded_by.name if self.uploaded_by else None,
             "uploadedAt": iso_utc(self.uploaded_at),
             "driveFileId": self.drive_file_id,
@@ -299,19 +302,33 @@ class OcrScan(db.Model):
         return self.reading
 
 
+class WaitingReading(db.Model):
+    """A bill that arrived unread and is still to be read (see readings.py). The row goes once it's
+    read, given up, or filled in by the office."""
+
+    __tablename__ = "waiting_readings"
+
+    delivery_id = db.Column(db.Integer, db.ForeignKey("deliveries.id"), primary_key=True, autoincrement=False)
+    # The supervisor said goods or service themselves: the reading doesn't change it.
+    type_chosen = db.Column(db.Boolean, nullable=False, default=False)
+    tries = db.Column(db.Integer, nullable=False, default=0)
+    due_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+
+
 class BillChange(db.Model):
     """One save of a bill and what it changed: who, when, and each value from → to. Rows are only
     ever added, never edited or deleted, so they show how a bill came to say what it says.
 
     "sent" is the supervisor sending it; its changes are what they changed from the photo reading.
-    "edited" is the office (or an admin) saving it."""
+    "read" is the photo being read after the bill arrived; its changes are where what the supervisor
+    typed differs from it. "edited" is the office (or an admin) saving it."""
 
     __tablename__ = "bill_changes"
 
     id = db.Column(db.Integer, primary_key=True)
     delivery_id = db.Column(db.Integer, db.ForeignKey("deliveries.id"), nullable=False, index=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
-    action = db.Column(db.String(20), nullable=False)  # sent | edited
+    action = db.Column(db.String(20), nullable=False)  # sent | read | edited
     from_reading = db.Column(db.Boolean, nullable=False, default=False)  # filled in from the photo
     changes = db.Column(db.JSON, nullable=False, default=list)  # [{"field", "from", "to"}, …]
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)

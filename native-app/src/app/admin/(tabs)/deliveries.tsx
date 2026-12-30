@@ -9,7 +9,7 @@ import { PagesBadge, PhotoViewer } from '../../../components/PhotoViewer'
 import { T } from '../../../components/T'
 import { EmptyState, FilterTabs, SearchField, Tap, type TabOption } from '../../../components/ui'
 import { useApiGet } from '../../../lib/api'
-import { billPages } from '../../../lib/bill'
+import { billPages, unnamedBill } from '../../../lib/bill'
 import { STATUS_META } from '../../../lib/status'
 import { colors, edge, glass, radii, ring } from '../../../lib/theme'
 import type { AdminDelivery, DeliveryStatus } from '../../../lib/types'
@@ -71,7 +71,8 @@ export default function AdminDeliveries() {
                 billType={bill.billType}
                 priority={bill.paymentPriority}
                 vendor={bill.vendor}
-                item={`${bill.project.code} · ${bill.item || 'No item description'}`}
+                readingState={bill.readingState}
+                item={`${bill.project.code} · ${bill.item || unnamedBill(bill.readingState).item}`}
                 badge={<StatusBadge status={bill.status} />}
                 delivered={bill.delivered}
                 ordered={bill.ordered}

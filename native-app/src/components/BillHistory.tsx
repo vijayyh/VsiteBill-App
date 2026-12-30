@@ -17,11 +17,12 @@ function count(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`
 }
 
-function summary(entry: BillHistoryEntry) {
+function summary(entry: BillHistoryEntry, readLater: boolean) {
   const n = entry.changes.length
   if (entry.action === 'payment') return `Approved for payment · ${entry.changes[0]?.to ?? ''} added to the payment sheet`
   if (entry.action === 'edited') return `Changed ${count(n, 'value', 'values')}`
-  if (!entry.fromReading) return 'Sent · typed in by hand'
+  if (entry.action === 'read') return `Photo read after the bill arrived${n > 0 ? ` · ${count(n, 'value', 'values')} typed differently` : ''}`
+  if (!entry.fromReading) return readLater ? 'Sent before the photo was read' : 'Sent · typed in by hand'
   if (n === 0) return 'Sent · kept everything as the photo read it'
   return `Sent · changed ${count(n, 'value', 'values')} from what the photo read`
 }
@@ -120,9 +121,9 @@ export function BillHistory({ history }: { history: BillHistoryEntry[] | undefin
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={styles.entryTop}>
                   <T size={14} weight={600} numberOfLines={1} style={{ flexShrink: 1 }}>
-                    {entry.by.name}
+                    {entry.action === 'read' ? 'SiteVerify' : entry.by.name}
                     <T size={14} weight={600} color={colors.inkMuted}>
-                      {` · ${ROLE_LABEL[entry.by.role]}`}
+                      {` · ${entry.action === 'read' ? 'Automatic' : ROLE_LABEL[entry.by.role]}`}
                     </T>
                   </T>
                   <T size={12} color={colors.inkFaint}>
@@ -130,7 +131,7 @@ export function BillHistory({ history }: { history: BillHistoryEntry[] | undefin
                   </T>
                 </View>
                 <T size={13} color={colors.inkMuted} style={{ marginTop: 1 }}>
-                  {summary(entry)}
+                  {summary(entry, history.some((e) => e.action === 'read'))}
                 </T>
                 {entry.action !== 'payment' && entry.changes.length > 0 ? (
                   <View style={{ marginTop: 8, gap: 6 }}>

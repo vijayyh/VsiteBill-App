@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { IconCloud } from './icons'
 import { formatDateTime, formatQty } from '../lib/format'
+import { unnamedBill } from '../lib/bill'
 import { PRIORITY_META } from '../lib/payments'
-import type { BillType, PaymentPriority } from '../lib/types'
+import type { BillType, PaymentPriority, ReadingState } from '../lib/types'
 
 /** The bill's payment priority as a small tag (none while it's unassigned). */
 export function PriorityTag({ priority }: { priority?: PaymentPriority | null }) {
@@ -40,6 +41,7 @@ export function BillSummary({
   inDrive = false,
   billType,
   priority,
+  readingState,
 }: {
   billType?: BillType | string
   priority?: PaymentPriority | null
@@ -53,15 +55,18 @@ export function BillSummary({
   byline?: string | null
   timestamp: string
   inDrive?: boolean
+  /** What to say while the vendor and items aren't known ("queued": unread, still on this phone). */
+  readingState?: ReadingState | 'queued' | null
 }) {
+  const unnamed = unnamedBill(readingState)
   const mismatch = ordered != null && delivered != null && ordered !== delivered
 
   return (
     <>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[15px] font-semibold truncate">{vendor || 'Vendor not entered'}</div>
-          <div className="text-[13px] text-ink-muted truncate mt-px">{item || 'No item description'}</div>
+          <div className="text-[15px] font-semibold truncate">{vendor || unnamed.vendor}</div>
+          <div className="text-[13px] text-ink-muted truncate mt-px">{item || unnamed.item}</div>
           {(billType === 'service' || priority) && (
             <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
               <ServiceTag billType={billType} />

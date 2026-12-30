@@ -23,7 +23,7 @@ import { PhotoViewer } from '../../../../../components/PhotoViewer'
 import { PageBackground, Screen } from '../../../../../components/Screen'
 import { T } from '../../../../../components/T'
 import { Card, Field, Notice, PAGE_TABS_HEIGHT, PageTabs, PrimaryButton, SecondaryButton, Tap, type TabOption } from '../../../../../components/ui'
-import { api, ApiError, useApiGet } from '../../../../../lib/api'
+import { api, ApiError, useApiGet, useRefetchWhile } from '../../../../../lib/api'
 import {
   AMOUNT_FIELDS,
   amountsFromDelivery,
@@ -83,17 +83,37 @@ export default function ReviewDelivery() {
   const back = () =>
     router.canGoBack() ? router.back() : router.replace(isAdmin ? '/admin/deliveries' : `/accountant/projects/${projectId}/gallery`)
 
-  // Fill the form when a bill loads — only a different bill, not a refresh after "Save to Drive".
-  const [formFor, setFormFor] = useState<number | null>(null)
-  if (delivery && delivery.id !== formFor) {
-    setFormFor(delivery.id)
+  // A bill sent without signal is read after it arrives: look again until its details are there.
+  const waiting = delivery?.readingState === 'waiting'
+  useRefetchWhile(waiting, () => {
+    deliveryQuery.refetch()
+    historyQuery.refetch()
+  })
+
+  // Fill the form when a bill loads, and again once it has been read, but not on other refreshes
+  // (after "Save to Drive", say): what's typed here stays.
+  const formText = JSON.stringify([vendor, billType, invoiceNumber, billDate, orderedQty, poNumber, itemsPayload(rows), amounts, note])
+  const [filled, setFilled] = useState<{ id: number; waiting: boolean; text: string | null; readMeanwhile: boolean } | null>(null)
+  if (delivery && (filled?.id !== delivery.id || filled.waiting !== waiting)) {
+    // `text` is taken on the render after a fill, when the form shows it.
+    if (filled?.id !== delivery.id || filled.text === null || filled.text === formText) fill(delivery)
+    else setFilled({ ...filled, waiting, readMeanwhile: delivery.readingState === 'done' })
+  } else if (filled && filled.text === null) {
+    setFilled({ ...filled, text: formText })
+  }
+
+  function fill(delivery: Delivery) {
+    setFilled({ id: delivery.id, waiting: delivery.readingState === 'waiting', text: null, readMeanwhile: false })
     setVendor(delivery.vendor)
     setBillType(delivery.billType ?? 'goods')
     setInvoiceNumber(delivery.invoiceNumber ?? '')
     setBillDate(delivery.billDate ?? '')
     setOrderedQty(delivery.ordered != null ? String(delivery.ordered) : '')
     setPoNumber(delivery.poNumber ?? '')
-    setRows(delivery.items.length > 0 ? delivery.items.map(rowFromItem) : [emptyRow()])
+    setRows(delivery.items.length > 0 ? delivery.items.map((item, i) => ({
+      ...rowFromItem(item),
+      mark: delivery.unsureFields?.includes(`items.${i + 1}`) ? ('check' as const) : undefined,
+    })) : [emptyRow()])
     setAmounts(amountsFromDelivery(delivery))
     setNote(delivery.note ?? '')
   }
@@ -114,9 +134,12 @@ export default function ReviewDelivery() {
 
   // EDITED marks: a value changed on this screen (from what's saved), or by an earlier save
   // (supervisor's changes from the photo reading, the office's edits) as the history records.
+  // CHECK marks: still as the photo reading left it, and it wasn't sure.
   const earlier = editedFields(historyQuery.data?.changes ?? [])
+  const unsure = new Set(delivery.unsureFields)
   function markFor(field: string, value: string, saved: string): Mark | undefined {
-    return !sameValue(value, saved) || earlier.has(field) ? 'edited' : undefined
+    if (!sameValue(value, saved) || earlier.has(field)) return 'edited'
+    return unsure.has(field) ? 'check' : undefined
   }
   const savedAmounts = amountsFromDelivery(delivery)
   const amountMarks = Object.fromEntries(AMOUNT_FIELDS.map(({ key }) => [key, markFor(key, amounts[key], savedAmounts[key])]))
@@ -237,6 +260,22 @@ export default function ReviewDelivery() {
                   <Notice tone="warning">
                     {"The supervisor couldn't get a clear photo of this bill. Check it closely, or flag it and ask for a new one."}
                   </Notice>
+                ) : null}
+                {waiting ? (
+                  <Notice tone="info">{"This bill's photo is being read. The details fill in by themselves in a moment."}</Notice>
+                ) : null}
+                {delivery.readingState === 'failed' && delivery.status === 'PENDING' && !delivery.photoUnclear ? (
+                  <Notice tone="warning">{"The photo couldn't be read automatically. Type in the details from the photo."}</Notice>
+                ) : null}
+                {filled?.readMeanwhile ? (
+                  <View style={{ gap: 10 }}>
+                    <Notice tone="info">The photo has been read meanwhile. What you typed was kept.</Notice>
+                    <SecondaryButton onPress={() => fill(delivery)} style={{ paddingVertical: 12 }}>
+                      <T size={14} weight={600}>
+                        Use what the photo says
+                      </T>
+                    </SecondaryButton>
+                  </View>
                 ) : null}
                 <Card style={{ padding: 6 }}>
                   <Tap onPress={() => delivery.photoUrl && setViewerOpen(true)} accessibilityLabel="View bill photo" style={styles.photo}>

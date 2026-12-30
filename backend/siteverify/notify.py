@@ -17,12 +17,25 @@ def bill_uploaded(delivery: Delivery) -> None:
     project = delivery.project
     # Only the accountants who can open it: the demo's for a demo bill, the real ones for a real bill.
     demo = project.id in DEMO_PROJECT_IDS
+    unnamed = "Reading the photo…" if delivery.reading_state == "waiting" else "Vendor not entered"
     _add(
         [user for user in User.active().filter_by(role="accountant") if is_demo_user(user) == demo],
         "bill_new",
         f"New bill from {uploader.name if uploader else 'a supervisor'}",
-        f"{project.code} · {delivery.vendor or 'Vendor not entered'}",
-        f"/accountant/projects/{project.id}/review/{delivery.id}",
+        f"{project.code} · {delivery.vendor or unnamed}",
+        _review_link(delivery),
+    )
+
+
+def _review_link(delivery: Delivery) -> str:
+    return f"/accountant/projects/{delivery.project_id}/review/{delivery.id}"
+
+
+def bill_read(delivery: Delivery) -> None:
+    """A bill that arrived unread is done with (read or not): its "new bill" alerts now say so."""
+    body = f"{delivery.project.code} · {delivery.vendor or 'Vendor not entered'}"[:300]
+    Notification.query.filter_by(kind="bill_new", link=_review_link(delivery)).update(
+        {"body": body}, synchronize_session=False
     )
 
 

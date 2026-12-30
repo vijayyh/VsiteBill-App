@@ -8,7 +8,7 @@ import { DeleteButton, UnfinishedBills } from '../../components/UnfinishedBills'
 import { StatusBadge } from '../../components/StatusBadge'
 import { EmptyState, FilterTabs, btnPrimary, type TabOption } from '../../components/ui'
 import { IconAlertTriangle, IconBill, IconCamera, IconCheck, IconClock } from '../../components/icons'
-import { useApiGet } from '../../lib/api'
+import { useApiGet, useRefetchWhile } from '../../lib/api'
 import { billPages } from '../../lib/bill'
 import { removeQueued, retryQueued, subscribeQueue, useQueuedUploads, type QueuedUpload } from '../../lib/offlineQueue'
 import type { Delivery, Project } from '../../lib/types'
@@ -91,6 +91,7 @@ function WaitingCard({ item }: { item: QueuedUpload }) {
           <BillSummary
             billType={item.billType}
             vendor={item.vendor}
+            readingState={item.readOnArrival ? 'queued' : undefined}
             item={item.item}
             badge={null}
             delivered={item.delivered === '' ? null : Number(item.delivered)}
@@ -122,6 +123,7 @@ function SentCard({ delivery, onViewPhoto }: { delivery: Delivery; onViewPhoto: 
           billType={delivery.billType}
           priority={delivery.paymentPriority}
           vendor={delivery.vendor}
+          readingState={delivery.readingState}
           item={delivery.item}
           badge={<StatusBadge status={delivery.status} />}
           delivered={delivery.delivered}
@@ -142,9 +144,10 @@ export function SupervisorProject() {
   )
   const {
     data: deliveriesData,
-    loading: deliveriesLoading,
+    loading,
     refetch: refetchDeliveries,
   } = useApiGet<{ deliveries: Delivery[] }>(`/api/projects/${projectId}/deliveries?uploadedByMe=1`)
+  const deliveriesLoading = loading && !deliveriesData
   const queued = useQueuedUploads(projectId)
   const [tab, setTab] = useState<Tab>('ALL')
   const [viewerSrc, setViewerSrc] = useState<string[] | null>(null)
@@ -153,6 +156,9 @@ export function SupervisorProject() {
   // there's a new server-side bill to pick up — re-fetch so it moves from
   // "Waiting" to "Sent" instead of just disappearing until the next visit.
   useEffect(() => subscribeQueue(refetchDeliveries), [refetchDeliveries])
+
+  // A bill sent unread gets its details a moment later.
+  useRefetchWhile(deliveriesData?.deliveries.some((d) => d.readingState === 'waiting') ?? false, refetchDeliveries)
 
   if (projectError) return <Navigate to="/supervisor" replace />
   const project = projectData?.project

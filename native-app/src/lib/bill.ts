@@ -2,7 +2,7 @@
 
 import { PRIORITY_META } from './payments'
 import { STATUS_META } from './status'
-import type { BillHistoryEntry, BillType, Delivery, DeliveryItem, DeliveryStatus } from './types'
+import type { BillHistoryEntry, BillType, Delivery, DeliveryItem, DeliveryStatus, ReadingState } from './types'
 
 /**
  * How a value is marked beside its label: filled in from the photo and read clearly ("read"),
@@ -267,4 +267,55 @@ export function changeValue(field: string, value: string | number | null) {
     if (!Number.isNaN(date.getTime())) return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
   }
   return String(value)
+}
+
+// ── The short form ──────────────────────────────────────────────────────────────────────────────
+
+/** One line of what the bill says, on the supervisor's short form. */
+export interface DetailLine {
+  label: string
+  value: string
+  mark?: Mark
+}
+
+/** What's filled in so far, in a few lines (empty ones are left out). */
+export function detailLines(
+  bill: { vendor: string; invoiceNumber: string; billDate: string; rows: ItemRow[]; amounts: Amounts },
+  markFor: (key: 'vendor' | 'invoiceNumber' | 'billDate' | AmountKey) => Mark | undefined,
+): DetailLine[] {
+  const rows = filledRows(bill.rows)
+  const lines: DetailLine[] = []
+  if (bill.vendor.trim()) lines.push({ label: 'Vendor', value: bill.vendor.trim(), mark: markFor('vendor') })
+  if (bill.invoiceNumber.trim()) lines.push({ label: 'Bill no.', value: bill.invoiceNumber.trim(), mark: markFor('invoiceNumber') })
+  if (bill.billDate) lines.push({ label: 'Bill date', value: changeValue('billDate', bill.billDate), mark: markFor('billDate') })
+  if (rows.length > 0) {
+    const mark: Mark | undefined = rows.some((row) => row.mark === 'check' && changedKeys(row).size === 0)
+      ? 'check'
+      : rows.some((row) => changedKeys(row).size > 0)
+        ? 'edited'
+        : undefined
+    const quantity = [rows[0].quantity.trim(), rows[0].unit.trim()].filter(Boolean).join(' ')
+    const one = [rows[0].description.trim(), quantity].filter(Boolean).join(' · ')
+    lines.push({ label: rows.length > 1 ? 'Items' : 'Item', value: rows.length > 1 ? String(rows.length) : one || '1', mark })
+  }
+  const total = toNumber(bill.amounts.totalAmount)
+  if (total !== null) lines.push({ label: 'Total', value: formatMoney(total), mark: markFor('totalAmount') })
+  return lines
+}
+
+/** The line over them: how they came about, or why there are none yet. */
+export function detailsNote(reading: 'idle' | 'reading' | 'filled' | 'none', pageCount: number, online: boolean) {
+  if (reading === 'reading') return pageCount > 1 ? `Reading all ${pageCount} pages…` : 'Reading the bill…'
+  if (reading === 'filled') return pageCount > 1 ? `Read from the ${pageCount} pages.` : 'Read from the photo.'
+  if (!online) return 'No signal. The bill will be read when it reaches the office, so there is nothing to type.'
+  if (reading === 'none') return "The bill couldn't be read here. You can still send it: the office fills in what's missing."
+  return 'The bill is read by itself.'
+}
+
+/** What a bill's card says where its vendor and items aren't known: still being read, still on this
+ *  phone unread (`queued`), or simply not filled in. */
+export function unnamedBill(readingState?: ReadingState | 'queued' | null): { vendor: string; item: string } {
+  if (readingState === 'waiting') return { vendor: 'Reading the photo…', item: 'Details fill in shortly' }
+  if (readingState === 'queued') return { vendor: 'Bill photo', item: 'Read when it reaches the office' }
+  return { vendor: 'Vendor not entered', item: 'No item description' }
 }

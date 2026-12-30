@@ -1,11 +1,12 @@
 import { router, type Href } from 'expo-router'
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { unnamedBill } from '../lib/bill'
 import { formatDateTime, formatQty } from '../lib/format'
 import { PRIORITY_META } from '../lib/payments'
 import { STATUS_META } from '../lib/status'
 import { colors, edge, fonts, glass, radii, ring } from '../lib/theme'
-import type { AdminDelivery, BillType, DeliveryStatus, PaymentPriority } from '../lib/types'
+import type { AdminDelivery, BillType, DeliveryStatus, PaymentPriority, ReadingState } from '../lib/types'
 import { AuthImage } from './AuthImage'
 import { IconCloud } from './icons'
 import { T } from './T'
@@ -77,9 +78,12 @@ export function BillSummary({
   inDrive = false,
   billType,
   priority,
+  readingState,
 }: {
   billType?: BillType | string
   priority?: PaymentPriority | null
+  /** What to say while the vendor and items aren't known ("queued": unread, still on this phone). */
+  readingState?: ReadingState | 'queued' | null
   vendor: string
   item: string
   badge: ReactNode
@@ -91,16 +95,17 @@ export function BillSummary({
   timestamp: string
   inDrive?: boolean
 }) {
+  const unnamed = unnamedBill(readingState)
   const mismatch = ordered != null && delivered != null && ordered !== delivered
   return (
     <View>
       <View style={styles.summaryTop}>
         <View style={{ flexShrink: 1, minWidth: 0 }}>
           <T size={15} weight={600} numberOfLines={1}>
-            {vendor || 'Vendor not entered'}
+            {vendor || unnamed.vendor}
           </T>
           <T size={13} color={colors.inkMuted} numberOfLines={1} style={{ marginTop: 1 }}>
-            {item || 'No item description'}
+            {item || unnamed.item}
           </T>
           <BillTags billType={billType} priority={priority} />
         </View>
@@ -149,6 +154,7 @@ export function BillRow({
   showThumb?: boolean
   showUploader?: boolean
 }) {
+  const unnamed = unnamedBill(bill.readingState)
   const mismatch = bill.ordered != null && bill.delivered != null && bill.ordered !== bill.delivered
   return (
     <Tap onPress={() => router.push(to)} style={[glass, styles.row]}>
@@ -157,10 +163,10 @@ export function BillRow({
       ) : null}
       <View style={{ flex: 1, minWidth: 0, paddingLeft: showThumb ? 0 : 4 }}>
         <T size={14.5} weight={600} numberOfLines={1}>
-          {bill.vendor || 'Vendor not entered'}
+          {bill.vendor || unnamed.vendor}
         </T>
         <T size={12.5} color={colors.inkMuted} numberOfLines={1} style={{ marginTop: 1 }}>
-          {bill.project.code} · {bill.item || 'No item description'}
+          {bill.project.code} · {bill.item || unnamed.item}
         </T>
         <View style={styles.rowMeta}>
           <T size={12} color={colors.inkFaint} numberOfLines={1} style={{ flexShrink: 1 }}>

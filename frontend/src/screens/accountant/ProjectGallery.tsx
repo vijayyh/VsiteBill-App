@@ -48,6 +48,7 @@ function BillCard({
           billType={delivery.billType}
           priority={delivery.paymentPriority}
           vendor={delivery.vendor}
+          readingState={delivery.readingState}
           item={delivery.item}
           badge={<StatusBadge status={delivery.status} />}
           delivered={delivery.delivered}

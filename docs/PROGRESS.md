@@ -7,10 +7,14 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-12-30 (office, evening): **"Add to payment sheet" made the whole site unreachable: fixed on
-this PC, NOT committed or live yet.** Cause and fix: session log. **Next:** push when the user says so, then the
-user approves one real bill and watches it work. **Check first:** bill 50 (SUS-WLS-01, ₹56,994) may already have
-a row in the payment sheet from the failed try; after the fix, approving it again reuses that row.
+_Last updated: 2026-12-30 (office, evening): **"Add to payment sheet" made the whole site unreachable: fixed and
+pushed** (`763d916`, CI green, new website seen live; cause and fix in the session log). Checked live with the demo
+login: Home, bill lists, a bill with its photo, Payment tab, Payments list with statuses from the real sheet, no errors.
+**Not confirmed:** that Render also installed the server part of `763d916` (nothing visible from outside shows its
+version: look at `vsitebill-api` → Events for "Deploy live"), and a real approval on live.
+**Next:** the user approves one real bill and watches it work. **Check first:** bill 50 (SUS-WLS-01, ₹56,994) may
+already have a row in the payment sheet from the failed try; leave it, approving the bill again reuses that row.
+At home: `git pull`, build a **new APK** (it has the short form and this fix), try it on real bills.
 **Step 4 is postponed by the user** (list below, item 4): don't ask about it again until they bring it up.
 
 _Earlier the same day (office): **real-use upgrade, step 3: short form, and offline bills read when they
@@ -572,6 +576,8 @@ Newest first. Each entry: what changed, what was verified, anything left half-do
   killed right after writing the row: message, gallery, reload, recovery by itself, second try = still one row
   (dark, light, phone and desktop view). The phone app passed the same test on the emulator (crash, message, recovery,
   second try = one row). **Not checked before the push:** the real Google Sheet, throwaway Postgres (the locks themselves didn't change).
+- **Live check** (`763d916`): demo login as Office; reading the real sheet works. No approval was made on live: it
+  writes a real row. Bill 50 can't be seen from the demo login (demo and real projects are kept apart).
 
 ### 2026-12-30: Step 3 of the real-use upgrade: short form, bills read on arrival (office)
 - **Form (website and phone app):** photo → payment priority → Send. Only the priority is required. What was read

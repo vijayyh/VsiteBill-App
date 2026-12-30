@@ -10,8 +10,8 @@ The running record of what's been done and what's next, so work can continue on 
 _Last updated: 2026-12-30 (office, evening): **"Add to payment sheet" made the whole site unreachable: fixed and
 pushed** (`763d916`, CI green, new website seen live; cause and fix in the session log). Checked live with the demo
 login: Home, bill lists, a bill with its photo, Payment tab, Payments list with statuses from the real sheet, no errors.
-**Not confirmed:** that Render also installed the server part of `763d916` (nothing visible from outside shows its
-version: look at `vsitebill-api` → Events for "Deploy live"), and a real approval on live.
+**The server part was deployed by hand by the user** (Render shows `bca0620` live, which includes the fix), and the
+same checks passed again on it. **Still to do:** a real approval on live.
 **Next:** the user approves one real bill and watches it work. **Check first:** bill 50 (SUS-WLS-01, ₹56,994) may
 already have a row in the payment sheet from the failed try; leave it, approving the bill again reuses that row.
 At home: `git pull`, build a **new APK** (it has the short form and this fix), try it on real bills.

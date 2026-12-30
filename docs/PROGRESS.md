@@ -8,8 +8,8 @@ The running record of what's been done and what's next, so work can continue on 
 ## Where we left off
 
 _Last updated: 2026-12-30 (office, later that evening): **Matched split in two, bill numbers, list views.** Website and
-phone app, tested on this PC, **NOT committed or live yet**: push when the user says so (website and phone app only,
-no server or database change). Phones get it with the next APK. Details: session log.
+phone app. **The website part is live** (`cce6f47`, checked with the Office demo login); no server or database change.
+Phones get it with the next APK. Details: session log.
 
 _Earlier that evening: **"Add to payment sheet" made the whole site unreachable: fixed and
 pushed** (`763d916`, CI green, new website seen live; cause and fix in the session log). Checked live with the demo
@@ -574,6 +574,9 @@ Newest first. Each entry: what changed, what was verified, anything left half-do
 - **Checked** with a throwaway server and a pretend sheet: approving a bill moves it (website and emulator), all four
   views, empty parts, search; website in light, dark, phone and desktop view; phone app on the emulator as office (light, dark)
   and admin (dark). Website lint and build, native types and lint pass. Test data deleted.
+- **Live check** (`cce6f47`, Office demo login, looking only): Matched 12 = 7 + 5 in the payment sheet with their Pay IDs,
+  numbers, all four views with real photos, back from a bill keeps the tab, no failed calls. Not done live: adding a
+  bill to the real sheet (the user's to do), and the admin's Bills (needs the user's login).
 
 ### 2026-12-30 (evening): "Add to payment sheet" took the whole site down (office)
 

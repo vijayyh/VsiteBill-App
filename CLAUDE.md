@@ -237,7 +237,8 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   its refreshes wipe what the office is typing. Tests call `readings.read_waiting()` themselves (`kick` does nothing in tests).
 - **Photo crop and check (2026-12-22):** the website's `lib/findPage.ts`, `lib/photoCheck.ts` and
   `checkPage` in `lib/cropPhoto.ts` have exact Kotlin copies in `native-app/modules/bill-scanner`
-  (`PageFinder.kt`, `PhotoCheck.kt`). Change both together, limits included. A photo that fails is stopped, but
+  (`PageFinder.kt`, `PhotoCheck.kt`). Change both together, limits included. In `findPage`, cutting part of a bill is worse
+  than keeping some table: measure a change on many photos (how often is part of the page lost?), not on one. A photo that fails is stopped, but
   after 3 in a row it can be used anyway (`photo_unclear`): keep that way out, a faded bill must reach the office.
 - **Photo outages:** if the bucket fails, `/uploads/<key>` answers 503 and the apps retry. Check
   the bucket itself (a GetObject from the local backend) before suspecting the app.

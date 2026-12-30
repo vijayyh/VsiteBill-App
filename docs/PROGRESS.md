@@ -7,7 +7,21 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-12-30 (office, later that evening): **Matched split in two, bill numbers, list views.** Website and
+_Last updated: 2026-12-30 (office, night): **the crop corners now find the bill's edges by themselves**, on the
+website and in the phone app. **On the branch `auto-page-edges`, NOT on `main` and not live**: the user wants it
+proven first. **Next:** the user tries it on real bills; when they say so, merge the branch into `main` (website goes
+live by itself), then build the APK. Dragging a corner works as before. Details and known limits: session log.
+
+**New APK (home laptop, the signing key is there), after the merge:**
+1. `git switch main`, `git pull`, then `npm install` in `native-app/`.
+2. `native-app/app.config.ts`: `version` 2.10.0, `versionCode` 120 (now 2.9.0 / 119).
+3. In `native-app/`: `npx expo prebuild --platform android --no-install`.
+4. `robocopy <repo>\native-app C:\sv\native-app /MIR /XD .cxx build .gradle`
+5. `powershell -ExecutionPolicy Bypass -File native-app\scripts\build-release.ps1`
+6. Install it on one phone and send a real bill before giving it to everyone.
+It will have the short form, the payment sheet fix, the Matched split and the automatic corners.
+
+_Earlier that evening (office): **Matched split in two, bill numbers, list views.** Website and
 phone app. **The website part is live** (`cce6f47`, checked with the Office demo login); no server or database change.
 Phones get it with the next APK. Details: session log.
 
@@ -559,6 +573,27 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-12-30 (night): crop corners find the bill's edges (office, branch `auto-page-edges`)
+The user: the corners appeared on the photo's border and had to be dragged to the bill every time.
+- **Cause:** the old finder only accepted a page clearly brighter than its background on all sides, and otherwise
+  kept the whole photo. Coloured copies and white paper on light tables always failed.
+- **Fix:** `findPage.ts` rewritten, `PageFinder.kt` the same step by step. It looks for lines in colour (not only
+  brightness), scores four-sided outlines by how well each side parts paper from background, and checks them
+  against the writing. Two steps protect the bill's content: `widened` moves a side out when print lies just
+  beyond it, `pastBand` moves it past a dark header strip. When unsure it still keeps the whole photo.
+  The screens and dragging are unchanged.
+- **Measured on 200 made-up photos not used for tuning** (deliberately hard backgrounds): right 143 (old: 38),
+  a little too much table 13, **part of the bill cut off 18** (old: 2), whole photo kept 26 (old: 154). Of 60 photos
+  where the bill fills the picture, 54 stay whole, 4 are hardly cropped and 2 are cropped wrongly.
+- **Real bills** (demo bills' photos on the live site, looked at in the browser only): bills framed completely,
+  two kept whole. An early version cut the right side and the last line of one; the user spotted it, fixed.
+- Kotlin and website agree on 240 photos (largest gap 0.8% of the photo).
+- **Checked:** website photo screen (automatic corners, drag, No crop / Crop) and phone app on the emulator (the same,
+  plus Use photo); website lint and build, phone app types and lint. Backend not touched, its tests not run.
+- **Known limits:** white paper on white, papers lying on papers, and bills that run out of the picture can be
+  a little off or keep the whole photo: drag the corners. Photos of other things sometimes get a box.
+  Not tried on a real phone camera; where Google's scanner opens, it finds the edges itself.
 
 ### 2026-12-30 (later that evening): Matched / Payment sheet, bill numbers, list views (office)
 - **Asked by the user:** a bill added to the payment sheet should leave Matched like a finished task; numbers on matched

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { AuthImage } from '../../components/AuthImage'
 import { BillSummary } from '../../components/BillSummary'
+import { BillNumber, BillViewItem, ListToolbar, MatchedTabs, PayTag } from '../../components/BillViews'
 import { IconBill, IconCloud } from '../../components/icons'
 import { PagesBadge, PhotoViewer } from '../../components/PhotoViewer'
 import { ProjectHero, heroPill } from '../../components/ProjectHero'
@@ -9,8 +10,11 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { EmptyState, FilterTabs, type TabOption } from '../../components/ui'
 import { useApiGet } from '../../lib/api'
 import { billPages } from '../../lib/bill'
+import { LIST_CLASS, useListView } from '../../lib/listView'
+import { EMPTY_PART, inMatchedPart, type MatchedPart } from '../../lib/matched'
 import { STATUS_META } from '../../lib/status'
 import type { Delivery, DeliveryStatus, OfficeDrive, Project } from '../../lib/types'
+import { useKeptState } from '../../lib/useKeptState'
 
 type Filter = 'ALL' | DeliveryStatus
 
@@ -58,6 +62,8 @@ function BillCard({
           byline={delivery.uploadedBy}
           timestamp={delivery.uploadedAt}
           inDrive={!!delivery.driveFileId}
+          number={<BillNumber bill={delivery} />}
+          payTag={delivery.payment && <PayTag payment={delivery.payment} />}
         />
       </Link>
     </div>
@@ -74,7 +80,9 @@ export function ProjectGallery() {
     `/api/projects/${projectId}/deliveries`,
   )
   const { data: drive } = useApiGet<OfficeDrive>('/api/office/drive')
-  const [filter, setFilter] = useState<Filter>('ALL')
+  const [filter, setFilter] = useKeptState<Filter>('filter', 'ALL')
+  const [part, setPart] = useKeptState<MatchedPart>('part', 'todo')
+  const [listView, setListView] = useListView()
   const [viewerSrc, setViewerSrc] = useState<string[] | null>(null)
 
   if (projectError) return <Navigate to="/accountant" replace />
@@ -85,7 +93,10 @@ export function ProjectGallery() {
   const projectFolderUrl = drive?.projectFolderUrls?.[projectId]
 
   const countOf = (status: DeliveryStatus) => deliveries.filter((d) => d.status === status).length
-  const visible = filter === 'ALL' ? deliveries : deliveries.filter((d) => d.status === filter)
+  const visible =
+    filter === 'ALL' ? deliveries : deliveries.filter((d) => (filter === 'MATCHED' ? inMatchedPart(d, part) : d.status === filter))
+  // Matched, but nothing in this part (while the other part has some).
+  const empty = filter === 'MATCHED' && countOf('MATCHED') > 0 ? EMPTY_PART[part] : EMPTY[filter]
 
   const tabs: TabOption<Filter>[] = [
     { key: 'ALL', label: 'All bills', count: known ? deliveries.length : undefined },
@@ -129,14 +140,27 @@ export function ProjectGallery() {
         <FilterTabs tabs={tabs} value={filter} onChange={setFilter} />
       </div>
 
-      <div className="px-5 pt-3 pb-8 stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:items-start">
+      {filter === 'MATCHED' && (
+        <div className="px-5 mt-3">
+          <MatchedTabs bills={known ? deliveries : null} value={part} onChange={setPart} />
+        </div>
+      )}
+      <div className="px-5 mt-3">
+        <ListToolbar count={known ? visible.length : undefined} view={listView} onChange={setListView} />
+      </div>
+
+      <div className={`px-5 pt-3 pb-8 stagger ${LIST_CLASS[visible.length > 0 ? listView : 'list']}`}>
         {loading && <div className="text-[15px] text-ink-muted text-center mt-4 desk:col-span-2">Loading bills…</div>}
         {known && visible.length === 0 && (
-          <EmptyState icon={IconBill} title={EMPTY[filter].title} body={EMPTY[filter].body} />
+          <EmptyState icon={IconBill} title={empty.title} body={empty.body} />
         )}
-        {visible.map((delivery) => (
-          <BillCard key={delivery.id} delivery={delivery} projectId={projectId} onViewPhoto={setViewerSrc} />
-        ))}
+        {visible.map((delivery) =>
+          listView === 'list' ? (
+            <BillCard key={delivery.id} delivery={delivery} projectId={projectId} onViewPhoto={setViewerSrc} />
+          ) : (
+            <BillViewItem key={delivery.id} view={listView} bill={delivery} to={`/accountant/projects/${projectId}/review/${delivery.id}`} />
+          ),
+        )}
       </div>
 
       <PhotoViewer src={viewerSrc} onClose={() => setViewerSrc(null)} />

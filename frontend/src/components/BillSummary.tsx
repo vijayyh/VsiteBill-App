@@ -42,7 +42,13 @@ export function BillSummary({
   billType,
   priority,
   readingState,
+  number,
+  payTag,
 }: {
+  /** A matched bill's number, before the vendor. */
+  number?: ReactNode
+  /** Its Pay ID, among the tags (pass it only when there is one). */
+  payTag?: ReactNode
   billType?: BillType | string
   priority?: PaymentPriority | null
   vendor: string
@@ -65,12 +71,16 @@ export function BillSummary({
     <>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[15px] font-semibold truncate">{vendor || unnamed.vendor}</div>
+          <div className="text-[15px] font-semibold truncate">
+            {number}
+            {vendor || unnamed.vendor}
+          </div>
           <div className="text-[13px] text-ink-muted truncate mt-px">{item || unnamed.item}</div>
-          {(billType === 'service' || priority) && (
+          {(billType === 'service' || priority || payTag) && (
             <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
               <ServiceTag billType={billType} />
               <PriorityTag priority={priority} />
+              {payTag}
             </div>
           )}
         </div>

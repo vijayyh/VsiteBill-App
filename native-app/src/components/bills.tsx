@@ -3,10 +3,11 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { unnamedBill } from '../lib/bill'
 import { formatDateTime, formatQty } from '../lib/format'
+import { billNumber, payLabel } from '../lib/matched'
 import { PRIORITY_META } from '../lib/payments'
 import { STATUS_META } from '../lib/status'
 import { colors, edge, fonts, glass, radii, ring } from '../lib/theme'
-import type { AdminDelivery, BillType, DeliveryStatus, PaymentPriority, ReadingState } from '../lib/types'
+import type { AdminDelivery, BillType, Delivery, DeliveryStatus, PaymentApproval, PaymentPriority, ReadingState } from '../lib/types'
 import { AuthImage } from './AuthImage'
 import { IconCloud } from './icons'
 import { T } from './T'
@@ -26,9 +27,34 @@ export function StatusBadge({ status }: { status: DeliveryStatus }) {
   )
 }
 
+/** A matched bill's number, before its vendor (nothing until it's matched). */
+export function BillNumber({ bill }: { bill: Pick<Delivery, 'id' | 'status'> }) {
+  const number = billNumber(bill)
+  if (!number) return null
+  return (
+    <View style={styles.number}>
+      <T size={12} weight={600} lh={18 / 12} color={colors.accentInk} style={{ fontVariant: ['tabular-nums'] }}>
+        {number}
+      </T>
+    </View>
+  )
+}
+
+/** The bill's Pay ID in the payment sheet, as a small tag (none until it's added there). */
+export function PayTag({ payment }: { payment?: PaymentApproval | null }) {
+  if (!payment) return null
+  return (
+    <View style={[styles.tag, { backgroundColor: colors.successBg }]}>
+      <T size={11} weight={600} color={colors.successText} style={{ fontVariant: ['tabular-nums'] }}>
+        {payLabel(payment)}
+      </T>
+    </View>
+  )
+}
+
 /** A small "Service" tag for a service bill, and the payment priority, under a bill's item line. */
-function BillTags({ billType, priority }: { billType?: BillType | string; priority?: PaymentPriority | null }) {
-  if (billType !== 'service' && !priority) return null
+function BillTags({ billType, priority, payment }: { billType?: BillType | string; priority?: PaymentPriority | null; payment?: PaymentApproval | null }) {
+  if (billType !== 'service' && !priority && !payment) return null
   const meta = priority ? PRIORITY_META[priority] : null
   return (
     <View style={styles.tags}>
@@ -47,6 +73,7 @@ function BillTags({ billType, priority }: { billType?: BillType | string; priori
           </T>
         </View>
       ) : null}
+      <PayTag payment={payment} />
     </View>
   )
 }
@@ -79,7 +106,10 @@ export function BillSummary({
   billType,
   priority,
   readingState,
+  numbered,
 }: {
+  /** The bill, to show its number once it's matched, and its Pay ID in the payment sheet. */
+  numbered?: Delivery
   billType?: BillType | string
   priority?: PaymentPriority | null
   /** What to say while the vendor and items aren't known ("queued": unread, still on this phone). */
@@ -101,13 +131,16 @@ export function BillSummary({
     <View>
       <View style={styles.summaryTop}>
         <View style={{ flexShrink: 1, minWidth: 0 }}>
-          <T size={15} weight={600} numberOfLines={1}>
-            {vendor || unnamed.vendor}
-          </T>
+          <View style={styles.vendorLine}>
+            {numbered ? <BillNumber bill={numbered} /> : null}
+            <T size={15} weight={600} numberOfLines={1} style={styles.vendor}>
+              {vendor || unnamed.vendor}
+            </T>
+          </View>
           <T size={13} color={colors.inkMuted} numberOfLines={1} style={{ marginTop: 1 }}>
             {item || unnamed.item}
           </T>
-          <BillTags billType={billType} priority={priority} />
+          <BillTags billType={billType} priority={priority} payment={numbered?.payment} />
         </View>
         {badge}
       </View>
@@ -148,11 +181,14 @@ export function BillRow({
   to,
   showThumb = false,
   showUploader = false,
+  numbered = false,
 }: {
   bill: AdminDelivery
   to: Href
   showThumb?: boolean
   showUploader?: boolean
+  /** Show a matched bill's number and its Pay ID in the payment sheet. */
+  numbered?: boolean
 }) {
   const unnamed = unnamedBill(bill.readingState)
   const mismatch = bill.ordered != null && bill.delivered != null && bill.ordered !== bill.delivered
@@ -162,9 +198,12 @@ export function BillRow({
         <View style={styles.rowThumb}>{bill.photoUrl ? <AuthImage src={bill.photoUrl} /> : null}</View>
       ) : null}
       <View style={{ flex: 1, minWidth: 0, paddingLeft: showThumb ? 0 : 4 }}>
-        <T size={14.5} weight={600} numberOfLines={1}>
-          {bill.vendor || unnamed.vendor}
-        </T>
+        <View style={styles.vendorLine}>
+          {numbered ? <BillNumber bill={bill} /> : null}
+          <T size={14.5} weight={600} numberOfLines={1} style={styles.vendor}>
+            {bill.vendor || unnamed.vendor}
+          </T>
+        </View>
         <T size={12.5} color={colors.inkMuted} numberOfLines={1} style={{ marginTop: 1 }}>
           {bill.project.code} · {bill.item || unnamed.item}
         </T>
@@ -175,7 +214,7 @@ export function BillRow({
           </T>
           {bill.driveFileId ? <IconCloud size={11} stroke={colors.successText} /> : null}
         </View>
-        <BillTags billType={bill.billType} priority={bill.paymentPriority} />
+        <BillTags billType={bill.billType} priority={bill.paymentPriority} payment={numbered ? bill.payment : null} />
       </View>
       <View style={styles.rowRight}>
         <StatusBadge status={bill.status} />
@@ -200,6 +239,9 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   badgeDot: { width: 6, height: 6, borderRadius: 3 },
+  number: { backgroundColor: colors.infoBg, borderRadius: 7, paddingHorizontal: 6, flexShrink: 0 },
+  vendorLine: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
+  vendor: { flexShrink: 1, minWidth: 0 },
   summaryTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   stats: { flexDirection: 'row', gap: 8, marginTop: 10 },
   statLabel: { textTransform: 'uppercase', letterSpacing: 0.2 },

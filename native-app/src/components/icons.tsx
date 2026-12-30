@@ -322,3 +322,33 @@ export function IconPalette(props: IconProps) {
     </Svg>
   )
 }
+
+/** The bill lists' views: rows with a photo, tiles, and lines of text (large photos use IconGrid). */
+export function IconViewList(props: IconProps) {
+  return (
+    <Svg {...base(props)}>
+      <Rect x="3" y="4" width="6" height="6" rx="1.5" />
+      <Rect x="3" y="14" width="6" height="6" rx="1.5" />
+      <Path d="M13 7h8M13 17h8" />
+    </Svg>
+  )
+}
+
+export function IconViewTiles(props: IconProps) {
+  return (
+    <Svg {...base(props)}>
+      <Rect x="3" y="5" width="8" height="5" rx="1.5" />
+      <Rect x="13" y="5" width="8" height="5" rx="1.5" />
+      <Rect x="3" y="14" width="8" height="5" rx="1.5" />
+      <Rect x="13" y="14" width="8" height="5" rx="1.5" />
+    </Svg>
+  )
+}
+
+export function IconViewSmall(props: IconProps) {
+  return (
+    <Svg {...base(props)}>
+      <Path d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+    </Svg>
+  )
+}

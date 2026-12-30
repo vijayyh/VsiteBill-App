@@ -4,12 +4,15 @@ import { StyleSheet, View } from 'react-native'
 import { AdminShell } from '../../../components/AdminShell'
 import { AuthImage } from '../../../components/AuthImage'
 import { BillSummary, StatusBadge } from '../../../components/bills'
+import { BillViewItem, ListToolbar, MatchedTabs } from '../../../components/BillViews'
 import { IconBill } from '../../../components/icons'
 import { PagesBadge, PhotoViewer } from '../../../components/PhotoViewer'
 import { T } from '../../../components/T'
 import { EmptyState, FilterTabs, SearchField, Tap, type TabOption } from '../../../components/ui'
 import { useApiGet } from '../../../lib/api'
 import { billPages, unnamedBill } from '../../../lib/bill'
+import { billRows, ROW_GAP, useListView } from '../../../lib/listView'
+import { billNumber, EMPTY_PART, inMatchedPart, type MatchedPart } from '../../../lib/matched'
 import { STATUS_META } from '../../../lib/status'
 import { colors, edge, glass, radii, ring } from '../../../lib/theme'
 import type { AdminDelivery, DeliveryStatus } from '../../../lib/types'
@@ -21,15 +24,19 @@ export default function AdminDeliveries() {
   const { data, loading, refresh, refreshing } = useApiGet<{ deliveries: AdminDelivery[] }>('/api/admin/deliveries')
   const [viewerSrc, setViewerSrc] = useState<string[] | null>(null)
   const [filter, setFilter] = useState<Filter>('ALL')
+  const [part, setPart] = useState<MatchedPart>('todo')
+  const [listView, setListView] = useListView()
   const [query, setQuery] = useState('')
 
   const bills = data?.deliveries ?? []
   const q = query.trim().toLowerCase()
   const visible = bills.filter(
     (b) =>
-      (filter === 'ALL' || b.status === filter) &&
-      (!q || [b.vendor, b.item, b.poNumber ?? '', b.project.code, b.project.name, b.uploadedBy ?? ''].some((s) => s.toLowerCase().includes(q))),
+      (filter === 'ALL' || (filter === 'MATCHED' ? inMatchedPart(b, part) : b.status === filter)) &&
+      (!q || [b.vendor, b.item, b.poNumber ?? '', b.project.code, b.project.name, b.uploadedBy ?? '', billNumber(b)].some((s) => s.toLowerCase().includes(q))),
   )
+  // Matched, but nothing in this part (while the other part has some).
+  const emptyPart = filter === 'MATCHED' && !q && bills.some((b) => b.status === 'MATCHED') ? EMPTY_PART[part] : null
   const tabs: TabOption<Filter>[] = [
     { key: 'ALL', label: 'All', count: data ? bills.length : undefined },
     ...(['PENDING', 'REVIEW', 'MATCHED'] as const).map((s) => ({
@@ -47,14 +54,40 @@ export default function AdminDeliveries() {
         <FilterTabs tabs={tabs} value={filter} onChange={setFilter} />
       </View>
 
-      <View style={{ gap: 10, marginTop: 12 }}>
+      {filter === 'MATCHED' ? (
+        <View style={{ marginTop: 12 }}>
+          <MatchedTabs bills={data ? bills : null} value={part} onChange={setPart} />
+        </View>
+      ) : null}
+      <View style={{ marginTop: 12 }}>
+        <ListToolbar count={data ? visible.length : undefined} view={listView} onChange={setListView} />
+      </View>
+
+      <View style={{ gap: ROW_GAP[listView], marginTop: 12 }}>
         {loading ? (
           <T size={15} lh={20 / 14} color={colors.inkMuted} style={{ textAlign: 'center', marginTop: 16 }}>
             Loading bills…
           </T>
         ) : null}
-        {data && visible.length === 0 ? <EmptyState icon={IconBill} title={q ? 'No bills match your search' : 'No bills here yet'} /> : null}
-        {visible.map((bill) => (
+        {data && visible.length === 0 ? <EmptyState icon={IconBill} title={q ? 'No bills match your search' : emptyPart ? emptyPart.title : 'No bills here yet'} body={emptyPart?.body} /> : null}
+        {listView !== 'list'
+          ? billRows(visible, listView).map((row) => (
+              <View key={row[0].id} style={{ flexDirection: 'row', gap: ROW_GAP[listView] }}>
+                {row.map((bill) => (
+                  <View key={bill.id} style={{ flex: 1, minWidth: 0 }}>
+                    <BillViewItem
+                      view={listView}
+                      bill={bill}
+                      code={bill.project.code}
+                      to={{ pathname: '/admin/projects/[projectId]/review/[deliveryId]', params: { projectId: bill.projectId, deliveryId: String(bill.id) } }}
+                    />
+                  </View>
+                ))}
+                {/* The last one keeps its half of the row. */}
+                {row.length === 1 && listView !== 'small' ? <View style={{ flex: 1 }} /> : null}
+              </View>
+            ))
+          : visible.map((bill) => (
           <View key={bill.id} style={[glass, styles.card]}>
             <Tap onPress={() => bill.photoUrl && setViewerSrc(billPages(bill))} accessibilityLabel="View bill photo" style={styles.thumb}>
               {bill.photoUrl ? <AuthImage src={bill.photoUrl} /> : null}
@@ -81,6 +114,7 @@ export default function AdminDeliveries() {
                 byline={bill.uploadedBy}
                 timestamp={bill.uploadedAt}
                 inDrive={!!bill.driveFileId}
+                numbered={bill}
               />
             </Tap>
           </View>

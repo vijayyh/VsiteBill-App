@@ -171,6 +171,13 @@ export function PageTabs<K extends string>({
             <T size={14.5} weight={600} lh={20 / 13.5} color={active ? colors.white : colors.inkMuted}>
               {tab.label}
             </T>
+            {tab.count !== undefined ? (
+              <View style={[s.pillCount, { backgroundColor: active ? 'rgba(255,255,255,0.2)' : surface(0.8) }]}>
+                <T size={11} weight={600} lh={18 / 11} color={active ? colors.white : colors.ink} style={{ textAlign: 'center' }}>
+                  {tab.count}
+                </T>
+              </View>
+            ) : null}
           </Tap>
         )
       })}

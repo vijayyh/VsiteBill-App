@@ -145,7 +145,9 @@ export function FilterTabs<T extends string>({
     },
     [sideScroll],
   )
-  // A screen can open on a tab further along the strip (e.g. from Home's tiles): bring it into view.
+  // A screen can open on a tab further along the strip (e.g. from Home's tiles): bring it into view,
+  // and again once the counts are in, which make the tabs wider.
+  const counted = tabs.some((tab) => tab.count !== undefined)
   useEffect(() => {
     const el = strip.current
     const tab = el?.querySelector<HTMLElement>('[aria-selected="true"]')
@@ -153,7 +155,7 @@ export function FilterTabs<T extends string>({
     const box = el.getBoundingClientRect()
     const t = tab.getBoundingClientRect()
     if (t.left < box.left || t.right > box.right) el.scrollTo({ left: el.scrollLeft + t.left - box.left - 20, behavior: 'smooth' })
-  }, [value])
+  }, [value, counted])
   return (
     <div ref={ref} role="tablist" className="flex gap-2 overflow-x-auto px-5 scroll-px-5 py-1 [scrollbar-width:none]">
       {tabs.map((tab) => {

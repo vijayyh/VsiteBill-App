@@ -7,7 +7,11 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-12-30 (office, evening): **"Add to payment sheet" made the whole site unreachable: fixed and
+_Last updated: 2026-12-30 (office, later that evening): **Matched split in two, bill numbers, list views.** Website and
+phone app, tested on this PC, **NOT committed or live yet**: push when the user says so (website and phone app only,
+no server or database change). Phones get it with the next APK. Details: session log.
+
+_Earlier that evening: **"Add to payment sheet" made the whole site unreachable: fixed and
 pushed** (`763d916`, CI green, new website seen live; cause and fix in the session log). Checked live with the demo
 login: Home, bill lists, a bill with its photo, Payment tab, Payments list with statuses from the real sheet, no errors.
 **The server part was deployed by hand by the user** (Render shows `bca0620` live, which includes the fix), and the
@@ -555,6 +559,21 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-12-30 (later that evening): Matched / Payment sheet, bill numbers, list views (office)
+- **Asked by the user:** a bill added to the payment sheet should leave Matched like a finished task; numbers on matched
+  bills; views like Windows Explorer's.
+- **Matched tab in two parts** ("Matched" and "Payment sheet", with counts) in the office's Review, a project's bills
+  and the admin's Bills: `lib/matched.ts` (a bill with a `payment` is in the second part). It shows its Pay ID there.
+- **Bill numbers:** a matched bill shows `#17`, its own id, so it never changes and is the same everywhere (website,
+  phone app, every list). Numbers skip where bills aren't matched yet. Searching "#17" finds it.
+- **Views:** List (as before), Large photos, Tiles, Small list (`components/BillViews.tsx`, `lib/listView.ts`), one choice
+  for all three lists, remembered per device. The Payments tab and the supervisor's lists are unchanged.
+- **Website:** coming back from a bill returns to the tab you were on (`lib/useKeptState.ts`); it used to jump
+  to the first tab. The phone app already did.
+- **Checked** with a throwaway server and a pretend sheet: approving a bill moves it (website and emulator), all four
+  views, empty parts, search; website in light, dark, phone and desktop view; phone app on the emulator as office (light, dark)
+  and admin (dark). Website lint and build, native types and lint pass. Test data deleted.
 
 ### 2026-12-30 (evening): "Add to payment sheet" took the whole site down (office)
 

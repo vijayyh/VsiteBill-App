@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BillRow } from '../../components/BillRow'
+import { BillViewItem, ListToolbar, MatchedTabs } from '../../components/BillViews'
 import { TabScreen } from '../../components/BottomNav'
 import { EmptyState, FilterTabs, PageTabs, PageTitle, SearchField, type TabOption } from '../../components/ui'
 import { IconClipboardCheck } from '../../components/icons'
 import { useApiGet } from '../../lib/api'
+import { LIST_CLASS, useListView } from '../../lib/listView'
+import { billNumber, EMPTY_PART, inMatchedPart, type MatchedPart } from '../../lib/matched'
 import { STATUS_META } from '../../lib/status'
 import type { AdminDelivery, DeliveryStatus } from '../../lib/types'
+import { useKeptState } from '../../lib/useKeptState'
 import { PaymentsQueue } from './Payments'
 
 type Filter = 'TODO' | 'ALL' | DeliveryStatus
@@ -37,21 +41,26 @@ export function ReviewQueue() {
 /** Every bill across all projects, defaulting to the ones still needing action. */
 function BillsQueue() {
   const { data, loading } = useApiGet<{ deliveries: AdminDelivery[] }>('/api/deliveries')
-  const [filter, setFilter] = useState<Filter>('TODO')
+  const [filter, setFilter] = useKeptState<Filter>('filter', 'TODO')
+  const [part, setPart] = useKeptState<MatchedPart>('part', 'todo')
+  const [listView, setListView] = useListView()
   const [query, setQuery] = useState('')
 
   const bills = data?.deliveries ?? []
   const q = query.trim().toLowerCase()
   const visible = bills.filter((b) => {
     const statusOk =
-      filter === 'ALL' || (filter === 'TODO' ? b.status === 'PENDING' || b.status === 'REVIEW' : b.status === filter)
+      filter === 'ALL' || (filter === 'TODO' ? b.status === 'PENDING' || b.status === 'REVIEW' : filter === 'MATCHED' ? inMatchedPart(b, part) : b.status === filter)
     const queryOk =
       !q ||
-      [b.vendor, b.item, b.poNumber ?? '', b.project.code, b.project.name, b.uploadedBy ?? ''].some((s) =>
+      [b.vendor, b.item, b.poNumber ?? '', b.project.code, b.project.name, b.uploadedBy ?? '', billNumber(b)].some((s) =>
         s.toLowerCase().includes(q),
       )
     return statusOk && queryOk
   })
+
+  // Matched, but nothing in this part (while the other part has some).
+  const emptyPart = filter === 'MATCHED' && !q && bills.some((b) => b.status === 'MATCHED') ? EMPTY_PART[part] : null
 
   const count = (s: DeliveryStatus) => bills.filter((b) => b.status === s).length
   const tabs: TabOption<Filter>[] = [
@@ -73,25 +82,31 @@ function BillsQueue() {
       <div className="mt-3">
         <FilterTabs tabs={tabs} value={filter} onChange={setFilter} />
       </div>
-      <div className="px-5 mt-3 stagger flex flex-col gap-2.5 desk:grid desk:grid-cols-2 desk:items-start">
+      {filter === 'MATCHED' && (
+        <div className="px-5 mt-3">
+          <MatchedTabs bills={data ? bills : null} value={part} onChange={setPart} />
+        </div>
+      )}
+      <div className="px-5 mt-3">
+        <ListToolbar count={data ? visible.length : undefined} view={listView} onChange={setListView} />
+      </div>
+      <div className={`px-5 mt-3 stagger ${LIST_CLASS[visible.length > 0 ? listView : 'list']}`}>
         {loading && <div className="text-[15px] text-ink-muted text-center mt-4 desk:col-span-2">Loading bills…</div>}
         {data && visible.length === 0 && (
           <EmptyState
             icon={IconClipboardCheck}
-            title={q ? 'No bills match your search' : filter === 'TODO' ? 'Nothing to review' : 'No bills here'}
-            body={filter === 'TODO' && !q ? 'Every bill is matched. New ones from site will appear here.' : undefined}
+            title={q ? 'No bills match your search' : emptyPart ? emptyPart.title : filter === 'TODO' ? 'Nothing to review' : 'No bills here'}
+            body={emptyPart ? emptyPart.body : filter === 'TODO' && !q ? 'Every bill is matched. New ones from site will appear here.' : undefined}
           />
         )}
-        {visible.map((bill) => (
-          <BillRow
-            key={bill.id}
-            bill={bill}
-            to={`/accountant/projects/${bill.projectId}/review/${bill.id}`}
-            from="/accountant/review"
-            showThumb
-            showUploader
-          />
-        ))}
+        {visible.map((bill) => {
+          const to = `/accountant/projects/${bill.projectId}/review/${bill.id}`
+          return listView === 'list' ? (
+            <BillRow key={bill.id} bill={bill} to={to} from="/accountant/review" showThumb showUploader numbered />
+          ) : (
+            <BillViewItem key={bill.id} view={listView} bill={bill} code={bill.project.code} to={to} from="/accountant/review" />
+          )
+        })}
       </div>
     </>
   )

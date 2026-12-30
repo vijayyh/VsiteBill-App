@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { AuthImage } from './AuthImage'
 import { PriorityTag, ServiceTag } from './BillSummary'
+import { BillNumber, PayTag } from './BillViews'
 import { StatusBadge } from './StatusBadge'
 import { IconCloud } from './icons'
 import { unnamedBill } from '../lib/bill'
@@ -8,11 +9,13 @@ import { formatDateTime, formatQty } from '../lib/format'
 import type { AdminDelivery } from '../lib/types'
 
 /** Compact glass row for a bill in cross-project lists. */
-export function BillRow({ bill, to, showThumb = false, showUploader = false, from }: {
+export function BillRow({ bill, to, showThumb = false, showUploader = false, numbered = false, from }: {
   bill: AdminDelivery
   to: string
   showThumb?: boolean
   showUploader?: boolean
+  /** Show a matched bill's number and its Pay ID in the payment sheet. */
+  numbered?: boolean
   /** Path the opened screen's back button should return to. */
   from?: string
 }) {
@@ -26,7 +29,10 @@ export function BillRow({ bill, to, showThumb = false, showUploader = false, fro
         </span>
       )}
       <div className={`flex-grow min-w-0 ${showThumb ? '' : 'pl-1'}`}>
-        <div className="text-[14.5px] font-semibold truncate">{bill.vendor || unnamed.vendor}</div>
+        <div className="text-[14.5px] font-semibold truncate">
+          {numbered && <BillNumber bill={bill} />}
+          {bill.vendor || unnamed.vendor}
+        </div>
         <div className="text-[12.5px] text-ink-muted truncate mt-px">
           {bill.project.code} · {bill.item || unnamed.item}
         </div>
@@ -37,10 +43,11 @@ export function BillRow({ bill, to, showThumb = false, showUploader = false, fro
           </span>
           {bill.driveFileId && <IconCloud size={11} stroke="var(--color-success-text)" />}
         </div>
-        {(bill.billType === 'service' || bill.paymentPriority) && (
+        {(bill.billType === 'service' || bill.paymentPriority || (numbered && bill.payment)) && (
           <div className="flex flex-wrap items-center gap-1.5 mt-1">
             <ServiceTag billType={bill.billType} />
             <PriorityTag priority={bill.paymentPriority} />
+            {numbered && <PayTag payment={bill.payment} />}
           </div>
         )}
       </div>

@@ -17,7 +17,9 @@ import { CrashCard } from '../components/CrashCard'
 import { StatusBand } from '../components/Screen'
 import { ServerNotice } from '../components/ServerNotice'
 import { SplashIntro } from '../components/SplashIntro'
+import { UpdateBanner } from '../components/UpdateBanner'
 import { followPhoneTheme, quickRestart } from '../lib/appearance'
+import { useUpdateChecks } from '../lib/appUpdate'
 import { markIntroDone } from '../lib/flags'
 import { recoverPhoto } from '../lib/drafts'
 import { useAutoFlushOfflineQueue } from '../lib/offlineQueue'
@@ -54,6 +56,7 @@ export default function RootLayout() {
 function App({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { ready } = useSession()
   useAutoFlushOfflineQueue()
+  useUpdateChecks()
   // A photo taken just as Android closed the app (10: the most pages a bill can have).
   useEffect(() => void recoverPhoto(10), [])
   useEffect(() => wakeOnResume(), [])
@@ -81,6 +84,7 @@ function App({ fontsLoaded }: { fontsLoaded: boolean }) {
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
       <StatusBand />
       <ServerNotice />
+      <UpdateBanner />
       {intro ? <SplashIntro onDone={introDone} /> : null}
       <StatusBar style="light" />
     </View>

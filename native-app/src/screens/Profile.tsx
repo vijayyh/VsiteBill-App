@@ -6,9 +6,11 @@ import { useTabBarSpace } from '../components/BottomNav'
 import { IconCheck, IconChevronRight, IconClock, IconDevice, IconInfo, IconLock, IconLogOut, IconMoon, IconPalette, IconPhone, IconSun, type Icon } from '../components/icons'
 import { MenuSelect } from '../components/MenuSelect'
 import { Screen } from '../components/Screen'
+import { updateText } from '../components/UpdateBanner'
 import { T } from '../components/T'
 import { Card, Field, PageTitle, PrimaryButton, Tap } from '../components/ui'
 import { api, ApiError, setToken, useApiGet } from '../lib/api'
+import { canUpdate, checkForUpdate, updateNow, useAppUpdate } from '../lib/appUpdate'
 import { useQueuedUploads } from '../lib/offlineQueue'
 import { useSession } from '../lib/session'
 import { setAccent, setTheme } from '../lib/appearance'
@@ -213,6 +215,31 @@ function SectionLabel({ children }: { children: string }) {
   )
 }
 
+/** Looks for a new version of the app, and downloads and installs it. */
+function AppUpdateRow() {
+  const { release, step, percent } = useAppUpdate()
+  const [answer, setAnswer] = useState('')
+  const [looking, setLooking] = useState(false)
+  if (release) {
+    return (
+      <Row
+        icon={IconDevice}
+        label={step === 'ready' ? `Install version ${release.version}` : `Update to ${release.version}`}
+        value={step === 'ready' ? undefined : step === 'failed' ? 'Continue' : updateText(step, percent, release.size)}
+        onPress={step === 'downloading' ? undefined : () => void updateNow()}
+        chevron={step !== 'downloading'}
+      />
+    )
+  }
+  const look = async () => {
+    setLooking(true)
+    const found = await checkForUpdate()
+    setAnswer(found ? 'Up to date' : 'Couldn’t check')
+    setLooking(false)
+  }
+  return <Row icon={IconDevice} label="Check for updates" value={looking ? 'Checking…' : answer || undefined} onPress={looking ? undefined : () => void look()} />
+}
+
 export default function Profile() {
   const space = useTabBarSpace()
   const { user, logout } = useSession()
@@ -296,6 +323,7 @@ export default function Profile() {
             <SectionLabel>About</SectionLabel>
             <Card style={{ overflow: 'hidden' }}>
               <Row first icon={IconInfo} label="SiteVerify" value={`Version ${version}`} />
+              {canUpdate ? <AppUpdateRow /> : null}
             </Card>
           </View>
 

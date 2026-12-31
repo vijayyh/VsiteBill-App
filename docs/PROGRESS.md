@@ -7,19 +7,17 @@ The running record of what's been done and what's next, so work can continue on 
 
 ## Where we left off
 
-_Last updated: 2026-12-30 (office, night): **the crop corners now find the bill's edges by themselves**, on the
-website and in the phone app. **On the branch `auto-page-edges`, NOT on `main` and not live**: the user wants it
-proven first. **Next:** the user tries it on real bills; when they say so, merge the branch into `main` (website goes
-live by itself), then build the APK. Dragging a corner works as before. Details and known limits: session log.
+_Last updated: 2026-12-31 (office, afternoon): **automatic crop corners are live on the website** (`661fbc5`, branch
+`auto-page-edges` merged into `main`, checked with the demo logins), and **the phone app can update itself from 2.10.2 on**.
 
-**APK 2.10.1 (code 121) is built** (2026-12-31, on the office PC, from this branch): `native-app/SiteVerify-Beta-2.10.1.apk`
-there (not in git). It has the short form, the payment sheet fix, the Matched split, the automatic corners and the black
-photo fix. **Don't hand out 2.10.0** (the photo could stay black on the crop screen on a weak signal). The same release was
-tested on the emulator against the live site; **still to do, by the user on a real phone:** the camera, Google's scanner, and
-sending a real bill. Then merge the branch.
+**APK 2.10.2 (code 122)** is on the office PC: `native-app/SiteVerify-Beta-2.10.2.apk` (not in git). It has everything so
+far, the leaflet fix for the corners, and in-app updates. **It's the last one to send to people by hand.** Don't hand out
+2.10.0. **Next:** the user installs it over the old app on one phone, tries the camera and sends a real bill, then shares it.
+**The first in-app update is the next version:** build it, put it on GitHub Releases, run `publish-update.ps1`, push
+(steps: `native-app/README.md` → Updates). Not tried yet with GitHub itself or on a real phone.
 
 **Building an APK (both PCs now have the key in `C:\Users\<you>\SiteVerify-android-signing`):**
-1. Raise `version` and `versionCode` in `native-app/app.config.ts` (the next one: code 122).
+1. Raise `version` and `versionCode` in `native-app/app.config.ts` (the next one: code 123).
 2. In `native-app/`: `npx expo prebuild --platform android --no-install`, and wait until it ends.
 3. `powershell -ExecutionPolicy Bypass -File native-app\scripts\build-release.ps1` (copies the app to `C:\sv\native-app`
    itself, then builds; 5-17 minutes on the office PC).
@@ -577,6 +575,20 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-12-31 (later still): the phone app offers its own updates (2.10.2)
+- **Why:** the user had to send the APK to everyone for every version.
+- **How:** the app reads `app-update.json` from the website; a newer version shows a card on Home and a row in Profile → About. The
+  APK comes from GitHub Releases (Render's memory and traffic stay free), by itself on Wi-Fi, after a tap on mobile data. It
+  resumes, is checked (size, sha256), then Android's install screen opens. New: `modules/app-updater`, `lib/appUpdate.ts`,
+  `components/UpdateBanner.tsx`, `scripts/publish-update.ps1`.
+- **Tested on the emulator** (release builds, a pretend update server): 2.10.2 updated itself to a pretend 2.10.3 and stayed logged in;
+  a download cut off at 20 MB resumed; an altered file was refused; a cancelled install could be tried again; Wi-Fi started the
+  download by itself; light and dark; an unfinished bill was still there after installing over the app.
+- **Found and fixed on the way:** Expo runs every plain `AsyncFunction` on one queue for the whole app, so a slow download held up
+  saving, cropping and logging in. It now runs on `Dispatchers.IO`; cropping and logging in during a slow download work.
+- Google Play Protect may offer to scan the app before installing ("Scan app", or More details → Install without scanning).
+- **Website, live check of the crop** (made-up bill, nothing sent): corners on the page, dragging, "This photo is blurry", My bills, office demo.
 
 ### 2026-12-31 (later): first photos from a real phone; a leaflet beside the page no longer stretches the crop
 - **Google's scanner works on the user's phone** ("Take a photo" in the phone app: finds the page, takes the photo, offers crop and

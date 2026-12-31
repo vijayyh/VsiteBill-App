@@ -165,6 +165,11 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   screens suddenly answer 403.
 - **Production server settings** live in `backend/gunicorn.conf.py` (gthread, 4 threads since 2026-12-05 to stay under Render's 512 MB, 120 s
   timeout), which gunicorn loads automatically. Gunicorn doesn't run on Windows; CI smoke-tests it.
+- **Phone app updates come from `frontend/public/app-update.json`** (since 2.10.2): phones install whatever it names,
+  so change it only with `native-app/scripts/publish-update.ps1`, after the APK is on GitHub Releases and tried on a
+  phone. Making the repo private breaks the download (see `native-app/README.md` → Updates).
+- **Own Android modules:** a plain `AsyncFunction` runs on one queue shared by the whole app. Anything slow (network, big
+  files) goes in `AsyncFunction(…) Coroutine { withContext(Dispatchers.IO) { … } }`, or it holds up saving and cropping.
 - **Checking a release APK's text:** the bundle is Hermes bytecode; strings with non-ASCII characters
   (’ …) are stored as UTF-16, so search for them in UTF-16 or pick plain-ASCII strings.
 - **Drive archive = one PDF per bill** (2026-11-07): "Save to Drive" sends all of a bill's pages,

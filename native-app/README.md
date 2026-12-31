@@ -125,7 +125,8 @@ Don't set `EXPO_PUBLIC_API_BASE` for a release build: it must use the live API.
 | 2.8.0 | 118 | beta | Bills can't be lost or sent twice: saved on the phone first and kept until the server confirms; unfinished bills kept (Continue / Delete); projects show with no signal (2026-12-22). Needs the server from the same day. arm64 only |
 | 2.9.0 | 119 | beta | Bill scanner: finds and crops the page, stops blurry / dark / unreadable photos and asks for a retake; unclear bills marked for the office (2026-12-22). Needs the server from the same step. arm64 only |
 | 2.10.0 | 120 | beta | Short bill form (photo, priority, Send); payment sheet fix; an outage shows as an outage; Matched / Payment sheet sections, bill numbers, four list views; crop corners find the bill's edges by themselves (2026-12-31, built from the branch `auto-page-edges`). arm64 only |
-| 2.10.1 | 121 | beta | As 2.10.0, plus: a photo on the phone no longer stays black on the crop screen while thumbnails download on a weak signal (2026-12-31). **Use this one, not 2.10.0.** arm64 only |
+| 2.10.1 | 121 | beta | As 2.10.0, plus: a photo on the phone no longer stays black on the crop screen while thumbnails download on a weak signal (2026-12-31). arm64 only |
+| 2.10.2 | 122 | beta | Offers new versions inside the app (Home card, Profile → About); crop corners stay on the bill when another printed sheet lies beside it (2026-12-31). **The last one to install by hand.** arm64 only |
 
 ## Signing
 
@@ -135,12 +136,31 @@ copies** (it can't be recovered; see [docs/HANDOVER.md](../docs/HANDOVER.md)). W
 four properties above, a release build falls back to the debug key, which is fine on the emulator
 but can't update an installed app.
 
-## Updates: an important difference from the browser-based app
+## Updates: offered inside the app (since 2.10.2)
 
-The browser-based app shows the live website, so every website deploy reaches phones at once. This
-app has its screens built in. **Any change to the app's screens needs a new APK** (with a higher
-`versionCode`) installed on each phone. Backend changes still reach it at once. Expo's EAS Update
-could push screen changes over the air later if that becomes a burden.
+This app has its screens built in, so **any change to them needs a new APK** (with a higher
+`versionCode`); backend changes reach it at once. Since 2.10.2 the app offers the new APK itself:
+
+- It reads `https://vsitebill-app.onrender.com/app-update.json` (`frontend/public/app-update.json`) when
+  it opens, and on coming back to it after 30 minutes. A newer `versionCode` for the same app id shows a
+  card on Home and a row in Profile → About.
+- On Wi-Fi the APK downloads by itself; on mobile data it waits for a tap. A download that breaks off
+  carries on from there. It must match the published size and sha256.
+- "Install" opens Android's own install screen. The first time, the phone asks to allow installs from
+  SiteVerify. Android refuses an APK that isn't signed with the SiteVerify key. Bills on the phone stay.
+- Code: `src/lib/appUpdate.ts`, `src/components/UpdateBanner.tsx`, `modules/app-updater` (Android).
+
+**Publishing a version** (2.10.1 and older can't do this: those phones need 2.10.2 installed by hand once):
+
+1. Build the APK (above), copy it to `native-app\SiteVerify-Beta-<version>.apk` and try it on a phone.
+2. On GitHub: Releases → Draft a new release → tag `app-<version>` → attach the APK → Publish. The APK is
+   served by GitHub, not by Render, so downloads don't load the server.
+3. `powershell -ExecutionPolicy Bypass -File native-app\scripts\publish-update.ps1 -Apk native-app\SiteVerify-Beta-<version>.apk -Notes "What's new."`
+   It checks the signature, the chip type and the upload, then writes `app-update.json`.
+4. Commit and push `frontend/public/app-update.json` to `main`. Phones see it once the website is live.
+
+If this repository is made private, phones can no longer download from its releases: keep the APKs in a
+separate public repository (or other public place) and change the address in `publish-update.ps1`.
 
 ## Deliberate differences from the web app
 

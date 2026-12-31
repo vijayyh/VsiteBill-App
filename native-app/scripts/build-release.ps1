@@ -72,8 +72,8 @@ if (-not $env:JAVA_HOME) {
     if (-not $jdk) { throw 'No JDK found: install JDK 17 or set JAVA_HOME.' }
     $env:JAVA_HOME = $jdk
 }
-# A release build must use the live API, never a local one.
-Remove-Item Env:EXPO_PUBLIC_API_BASE -ErrorAction SilentlyContinue
+# A release build must use the live API and update file, never local ones.
+Remove-Item Env:EXPO_PUBLIC_API_BASE, Env:EXPO_PUBLIC_UPDATE_URL -ErrorAction SilentlyContinue
 
 Set-Location (Join-Path $BuildDir 'android')
 # Windows PowerShell 5.1 turns a native program's stderr lines (Gradle's progress) into errors,

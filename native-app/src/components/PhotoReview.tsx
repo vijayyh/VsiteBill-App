@@ -1,4 +1,3 @@
-import { Image } from 'expo-image'
 import { useEffect, useRef, useState } from 'react'
 import { Modal, StyleSheet, View, type GestureResponderEvent } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -8,6 +7,7 @@ import type { Photo } from '../lib/compressImage'
 import { isProperShape, PROBLEM_TEXT, WHOLE_PHOTO, type Corners, type NewPhoto, type PhotoProblem } from '../lib/photoCheck'
 import { colors, ring } from '../lib/theme'
 import { IconAlertTriangle, IconCamera, IconCheck, IconClose } from './icons'
+import { LocalPhoto } from './LocalPhoto'
 import { T } from './T'
 import { PrimaryButton, Tap } from './ui'
 
@@ -179,12 +179,7 @@ export function PhotoReview({
           >
             {opened && stageWidth > 0 ? (
               <View style={{ width: stageWidth, height: stageHeight }}>
-                <Image
-                  source={{ uri: opened.uri }}
-                  style={StyleSheet.absoluteFill}
-                  contentFit="fill"
-                  accessibilityLabel="The photo of the bill"
-                />
+                <LocalPhoto uri={opened.uri} fit="stretch" label="The photo of the bill" />
                 <Svg width={stageWidth} height={stageHeight} style={StyleSheet.absoluteFill} pointerEvents="none">
                   <Path
                     d={`M0 0H${stageWidth}V${stageHeight}H0Z M${outline.join('L')}Z`}

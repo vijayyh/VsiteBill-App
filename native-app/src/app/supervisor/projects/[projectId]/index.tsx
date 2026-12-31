@@ -1,4 +1,3 @@
-import { Image } from 'expo-image'
 import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
@@ -6,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AuthImage } from '../../../../components/AuthImage'
 import { BillSummary, StatusBadge } from '../../../../components/bills'
 import { IconAlertTriangle, IconBill, IconCamera, IconCheck, IconClock, type Icon } from '../../../../components/icons'
+import { LocalPhoto } from '../../../../components/LocalPhoto'
 import { PagesBadge, PhotoViewer } from '../../../../components/PhotoViewer'
 import { ProjectHero } from '../../../../components/projects'
 import { Screen } from '../../../../components/Screen'
@@ -76,7 +76,7 @@ function WaitingCard({ item }: { item: QueuedUpload }) {
       <WaitingStrip item={item} />
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={styles.thumb}>
-          <Image source={{ uri: item.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <LocalPhoto uri={item.uri} />
           <PagesBadge count={1 + (item.morePages?.length ?? 0)} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>

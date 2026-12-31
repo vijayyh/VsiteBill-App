@@ -1,4 +1,3 @@
-import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
@@ -6,6 +5,7 @@ import { deleteDraft, useDrafts, type BillDraft } from '../lib/drafts'
 import { formatDateTime } from '../lib/format'
 import { useSession } from '../lib/session'
 import { colors, edge, glass, radii, ring } from '../lib/theme'
+import { LocalPhoto } from './LocalPhoto'
 import { PagesBadge } from './PhotoViewer'
 import { T } from './T'
 import { PrimaryButton, SecondaryButton } from './ui'
@@ -34,7 +34,7 @@ function UnfinishedCard({ draft }: { draft: BillDraft }) {
     <View style={[glass, styles.card]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={styles.thumb}>
-          <Image source={{ uri: draft.pages[0]?.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <LocalPhoto uri={draft.pages[0]?.uri} />
           <PagesBadge count={draft.pages.length} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>

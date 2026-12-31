@@ -242,6 +242,8 @@ is generated (`npx expo prebuild`) and git-ignored; release signing comes from G
   after 3 in a row it can be used anyway (`photo_unclear`): keep that way out, a faded bill must reach the office.
 - **Photo outages:** if the bucket fails, `/uploads/<key>` answers 503 and the apps retry. Check
   the bucket itself (a GetObject from the local backend) before suspecting the app.
+- **Photos on the phone itself** (native): show them with `components/LocalPhoto.tsx`, never expo-image. expo-image shares
+  a few threads with the thumbnails being downloaded, and on a weak signal the photo stayed black.
 - **Native gradients:** never switch `experimental_backgroundImage` on and off on an existing view
   (e.g. `active ? gradient : undefined`): Android crashes (`IllegalArgumentException` in
   `LinearGradient`, RN 0.86). Put the gradient on its own child layer that is mounted/unmounted.

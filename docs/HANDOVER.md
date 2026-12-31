@@ -23,7 +23,7 @@ Read this first on any new machine, then [README.md](../README.md) (setup) and
 | **Bills archive** | Google Drive of vijay@sustaniq.in (one PDF per bill, a folder per project) | the connected Google account |
 | **Payment register** | Google Sheet **SiteVerify_Demo_Register** (id `1Kxrw73xCv1Y5fSE8TqCH_836Fhm_8ovhqUINXiiRciE`, Sheet1; headings row 3; Status col M, Pay Receipts col O, Priority / Due Date / Days Left / Urgency in Q:T). Real payments: never connect it from a local machine | Google Sheets |
 | **Android signing key** | `SiteVerify-android-signing\` (`siteverify-release.jks` + `PASSWORD.txt`). **Not in git. See section 2.** | whoever holds the files |
-| **Built APKs** | `native-app/SiteVerify-Beta-<version>.apk` on the machine that built them (git-ignored). Latest: **2.8.0** (code 118). Any version can be rebuilt from git with the signing key | — |
+| **Built APKs** | `native-app/SiteVerify-Beta-<version>.apk` on the machine that built them (git-ignored). Latest: **2.10.1** (code 121, built on the office PC). Any version can be rebuilt from git with the signing key | — |
 | **Admin logins** | Real admins: Vijay Hanumandla and Pujan Jain. The starter admin "Vijay" (+91 98200 00009) is a demo account: lock it away (Reset or Remove) once the real admins work | the app (Users) |
 
 Demo buttons ("Try the demo" → Site Supervisor / Office / Accountant) work on the live site for

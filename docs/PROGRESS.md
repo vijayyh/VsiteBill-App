@@ -12,14 +12,18 @@ website and in the phone app. **On the branch `auto-page-edges`, NOT on `main` a
 proven first. **Next:** the user tries it on real bills; when they say so, merge the branch into `main` (website goes
 live by itself), then build the APK. Dragging a corner works as before. Details and known limits: session log.
 
-**New APK (home laptop, the signing key is there), after the merge:**
-1. `git switch main`, `git pull`, then `npm install` in `native-app/`.
-2. `native-app/app.config.ts`: `version` 2.10.0, `versionCode` 120 (now 2.9.0 / 119).
-3. In `native-app/`: `npx expo prebuild --platform android --no-install`.
-4. `robocopy <repo>\native-app C:\sv\native-app /MIR /XD .cxx build .gradle`
-5. `powershell -ExecutionPolicy Bypass -File native-app\scripts\build-release.ps1`
-6. Install it on one phone and send a real bill before giving it to everyone.
-It will have the short form, the payment sheet fix, the Matched split and the automatic corners.
+**APK 2.10.1 (code 121) is built** (2026-12-31, on the office PC, from this branch): `native-app/SiteVerify-Beta-2.10.1.apk`
+there (not in git). It has the short form, the payment sheet fix, the Matched split, the automatic corners and the black
+photo fix. **Don't hand out 2.10.0** (the photo could stay black on the crop screen on a weak signal). The same release was
+tested on the emulator against the live site; **still to do, by the user on a real phone:** the camera, Google's scanner, and
+sending a real bill. Then merge the branch.
+
+**Building an APK (both PCs now have the key in `C:\Users\<you>\SiteVerify-android-signing`):**
+1. Raise `version` and `versionCode` in `native-app/app.config.ts` (the next one: code 122).
+2. In `native-app/`: `npx expo prebuild --platform android --no-install`, and wait until it ends.
+3. `powershell -ExecutionPolicy Bypass -File native-app\scripts\build-release.ps1` (copies the app to `C:\sv\native-app`
+   itself, then builds; 5-17 minutes on the office PC).
+4. To test exactly that release on the emulator, add `-Architecture x86_64` (never hand that APK out).
 
 _Earlier that evening (office): **Matched split in two, bill numbers, list views.** Website and
 phone app. **The website part is live** (`cce6f47`, checked with the Office demo login); no server or database change.
@@ -573,6 +577,29 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 ## Session log
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
+
+### 2026-12-31 (afternoon): the release tested on the emulator; black photo on the crop screen fixed; APK 2.10.1
+- **Found:** on the crop screen the photo stayed black while the corners were right. expo-image loads everything through a few
+  shared threads (3 on the emulator); on a weak signal the bill thumbnails still downloading hold them all, so a photo
+  that is on the phone itself has to wait. Not from the new corners: the same code since 2.9.0.
+- **Fixed:** photos on the phone (crop screen, bill form, unfinished and waiting bills) use the new
+  `components/LocalPhoto.tsx` (React Native's own Image, a separate queue). The website doesn't have this problem.
+- **Proven:** through a relay that slowed the downloads to a trickle, 2.10.0 showed a black photo and 2.10.1 the bill.
+- **Checked on 2.10.1** (a release build for the emulator, live site, demo logins, nothing sent or approved): installs over
+  2.10.0; Home, My bills, a project, Alerts, Profile; corners, dragging, reading a bill, unfinished bills kept and deleted;
+  a sideways-stored and a 48 MP photo; office Home, Review, Matched 7 / Payment sheet 5, the four views, a bill and its Payment tab,
+  Payments. Types and lint.
+- `build-release.ps1 -Architecture x86_64` builds the same release for the emulator.
+
+### 2026-12-31: APK 2.10.0 built on the office PC; build script fixed (office, branch `auto-page-edges`)
+- The build failed three times for three reasons: it was started while the copy still ran; the copy command in our notes
+  (`robocopy /XD build`) left out 102 `build` folders that packages need (MODULE_NOT_FOUND; at home probably hidden by an older
+  full copy); and Gradle, started from a normal terminal, couldn't see the Android SDK, which on this PC is in the
+  Claude app's private storage.
+- `build-release.ps1` now copies by itself (skipping only what Gradle made), finds the SDK in either place and uses
+  `--no-daemon`.
+- **Checked:** signature (`b0811a73…ffea17c`), 2.10.0 / 120, arm64, live API address, all 34 screens and 129 screen texts,
+  the new edge finder; types and lint. Not opened on a phone (the emulator can't run an arm64 APK).
 
 ### 2026-12-30 (night): crop corners find the bill's edges (office, branch `auto-page-edges`)
 The user: the corners appeared on the photo's border and had to be dragged to the bill every time.

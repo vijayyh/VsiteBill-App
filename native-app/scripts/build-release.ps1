@@ -5,8 +5,10 @@
 # Before running it (see native-app/README.md, "Building a release APK"):
 #   1. Raise `version` and `versionCode` in native-app/app.config.ts.
 #   2. In native-app/: npx expo prebuild --platform android --no-install
-#   3. Copy to a short path outside OneDrive (inside OneDrive the C++ step fails):
-#        robocopy <repo>\native-app C:\sv\native-app /MIR /XD .cxx build .gradle
+#
+# The script then copies native-app to C:\sv\native-app and builds there: a short path outside OneDrive
+# (inside OneDrive the C++ step fails). Don't copy by hand with `robocopy /XD build`: many packages keep
+# the code they need in a folder called build, and the build then fails with MODULE_NOT_FOUND.
 #
 # The signing key folder (siteverify-release.jks + PASSWORD.txt) is never in git. By default it is
 # expected at <your user folder>\SiteVerify-android-signing; pass -KeyDir to use another place.
@@ -15,7 +17,10 @@
 
 param(
     [string]$KeyDir = (Join-Path $env:USERPROFILE 'SiteVerify-android-signing'),
-    [string]$BuildDir = 'C:\sv\native-app'
+    [string]$BuildDir = 'C:\sv\native-app',
+    # x86_64 makes the same release for the emulator, which can't run the phones' APK. Never hand that one out.
+    [ValidateSet('arm64-v8a', 'x86_64')]
+    [string]$Architecture = 'arm64-v8a'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,8 +29,19 @@ $keystore = Join-Path $KeyDir 'siteverify-release.jks'
 if (-not (Test-Path $passwordFile) -or -not (Test-Path $keystore)) {
     throw "Signing key not found in $KeyDir (needs siteverify-release.jks and PASSWORD.txt). See docs/HANDOVER.md."
 }
-if (-not (Test-Path (Join-Path $BuildDir 'android\gradlew.bat'))) {
-    throw "No prebuilt app in $BuildDir. Run expo prebuild and robocopy first (see the top of this script)."
+$source = Split-Path $PSScriptRoot -Parent
+if (-not (Test-Path (Join-Path $source 'android\gradlew.bat'))) {
+    throw "No prebuilt app in $source. Run expo prebuild first (see the top of this script)."
+}
+
+if ($source -ne $BuildDir) {
+    "Copying the app to $BuildDir ..."
+    # Skips only what Gradle made: a build folder next to a build.gradle. Packages' own build folders are needed.
+    $made = Get-ChildItem $source -Recurse -Directory -Filter build -ErrorAction SilentlyContinue |
+        Where-Object { (Test-Path (Join-Path $_.Parent.FullName 'build.gradle')) -or (Test-Path (Join-Path $_.Parent.FullName 'build.gradle.kts')) } |
+        ForEach-Object { $_.FullName }
+    robocopy $source $BuildDir /MIR /XD .cxx .gradle $made /NFL /NDL /NP /NJH /NJS /MT:8 /R:5 /W:3 | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "Copying to $BuildDir failed (robocopy exit $LASTEXITCODE)." }
 }
 
 $lines = Get-Content $passwordFile
@@ -38,7 +54,14 @@ $env:ORG_GRADLE_PROJECT_SITEVERIFY_KEY_ALIAS = $alias
 $env:ORG_GRADLE_PROJECT_SITEVERIFY_STORE_PASSWORD = $pass
 $env:ORG_GRADLE_PROJECT_SITEVERIFY_KEY_PASSWORD = $pass
 # robocopy /MIR deletes android\local.properties (prebuild doesn't make one), so name the SDK here.
-$env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
+# An SDK installed by the Claude desktop app is in that app's private storage: a normal terminal only sees
+# it under Packages.
+$sdks = @((Join-Path $env:LOCALAPPDATA 'Android\Sdk'))
+$sdks += Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Packages') -Directory -Filter 'Claude_*' -ErrorAction SilentlyContinue |
+    ForEach-Object { Join-Path $_.FullName 'LocalCache\Local\Android\Sdk' }
+$sdk = $sdks | Where-Object { Test-Path (Join-Path $_ 'platforms') } | Select-Object -First 1
+if (-not $sdk) { throw 'Android SDK not found: install it with Android Studio.' }
+$env:ANDROID_HOME = $sdk
 # Gradle needs a JDK: JDK 17 in <user>\.jdks, or else Android Studio's own, when JAVA_HOME isn't set.
 if (-not $env:JAVA_HOME) {
     # The JDK may be one folder down (.jdks\jdk-17\jdk-17.0.20+8).
@@ -57,6 +80,7 @@ Set-Location (Join-Path $BuildDir 'android')
 # which 'Stop' would abort on at the first line: Gradle's own exit code is what counts.
 $ErrorActionPreference = 'Continue'
 # arm64 only (every phone from roughly the last eight years); 2 workers so a 7-8 GB PC copes.
+# --no-daemon: a Gradle left running by another terminal may not see the SDK, and this frees the memory after.
 # The options are quoted: unquoted, PowerShell splits -Pkotlin.compiler... at the first dot.
-.\gradlew.bat assembleRelease '-PreactNativeArchitectures=arm64-v8a' '--max-workers=2' '-Pkotlin.compiler.execution.strategy=in-process' '-Porg.gradle.parallel=false' 2>&1 | Select-Object -Last 25
+.\gradlew.bat assembleRelease "-PreactNativeArchitectures=$Architecture" '--max-workers=2' '--no-daemon' '-Pkotlin.compiler.execution.strategy=in-process' '-Porg.gradle.parallel=false' 2>&1 | Select-Object -Last 25
 "GRADLE EXIT: $LASTEXITCODE"

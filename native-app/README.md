@@ -67,8 +67,8 @@ Checks (run before committing): `npx tsc --noEmit` and `npx expo lint`.
    `APP_VARIANT=production` for the production app).
 2. **Copy the folder to a short path outside OneDrive** and build there. Inside OneDrive the C++
    step fails ("build.ninja still dirty after 100 tries": OneDrive touches the files mid-build).
-   `robocopy <project>\native-app C:\sv\native-app /MIR /XD .cxx build .gradle` (the copy at
-   `C:\sv\native-app` already exists on the home machine; re-run robocopy to update it).
+   `native-app\scripts\build-release.ps1` does this copy itself. Never leave out every folder called
+   `build` (`robocopy /XD build`): many packages keep the code they need in one.
 3. Build there with the signing key supplied as Gradle properties. The simplest way is the script
    `native-app\scripts\build-release.ps1` (reads the alias and password from `PASSWORD.txt`
    without printing them; `-KeyDir` if the key folder is elsewhere). By hand, it does the
@@ -124,6 +124,8 @@ Don't set `EXPO_PUBLIC_API_BASE` for a release build: it must use the live API.
 | 2.7.0 | 117 | beta | Payment: bank details in separate boxes (filled from the vendor's last approval or from the bill photo), TDS rate picker (No TDS / 0.1% / 1% / 2% / 10%, worked out before GST); the bill type is read from the photo when sending (2026-12-11). Needs the server from the same day. arm64 only |
 | 2.8.0 | 118 | beta | Bills can't be lost or sent twice: saved on the phone first and kept until the server confirms; unfinished bills kept (Continue / Delete); projects show with no signal (2026-12-22). Needs the server from the same day. arm64 only |
 | 2.9.0 | 119 | beta | Bill scanner: finds and crops the page, stops blurry / dark / unreadable photos and asks for a retake; unclear bills marked for the office (2026-12-22). Needs the server from the same step. arm64 only |
+| 2.10.0 | 120 | beta | Short bill form (photo, priority, Send); payment sheet fix; an outage shows as an outage; Matched / Payment sheet sections, bill numbers, four list views; crop corners find the bill's edges by themselves (2026-12-31, built from the branch `auto-page-edges`). arm64 only |
+| 2.10.1 | 121 | beta | As 2.10.0, plus: a photo on the phone no longer stays black on the crop screen while thumbnails download on a weak signal (2026-12-31). **Use this one, not 2.10.0.** arm64 only |
 
 ## Signing
 

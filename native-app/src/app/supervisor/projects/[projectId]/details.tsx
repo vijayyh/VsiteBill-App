@@ -1,4 +1,3 @@
-import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -16,6 +15,7 @@ import {
 import { ActionBar, Frost, FrostBackdrop, FrostScope } from '../../../../components/Frost'
 import { SCREEN_HEADER_HEIGHT, ScreenHeader } from '../../../../components/headers'
 import { IconCamera, IconClose, IconGallery } from '../../../../components/icons'
+import { LocalPhoto } from '../../../../components/LocalPhoto'
 import { PhotoReview } from '../../../../components/PhotoReview'
 import { ReadDetails } from '../../../../components/ReadDetails'
 import { PageBackground, Screen } from '../../../../components/Screen'
@@ -561,11 +561,9 @@ function BillFormScreen({
                     {/* The photo is the backdrop the frosted Retake pill blurs. */}
                     <FrostScope>
                       <FrostBackdrop style={StyleSheet.absoluteFill}>
-                        <Image
-                          source={{ uri: pages[shownPage]?.uri }}
-                          style={StyleSheet.absoluteFill}
-                          contentFit="cover"
-                          accessibilityLabel={pages.length > 1 ? `Page ${shownPage + 1} of the bill` : 'The bill you photographed'}
+                        <LocalPhoto
+                          uri={pages[shownPage]?.uri}
+                          label={pages.length > 1 ? `Page ${shownPage + 1} of the bill` : 'The bill you photographed'}
                         />
                       </FrostBackdrop>
                       {pages.length > 1 ? (
@@ -599,7 +597,7 @@ function BillFormScreen({
                           accessibilityLabel={`Show page ${i + 1}`}
                           style={[styles.pageThumb, i === shownPage && { borderColor: colors.accent }]}
                         >
-                          <Image source={{ uri: page.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                          <LocalPhoto uri={page.uri} />
                           <View style={styles.pageNumber}>
                             <T size={11} weight={600} color={colors.white}>
                               {i + 1}

@@ -416,8 +416,9 @@ class PageFinder(pixels: IntArray, private val w: Int, private val h: Int) {
   /**
    * Moves out every side that cuts through the paper: print beyond it, and nothing but paper up to
    * there. Losing part of a bill is worse than keeping some table. Null when no side does.
+   * The `kept` sides stay where they are.
    */
-  private fun widened(q: List<Point>, first: Boolean, writing: List<Int>): List<Point>? {
+  private fun widened(q: List<Point>, first: Boolean, writing: List<Int>, kept: BooleanArray): List<Point>? {
     var any = false
     val sides = List(4) { i ->
       val a = q[i]
@@ -425,6 +426,7 @@ class PageFinder(pixels: IntArray, private val w: Int, private val h: Int) {
       val length = apart(a, b)
       val nx = -(b.y - a.y) / length
       val ny = (b.x - a.x) / length
+      if (kept[i]) return@List Line(nx, ny, a.x * nx + a.y * ny)
       // Where the paper runs on across most of the side, the side isn't its edge, whatever is printed there.
       var on = 0
       for (n in 0 until 27) {
@@ -622,7 +624,29 @@ class PageFinder(pixels: IntArray, private val w: Int, private val h: Int) {
     val (top, right, bottom, left) = List(4) { exact(page[it], page[(it + 1) % 4]) }
     val moved = listOf(cross(left, top), cross(top, right), cross(right, bottom), cross(bottom, left))
     if (moved.all { near(it) }) page = moved.filterNotNull()
-    for (again in 0 until 3) page = widened(page, again == 0, writing) ?: break
+    // A side where one paper clearly ends, yet pushed well out: that print is on another sheet lying
+    // against the bill (a folder, a leaflet), so the side goes back. Not when it would take away a
+    // large part of the photo: then the clear edge may be a shadow across the bill.
+    val start = page
+    val clear = List(4) { measure(start[it], start[(it + 1) % 4]).support >= 0.8 }
+    val kept = BooleanArray(4)
+    for (tries in 0 until 5) {
+      page = start
+      for (again in 0 until 3) page = widened(page, again == 0, writing, kept) ?: break
+      var worst = -1
+      var most = 20.0
+      for (i in 0 until 4) {
+        if (!clear[i] || kept[i]) continue
+        val k = (i + 1) % 4
+        val out = -beside(start[i], start[k], (page[i].x + page[k].x) / 2, (page[i].y + page[k].y) / 2)
+        if (out > most && out < 0.25 * max(w, h)) {
+          most = out
+          worst = i
+        }
+      }
+      if (worst < 0) break
+      kept[worst] = true
+    }
     page = pastBand(page)
 
     // A sliver of the table around the page is better than a clipped edge.

@@ -428,14 +428,16 @@ export function findPage(rgba: Uint8Array | Uint8ClampedArray, w: number, h: num
   }
 
   /** Moves out every side that cuts through the paper: print beyond it, and nothing but paper up to
-   *  there. Losing part of a bill is worse than keeping some table. Null when no side does. */
-  function widened(q: Quad, first: boolean): Quad | null {
+   *  there. Losing part of a bill is worse than keeping some table. Null when no side does.
+   *  The `kept` sides stay where they are. */
+  function widened(q: Quad, first: boolean, kept: boolean[]): Quad | null {
     let any = false
     const sides = q.map((a, i): Line => {
       const b = q[(i + 1) % 4]
       const length = apart(a, b)
       const nx = -(b.y - a.y) / length
       const ny = (b.x - a.x) / length
+      if (kept[i]) return { cos: nx, sin: ny, r: a.x * nx + a.y * ny }
       // Where the paper runs on across most of the side, the side isn't its edge, whatever is printed there.
       let on = 0
       for (let i = 0; i < 27; i++) {
@@ -608,10 +610,32 @@ export function findPage(rgba: Uint8Array | Uint8ClampedArray, w: number, h: num
   const [top, right, bottom, left] = exact
   const moved = [cross(left, top), cross(top, right), cross(right, bottom), cross(bottom, left)]
   if (moved.every(near)) page = moved as Quad
-  for (let again = 0; again < 3; again++) {
-    const wider = widened(page, again === 0)
-    if (!wider) break
-    page = wider
+  // A side where one paper clearly ends, yet pushed well out: that print is on another sheet lying
+  // against the bill (a folder, a leaflet), so the side goes back. Not when it would take away a
+  // large part of the photo: then the clear edge may be a shadow across the bill.
+  const start = page
+  const clear = start.map((a, i) => measure(a, start[(i + 1) % 4]).support >= 0.8)
+  const kept = [false, false, false, false]
+  for (let tries = 0; tries < 5; tries++) {
+    page = start
+    for (let again = 0; again < 3; again++) {
+      const wider = widened(page, again === 0, kept)
+      if (!wider) break
+      page = wider
+    }
+    let worst = -1
+    let most = 20
+    for (let i = 0; i < 4; i++) {
+      if (!clear[i] || kept[i]) continue
+      const k = (i + 1) % 4
+      const out = -beside(start[i], start[k], (page[i].x + page[k].x) / 2, (page[i].y + page[k].y) / 2)
+      if (out > most && out < 0.25 * Math.max(w, h)) {
+        most = out
+        worst = i
+      }
+    }
+    if (worst < 0) break
+    kept[worst] = true
   }
   page = pastBand(page)
 

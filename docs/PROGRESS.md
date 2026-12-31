@@ -578,6 +578,20 @@ From the "SiteVerify — Complete Technical Guide & Production Roadmap" doc
 
 Newest first. Each entry: what changed, what was verified, anything left half-done.
 
+### 2026-12-31 (later): first photos from a real phone; a leaflet beside the page no longer stretches the crop
+- **Google's scanner works on the user's phone** ("Take a photo" in the phone app: finds the page, takes the photo, offers crop and
+  filters). It belongs to Google Play services, so the website can't have it; the website uses our own corners.
+- The user's photo wasn't cropped on the **live website: it still has the old finder** (`main`); the new one is on this branch.
+- On that photo the new finder first got the page right, then `widened` pushed the left and top out to the photo's edge, because of the
+  print on a leaflet beside the page. Now a side with a clear paper edge (support >= 0.8) that was pushed out more than 20 points but
+  less than a quarter of the photo goes back (`findPage.ts` and `PageFinder.kt`).
+- **Measured, right / part cut off:** 100 new photos 75/11 -> 77/10; 100 new with a printed sheet beside the bill 42/11 -> 44/11; the
+  300 used for tuning 220/28 -> 228/29; bills filling the photo unchanged. Website and Kotlin within 1.2 % on 301 photos.
+- **Checked** on the website screen (local): the user's photo cropped to the page; blurred, very blurred and dark copies stopped with
+  "Retake photo". Lint, types, build. A very blurred photo says "We can't see any writing", not "blurry".
+- The phone app's copy of this change needs a new APK (2.10.1 doesn't have it). It only matters there for gallery photos and phones
+  without Google's scanner.
+
 ### 2026-12-31 (afternoon): the release tested on the emulator; black photo on the crop screen fixed; APK 2.10.1
 - **Found:** on the crop screen the photo stayed black while the corners were right. expo-image loads everything through a few
   shared threads (3 on the emulator); on a weak signal the bill thumbnails still downloading hold them all, so a photo
